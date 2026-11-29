@@ -139,7 +139,10 @@ export function useObs({ autoConnect = false }: { autoConnect?: boolean } = {}) 
       obs.current = null;
       setStatus("error");
       const msg = (e as Error)?.message || String(e);
-      setError(/auth/i.test(msg) ? "Wrong OBS password" : `Can't reach OBS at ${c.url}. Is OBS open with WebSocket server enabled?`);
+      const local = /\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(c.url);
+      setError(/auth/i.test(msg) ? "Wrong OBS password"
+        : `Can't reach OBS at ${c.url}. Is OBS open with WebSocket server enabled (OBS menu Tools → WebSocket Server Settings)?`
+          + (local ? "" : " If OBS runs on this computer, use ws://127.0.0.1:4455 instead — the network address OBS shows can change and Chrome may block it."));
     }
   }, [refreshAudio, refreshScenes]);
 
