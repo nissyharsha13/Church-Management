@@ -9,6 +9,7 @@ import { MediaPlayer, type MediaCommand } from "@/modules/presenter/MediaPlayer"
 import type { DisplayState, MediaStatus, Scene } from "@/modules/presenter/protocol";
 import { Stage } from "@/modules/presenter/Stage";
 import { isEnvelope, relayEnvelope } from "@/modules/streaming/obsRelay";
+import { customEventPayload } from "@/modules/streaming/useObs";
 
 const STORE = "obs-screen:last";
 
@@ -66,7 +67,7 @@ export default function ObsScreenPage() {
       const o = new OBSWebSocket();
       obs = o;
       o.on("CustomEvent", (e) => {
-        const d = e.eventData as unknown;
+        const d = customEventPayload(e);
         if (!isEnvelope(d, "console")) return;
         const msg = d.msg;
         if (msg.type === "state") {

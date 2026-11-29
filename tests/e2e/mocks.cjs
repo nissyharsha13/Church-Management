@@ -109,8 +109,9 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
         case "GetSceneList": return ok({ currentProgramSceneName: state.scene, currentPreviewSceneName: null, scenes: [...SCENES, ...Object.keys(state.obsScenes)].map((sceneName, sceneIndex) => ({ sceneName, sceneIndex })) });
         case "BroadcastCustomEvent":
           ok();
-          // Real OBS wraps it: CustomEvent's data is { eventData }.
-          for (const c of clients) if (c.subs() & 1) c.event("CustomEvent", { eventData: r.eventData });
+          // Like real OBS (RequestHandler_General.cpp): the payload IS the event data — not wrapped in
+          // { eventData } as the protocol docs suggest. Set OBS_MOCK_WRAP_CUSTOM=1 to test the documented shape.
+          for (const c of clients) if (c.subs() & 1) c.event("CustomEvent", process.env.OBS_MOCK_WRAP_CUSTOM ? { eventData: r.eventData } : r.eventData);
           return;
         case "GetVideoSettings": return ok({ baseWidth: 1920, baseHeight: 1080, outputWidth: 1920, outputHeight: 1080, fpsNumerator: 30, fpsDenominator: 1 });
         case "CreateScene": state.obsScenes[r.sceneName] = []; return ok({ sceneUuid: r.sceneName });

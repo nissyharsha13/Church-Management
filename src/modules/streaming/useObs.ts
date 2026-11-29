@@ -40,6 +40,16 @@ export function saveObsConnection(c: ObsConnection) {
   try { localStorage.setItem(KEY, JSON.stringify(c)); } catch { /* storage blocked */ }
 }
 
+/**
+ * OBS sends BroadcastCustomEvent's payload as the event data itself, while the
+ * protocol docs (and obs-websocket-js types) describe it wrapped in { eventData }.
+ * Accept both.
+ */
+export function customEventPayload(e: unknown): unknown {
+  const w = e as { eventData?: unknown } | null;
+  return w && typeof w === "object" && w.eventData && typeof w.eventData === "object" && Object.keys(w).length === 1 ? w.eventData : e;
+}
+
 /** Peak (0..1 linear) -> meter position (0..1) over a -60..0 dB scale. */
 export function meterLevel(peak: number): number {
   if (!(peak > 0)) return 0;
@@ -123,7 +133,7 @@ export function useObs({ autoConnect = false }: { autoConnect?: boolean } = {}) 
       o.on("InputCreated", () => { void refreshAudio(); });
       o.on("InputRemoved", () => { void refreshAudio(); });
       o.on("InputNameChanged", () => { void refreshAudio(); });
-      o.on("CustomEvent", (e) => customListeners.current.forEach((fn) => fn(e.eventData)));
+      o.on("CustomEvent", (e) => { const d = customEventPayload(e); customListeners.current.forEach((fn) => fn(d)); });
       o.on("StreamStateChanged", (e) => setStream((s) => ({ ...s, active: e.outputActive })));
       o.on("InputVolumeMeters", (e) => {
         for (const input of e.inputs) {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChurchSettings } from "@/lib/db";
 import type { MediaStatus, PresenterMessage } from "@/modules/presenter/protocol";
-import { registerRelay } from "@/modules/presenter/transport";
+import { registerRelay } from "../presenter/transport";
 import { loadObsConnection, type Obs, type ObsConnection } from "./useObs";
 
 /**
