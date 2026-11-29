@@ -107,3 +107,20 @@ Each entry says what we decided, why, and what would make us revisit it.
   - English looks slightly airier; the app is Telugu-first.
 - **OBS canvas changes:** a source's transform keeps the size it was fitted to. After changing the canvas (e.g. a Mac's 2880×1894 → 1920×1080) the presentation stayed stretched past the frame (cut at the bottom/right). Each time the console connects, it now sets the Browser Source size to the canvas, makes it fill the frame exactly, and re-fits cameras that were fitted full-frame to the old size; hand-positioned items are left alone. Diagnose shows "Fills the frame exactly".
 - **The "Presentation" OBS scene is managed by the app:** besides the presentation itself, every camera in that scene is set to fill the whole frame ("cover": fills, crops any overflow; no black border), each time the console connects and on Repair. Otherwise a camera left smaller than the frame makes the verse box / prayer bar hang off the video. Custom layouts (picture-in-picture etc.) belong in other scenes.
+
+### D-019: One sermon page with three modes (Plan → Edit → Live), screens as toggle tools
+Agreed with the church (Nov 2026). Replaces the separate sermon editor and live console.
+- **Modes on one page** (`/sermons/[id]`):
+  - **Plan** (opening a sermon): the whole plan, read-only, with **Edit** and **Start**. Tapping a verse, video or screen previews it on the right without sending anything to the screens or YouTube (rehearsal).
+  - **Edit**: the same layout, everything editable in place; **Create sermon** opens straight into Edit. Auto-save + **Save** and **Save & Start**.
+  - **Live** (**Start** / **Save & Start**): title-bar indicators, toolbar and screen tabs appear. The Welcome board ("starting shortly") is shown first.
+- **Left: the pastor's notes.** Gist, then each point with its notes and its verses + media as tappable tiles (the current point open, others collapsed to one line with chips); general verses at the bottom. No separate verses column. **Pick a verse** opens the Book → Chapter → verse-grid picker (with a quiet type-to-search box) beside the general verses.
+- **Toolbar of tools:** Welcome, Prayer ▾, Offering, Notices ▾, Title, Camera, Logo, Blank · Bible version ▾, Size, Overlay. Tapping a tool shows its screen; **tapping the active tool again returns to the previous screen**. ▾ tools open a collapsible sub-menu row.
+- **Title bar:** indicators for Presentation window, OBS and YouTube (all off at the start) + timer.
+- **Timer:** starts when the screen first moves from the Welcome board to sermon content (verse, camera, title…); runs until **End sermon**. Optional target (e.g. 45 or 60 min) shown as the denominator, set in Settings.
+- **Right: screens in tabs.**
+  - **OBS · What YouTube sees** (OBS program thumbnail, scenes, mics).
+  - **Presentation** (the hall/projector screen): **Open screen window** (a separate window for the second display; indicator turns green when connected) and a **Show camera on the hall screen** checkbox. Unticked: the hall shows verses, prayer and media full-screen, and the Title screen whenever only the camera is going to OBS/YouTube.
+- **One stream button:** **Start OBS** (OBS sends to YouTube, broadcast not public yet: check "What YouTube sees") → **Go live** (YouTube public) → after **End sermon** (thank-you board), it becomes **End live** with a **5-minute countdown**, after which the YouTube live ends automatically.
+- **Offering screen:** "Tithes & Offerings" message, UPI QR (generated from the UPI ID, works with any UPI app), mobile number, UPI ID and bank account details; which items show is chosen in Settings → Payment.
+- **Notices module:** its own page; notices stay active until their date passes, with history kept. In Live, Notices ▾ lists the active ones to tick and show (several together on one board; cycles if many).
