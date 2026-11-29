@@ -178,7 +178,49 @@ export async function installPresentation(obs: Obs, conn: ObsConnection, origin:
     const { sceneItemId } = await o.call("GetSceneItemId", { sceneName: OBS_SCENE, sourceName: OBS_INPUT });
     const { sceneItems } = await o.call("GetSceneItemList", { sceneName: OBS_SCENE });
     await o.call("SetSceneItemIndex", { sceneName: OBS_SCENE, sceneItemId, sceneItemIndex: sceneItems.length - 1 });
+    await o.call("SetSceneItemEnabled", { sceneName: OBS_SCENE, sceneItemId, sceneItemEnabled: true });
     await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId, sceneItemTransform: { ...fill, boundsType: "OBS_BOUNDS_STRETCH" } });
     return { createdScene, camera, updated };
+  });
+}
+
+export interface PresentationDiagnosis {
+  obsVersion: string;
+  platform: string;
+  /** Browser Source address, password hidden. */
+  url: string;
+  urlOk: boolean;
+  inScene: boolean;
+  visible: boolean;
+  onTop: boolean;
+  width: number;
+  height: number;
+  /** What the Browser Source itself draws (PNG data URL, transparent where empty). */
+  shot: string | null;
+}
+
+/** Ask OBS what the "Church Presentation" source is doing, to find why it isn't answering. */
+export async function diagnosePresentation(obs: Obs, origin: string): Promise<PresentationDiagnosis> {
+  return obs.raw(async (o) => {
+    const v = await o.call("GetVersion");
+    const want = presentationUrl(origin, loadObsConnection());
+    const inp = await o.call("GetInputSettings", { inputName: OBS_INPUT });
+    const st = inp.inputSettings as { url?: string; width?: number; height?: number };
+    const { sceneItems } = await o.call("GetSceneItemList", { sceneName: OBS_SCENE }).catch(() => ({ sceneItems: [] as { sourceName?: unknown; sceneItemEnabled?: unknown; sceneItemIndex?: unknown }[] }));
+    const item = sceneItems.find((i) => i.sourceName === OBS_INPUT);
+    const top = Math.max(-1, ...sceneItems.map((i) => Number(i.sceneItemIndex)));
+    const shot = await o.call("GetSourceScreenshot", { sourceName: OBS_INPUT, imageFormat: "png", imageWidth: 640 }).then((r) => r.imageData).catch(() => null);
+    return {
+      obsVersion: v.obsVersion,
+      platform: v.platformDescription,
+      url: (st.url ?? "").replace(/([#&]pw=)[^&]*/, "$1•••"),
+      urlOk: st.url === want,
+      inScene: !!item,
+      visible: !!item?.sceneItemEnabled,
+      onTop: !!item && Number(item.sceneItemIndex) === top,
+      width: Number(st.width ?? 0),
+      height: Number(st.height ?? 0),
+      shot,
+    };
   });
 }

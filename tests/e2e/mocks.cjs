@@ -120,13 +120,15 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
           state.obsScenes[r.sceneName].push({ sceneItemId: ++itemId, sourceName: r.inputName });
           return ok({ inputUuid: r.inputName, sceneItemId: itemId });
         case "SetInputSettings": Object.assign(state.obsInputs.find((i) => i.inputName === r.inputName).inputSettings, r.inputSettings); return ok();
-        case "GetSceneItemList": return ok({ sceneItems: (state.obsScenes[r.sceneName] || []).map((i, n) => ({ ...i, sceneItemIndex: n })) });
+        case "GetSceneItemList": return ok({ sceneItems: (state.obsScenes[r.sceneName] || []).map((i, n) => ({ ...i, sceneItemIndex: n, sceneItemEnabled: true })) });
         case "GetSceneItemId": return ok({ sceneItemId: state.obsScenes[r.sceneName].find((i) => i.sourceName === r.sourceName).sceneItemId });
         case "SetSceneItemIndex": case "SetSceneItemTransform": return ok();
         case "GetInputSettings": {
           const i = state.obsInputs.find((x) => x.inputName === r.inputName);
           return i ? ok({ inputKind: i.inputKind, inputSettings: i.inputSettings || {} }) : fail(600);
         }
+        case "GetVersion": return ok({ obsVersion: "31.0.0", obsWebSocketVersion: "5.5.0", rpcVersion: 1, platform: "macos", platformDescription: "macOS 15 (mock)", availableRequests: [], supportedImageFormats: ["png", "jpg"] });
+        case "SetSceneItemEnabled": return ok();
         case "PressInputPropertiesButton": state.reloads = (state.reloads || 0) + 1; return ok();
         case "SetCurrentProgramScene": state.scene = r.sceneName; ok(); return event("CurrentProgramSceneChanged", { sceneName: r.sceneName });
         case "GetInputList": return ok({ inputs: state.obsInputs.map(({ inputName, inputKind }) => ({ inputName, inputKind, unversionedInputKind: inputKind })) });

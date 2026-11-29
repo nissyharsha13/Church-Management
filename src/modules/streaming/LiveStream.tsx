@@ -8,7 +8,7 @@ import type { Sermon } from "@/modules/sermons/types";
 import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
 import { loadObsConnection, type Obs } from "./useObs";
-import { OBS_SCENE, presentationUrl, type useObsRelay } from "./obsRelay";
+import { diagnosePresentation, OBS_SCENE, presentationUrl, type PresentationDiagnosis, type useObsRelay } from "./obsRelay";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
 export type LivePhase = "idle" | "starting" | "live" | "ending" | "ended";
@@ -284,6 +284,7 @@ export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStr
 function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs: Obs }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [diag, setDiag] = useState<PresentationDiagnosis | null>(null);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true); setErr(null);
     try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
@@ -298,7 +299,8 @@ function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs
         <span className="text-amber-300">Presentation in OBS isn’t answering yet…</span>
         <button className={btn} disabled={busy} onClick={() => run(p.reload)}>Reload it</button>
         <button className={btn} onClick={() => window.open(presentationUrl(window.location.origin, loadObsConnection()), "_blank")} title="Opens the same page OBS loads. If it answers here but not in OBS, OBS's built-in browser is the problem.">Test in Chrome</button>
-        <span className="w-full text-slate-500">In OBS, click the “{OBS_SCENE}” scene: the presentation writes what’s wrong in its top-left corner.</span>
+        <button className={btn} disabled={busy} onClick={() => run(async () => setDiag(await diagnosePresentation(obs, window.location.origin)))} data-testid="presentation-diagnose">Diagnose</button>
+        <button className={btn} disabled={busy} onClick={() => run(async () => { await p.install(); setDiag(await diagnosePresentation(obs, window.location.origin)); })}>Repair</button>
       </>
     );
   } else if (p.health === "ok") {
@@ -312,6 +314,30 @@ function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs
     <div className="text-xs" data-testid="presentation-status">
       <div className="flex flex-wrap items-center gap-2">{line}</div>
       {err && <p className="mt-1 text-red-400">{err}</p>}
+      {diag && <Diagnosis d={diag} />}
+    </div>
+  );
+}
+
+function Diagnosis({ d }: { d: PresentationDiagnosis }) {
+  const row = (good: boolean, text: string) => <li className={good ? "text-emerald-400" : "text-amber-300"}>{good ? "✓" : "✗"} {text}</li>;
+  return (
+    <div className="mt-2 space-y-1.5 rounded-md bg-slate-950/60 p-2" data-testid="presentation-diagnosis">
+      <div className="text-slate-400">OBS {d.obsVersion} · {d.platform}</div>
+      <ul className="space-y-0.5">
+        {row(d.inScene, d.inScene ? `In the “${OBS_SCENE}” scene` : `Not in the “${OBS_SCENE}” scene`)}
+        {d.inScene && row(d.visible, d.visible ? "Visible" : "Hidden (eye icon off in OBS)")}
+        {d.inScene && row(d.onTop, d.onTop ? "On top of the camera" : "Under another source")}
+        {row(d.width > 0 && d.height > 0, `Size ${d.width}×${d.height}`)}
+        {row(d.urlOk, d.urlOk ? "Address is correct" : "Address is out of date")}
+      </ul>
+      <div className="break-all text-[10px] text-slate-500">{d.url}</div>
+      <div className="text-slate-400">What the presentation source draws in OBS:</div>
+      <div className="aspect-video overflow-hidden rounded bg-[repeating-conic-gradient(#334155_0_25%,#1e293b_0_50%)] bg-[length:16px_16px] ring-1 ring-slate-700">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {d.shot ? <img src={d.shot} alt="Presentation source in OBS" className="h-full w-full object-contain" /> : <div className="flex h-full items-center justify-center text-slate-500">No picture</div>}
+      </div>
+      <div className="text-slate-500">Checkered = transparent (the page drew nothing). Please send a screenshot of this box.</div>
     </div>
   );
 }

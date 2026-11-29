@@ -103,6 +103,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await panel.getByTestId("obs-scene").first().waitFor({ timeout: 10000 });
     ok(await panel.getByTestId("obs-scene").count() === 4, "console shows OBS scenes as buttons");
 
+    // Before OBS has loaded the page: console says so, and Diagnose asks OBS what the source is doing.
+    await panel.getByTestId("presentation-diagnose").click();
+    const diag = panel.getByTestId("presentation-diagnosis");
+    await diag.waitFor({ timeout: 8000 });
+    const diagText = await diag.innerText();
+    ok(/OBS 31\.0\.0/.test(diagText) && /Address is correct/.test(diagText) && /On top of the camera/.test(diagText) && /pw=•••|#ws=/.test(diagText) && !diagText.includes(PASS), "Diagnose reports the presentation source's state from OBS (password hidden)");
+
     // OBS's own browser: no login cookie, loads the Browser Source address.
     const obsCtx = await browser.newContext({ viewport: { width: 960, height: 540 } });
     const obsPage = await obsCtx.newPage();
