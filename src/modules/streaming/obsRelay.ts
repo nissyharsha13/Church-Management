@@ -137,30 +137,28 @@ export function useObsRelay(obs: Obs, settings: ChurchSettings, mediaStatus: Med
 
 type ObsSocket = Parameters<Parameters<Obs["raw"]>[0]>[0];
 
-const fillCanvas = (W: number, H: number, stretch: boolean) => ({
+type Fit = "stretch" | "cover";
+/** Fill the whole canvas: "stretch" for the presentation (same size), "cover" for cameras (fills, crops overflow; no black bars). */
+const fillCanvas = (W: number, H: number, fit: Fit) => ({
   positionX: 0, positionY: 0, alignment: 5, rotation: 0, scaleX: 1, scaleY: 1, cropTop: 0, cropBottom: 0, cropLeft: 0, cropRight: 0,
-  boundsType: stretch ? "OBS_BOUNDS_STRETCH" : "OBS_BOUNDS_SCALE_INNER", boundsAlignment: 0, boundsWidth: W, boundsHeight: H,
+  boundsType: fit === "stretch" ? "OBS_BOUNDS_STRETCH" : "OBS_BOUNDS_SCALE_OUTER", boundsAlignment: 0, boundsWidth: W, boundsHeight: H,
 });
 
+const isCameraKind = (kind: unknown) => CAMERA_KINDS.includes(String(kind));
+
 /**
- * Make the presentation fill the canvas exactly, and re-fit cameras that were
- * fitted to an older canvas size. Items the user positioned by hand (no bounds,
- * or bounds of another size like a picture-in-picture) are left alone.
+ * The "Presentation" scene is managed by the app: the presentation fills the
+ * frame and every camera in it fills the frame underneath, so verses over the
+ * camera line up with the video. (Custom layouts belong in other scenes.)
  */
 async function fitPresentationScene(o: ObsSocket, W: number, H: number) {
+  const { inputs } = await o.call("GetInputList");
+  const kind = new Map(inputs.map((i) => [String(i.inputName), i.unversionedInputKind ?? i.inputKind]));
   const { sceneItems } = await o.call("GetSceneItemList", { sceneName: OBS_SCENE });
   for (const it of sceneItems) {
-    const id = Number(it.sceneItemId);
-    if (it.sourceName === OBS_INPUT) {
-      await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId: id, sceneItemTransform: fillCanvas(W, H, true) });
-      continue;
-    }
-    const { sceneItemTransform: t } = await o.call("GetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId: id });
-    const tr = t as { boundsType?: string; boundsWidth?: number; boundsHeight?: number; positionX?: number; positionY?: number };
-    const wasFullFrame = tr.boundsType === "OBS_BOUNDS_SCALE_INNER" && !tr.positionX && !tr.positionY;
-    if (wasFullFrame && (tr.boundsWidth !== W || tr.boundsHeight !== H)) {
-      await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId: id, sceneItemTransform: fillCanvas(W, H, false) });
-    }
+    const name = String(it.sourceName);
+    const fit: Fit | null = name === OBS_INPUT ? "stretch" : isCameraKind(kind.get(name)) ? "cover" : null;
+    if (fit) await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId: Number(it.sceneItemId), sceneItemTransform: fillCanvas(W, H, fit) });
   }
 }
 
@@ -182,7 +180,7 @@ export async function installPresentation(obs: Obs, conn: ObsConnection, origin:
     const url = presentationUrl(origin, conn);
     const video = await o.call("GetVideoSettings");
     const W = video.baseWidth, H = video.baseHeight;
-    const fill = fillCanvas(W, H, false);
+    const fill = fillCanvas(W, H, "cover");
 
     const { scenes } = await o.call("GetSceneList");
     const createdScene = !scenes.some((s) => s.sceneName === OBS_SCENE);
@@ -191,7 +189,7 @@ export async function installPresentation(obs: Obs, conn: ObsConnection, origin:
     const { inputs } = await o.call("GetInputList");
     let camera: string | null = null;
     if (createdScene) {
-      const cam = inputs.find((i) => CAMERA_KINDS.includes(String(i.unversionedInputKind ?? i.inputKind)));
+      const cam = inputs.find((i) => isCameraKind(i.unversionedInputKind ?? i.inputKind));
       if (cam) {
         camera = String(cam.inputName);
         const { sceneItemId } = await o.call("CreateSceneItem", { sceneName: OBS_SCENE, sourceName: camera });
@@ -213,7 +211,7 @@ export async function installPresentation(obs: Obs, conn: ObsConnection, origin:
     const { sceneItems } = await o.call("GetSceneItemList", { sceneName: OBS_SCENE });
     await o.call("SetSceneItemIndex", { sceneName: OBS_SCENE, sceneItemId, sceneItemIndex: sceneItems.length - 1 });
     await o.call("SetSceneItemEnabled", { sceneName: OBS_SCENE, sceneItemId, sceneItemEnabled: true });
-    await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId, sceneItemTransform: fillCanvas(W, H, true) });
+    await o.call("SetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId, sceneItemTransform: fillCanvas(W, H, "stretch") });
     return { createdScene, camera, updated };
   });
 }
@@ -233,6 +231,8 @@ export interface PresentationDiagnosis {
   canvasHeight: number;
   /** The presentation covers the whole OBS frame (not stretched past it, not smaller). */
   fillsFrame: boolean;
+  /** Cameras in the Presentation scene and whether each covers the whole frame. */
+  cameras: { name: string; fills: boolean }[];
   /** What the Browser Source itself draws (PNG data URL, transparent where empty). */
   shot: string | null;
 }
@@ -254,6 +254,15 @@ export async function diagnosePresentation(obs: Obs, origin: string): Promise<Pr
       const tr = t as { width?: number; height?: number; positionX?: number; positionY?: number };
       fillsFrame = Math.round(tr.width ?? 0) === video.baseWidth && Math.round(tr.height ?? 0) === video.baseHeight && !tr.positionX && !tr.positionY;
     }
+    const { inputs } = await o.call("GetInputList");
+    const camNames = new Set(inputs.filter((i) => isCameraKind(i.unversionedInputKind ?? i.inputKind)).map((i) => String(i.inputName)));
+    const cameras: { name: string; fills: boolean }[] = [];
+    for (const it of sceneItems.filter((i) => camNames.has(String(i.sourceName)))) {
+      const { sceneItemTransform: t } = await o.call("GetSceneItemTransform", { sceneName: OBS_SCENE, sceneItemId: Number(it.sceneItemId) });
+      const tr = t as { width?: number; height?: number; positionX?: number; positionY?: number; boundsType?: string; boundsWidth?: number; boundsHeight?: number };
+      const covers = tr.boundsType === "OBS_BOUNDS_SCALE_OUTER" && tr.boundsWidth === video.baseWidth && tr.boundsHeight === video.baseHeight && !tr.positionX && !tr.positionY;
+      cameras.push({ name: String(it.sourceName), fills: covers || ((tr.width ?? 0) >= video.baseWidth - 1 && (tr.height ?? 0) >= video.baseHeight - 1 && (tr.positionX ?? 0) <= 0 && (tr.positionY ?? 0) <= 0) });
+    }
     const shot = await o.call("GetSourceScreenshot", { sourceName: OBS_INPUT, imageFormat: "png", imageWidth: 640 }).then((r) => r.imageData).catch(() => null);
     return {
       obsVersion: v.obsVersion,
@@ -268,6 +277,7 @@ export async function diagnosePresentation(obs: Obs, origin: string): Promise<Pr
       canvasWidth: video.baseWidth,
       canvasHeight: video.baseHeight,
       fillsFrame,
+      cameras,
       shot,
     };
   });

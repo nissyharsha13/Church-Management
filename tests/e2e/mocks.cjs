@@ -129,6 +129,7 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
         case "SetSceneItemTransform": {
           const t = { ...(state.transforms[r.sceneItemId] || {}), ...r.sceneItemTransform };
           if (t.boundsType && t.boundsType !== "OBS_BOUNDS_NONE") { t.width = t.boundsWidth; t.height = t.boundsHeight; }
+          else if (r.sceneItemTransform.boundsType === "OBS_BOUNDS_NONE") { t.width = 1280; t.height = 720; }
           state.transforms[r.sceneItemId] = t;
           return ok();
         }

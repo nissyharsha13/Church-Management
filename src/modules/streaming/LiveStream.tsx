@@ -336,6 +336,8 @@ function Diagnosis({ d }: { d: PresentationDiagnosis }) {
         {row(obsMajor(d.obsVersion) >= 31, obsMajor(d.obsVersion) >= 31 ? `OBS ${d.obsVersion}` : `OBS ${d.obsVersion} is too old for the presentation — update OBS to 31 or newer (obsproject.com)`)}
         {row(Math.abs(d.canvasWidth / d.canvasHeight - 16 / 9) < 0.02, Math.abs(d.canvasWidth / d.canvasHeight - 16 / 9) < 0.02 ? `OBS canvas ${d.canvasWidth}×${d.canvasHeight}` : `OBS canvas is ${d.canvasWidth}×${d.canvasHeight}, not 16:9 — OBS → Settings → Video → Base and Output 1920×1080`)}
         {d.inScene && row(d.fillsFrame && d.width === d.canvasWidth && d.height === d.canvasHeight, d.fillsFrame ? "Fills the frame exactly" : "Doesn’t fit the frame (stretched or cut) — press Repair")}
+        {d.cameras.length === 0 && row(false, `No camera in the “${OBS_SCENE}” scene — add your camera there in OBS (Sources → + → Video Capture Device)`)}
+        {d.cameras.map((c) => row(c.fills, c.fills ? `Camera “${c.name}” fills the frame` : `Camera “${c.name}” is smaller than the frame — press Repair`))}
         {row(d.urlOk, d.urlOk ? "Address is correct" : "Address is out of date")}
       </ul>
       <div className="break-all text-[10px] text-slate-500">{d.url}</div>
