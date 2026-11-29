@@ -29,6 +29,56 @@ export interface ChurchSettings {
   defaultPrimaryTranslation: string;
   defaultSecondaryTranslation: string;
   defaultSpeaker: string;
+  /** Optional sermon length target in minutes, shown as the timer's denominator (0 = off). */
+  sermonTargetMin: number;
+  /** What the Offering screen shows (Settings → Payment). */
+  payment: PaymentConfig;
+}
+
+export interface PaymentConfig {
+  messageTe: string;
+  messageEn: string;
+  /** UPI ID (VPA), e.g. divinechurch@sbi — the QR code is generated from it. */
+  upiId: string;
+  /** Name shown in UPI apps when paying */
+  payeeName: string;
+  mobile: string;
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+  showQr: boolean;
+  showUpiId: boolean;
+  showMobile: boolean;
+  showBank: boolean;
+}
+
+/** A church notice / announcement. Active until its end (or the end of its day); then it's history. */
+export interface Notice {
+  id: string;
+  churchId: string;
+  title: string;
+  /** Optional Telugu title */
+  titleTe: string;
+  details: string;
+  /** Event date/time (local, "YYYY-MM-DDTHH:mm"); may be empty for undated notices */
+  when: string;
+  /** Show until this date (local "YYYY-MM-DD"); empty = until the end of the event day */
+  until: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Local date "YYYY-MM-DD" of a timestamp. */
+export function localDay(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Active = its last day ("until", else the event's day) is today or later. Undated + no "until" = always active. */
+export function noticeActive(n: Pick<Notice, "when" | "until">, now: number): boolean {
+  const last = n.until || n.when.slice(0, 10);
+  return !last || last >= localDay(now);
 }
 
 export interface SessionEvent {
@@ -71,11 +121,28 @@ export const DEFAULT_SETTINGS: ChurchSettings = {
   defaultPrimaryTranslation: "te-irv",
   defaultSecondaryTranslation: "en-kjv",
   defaultSpeaker: "Ps Prasanna Kumar",
+  sermonTargetMin: 0,
+  payment: {
+    messageTe: "దశమభాగాలు & కానుకలు",
+    messageEn: "Tithes & Offerings",
+    upiId: "",
+    payeeName: "Divine Church",
+    mobile: "",
+    bankName: "",
+    accountName: "",
+    accountNumber: "",
+    ifsc: "",
+    showQr: true,
+    showUpiId: true,
+    showMobile: true,
+    showBank: true,
+  },
 };
 
 /** Stored settings merged over defaults (older records lack newer fields). */
 export function withDefaults(stored: Partial<ChurchSettings> | undefined): ChurchSettings {
   const s = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
+  s.payment = { ...DEFAULT_SETTINGS.payment, ...(stored?.payment ?? {}) };
   // The pre-branding placeholder name is replaced by the real profile.
   if (stored?.name === "Our Church") s.name = DEFAULT_SETTINGS.name;
   return s;
@@ -87,6 +154,7 @@ class ChurchDB extends Dexie {
   media!: EntityTable<MediaItem, "id">;
   mediaFiles!: EntityTable<MediaFile, "id">;
   sessions!: EntityTable<SermonSession, "id">;
+  notices!: EntityTable<Notice, "id">;
 
   constructor() {
     super("church-management");
@@ -96,6 +164,9 @@ class ChurchDB extends Dexie {
       media: "id, churchId, createdAt",
       mediaFiles: "id",
       sessions: "id, churchId, sermonId, startedAt",
+    });
+    this.version(2).stores({
+      notices: "id, churchId, when, until, updatedAt",
     });
   }
 }

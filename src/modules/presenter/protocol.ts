@@ -1,6 +1,6 @@
 import type { SlideVerse } from "@/lib/bible/slides";
 import type { MediaKind, MediaSource } from "@/modules/media/types";
-import type { ChurchSettings } from "@/lib/db";
+import type { ChurchSettings, PaymentConfig } from "@/lib/db";
 
 /**
  * Presenter protocol — the single command language between controllers
@@ -20,6 +20,10 @@ export type Scene =
   /** Invite the congregation to join in prayer while someone prays */
   | { kind: "prayer"; topicTe: string; topicEn: string; leader: string }
   | { kind: "title"; title: string; subtitle: string }
+  /** Tithes & offerings: message, UPI QR, mobile, UPI ID, bank details (as chosen in Settings → Payment) */
+  | { kind: "offering"; payment: PaymentConfig }
+  /** Selected notices from the Notices module, shown together (cycles when there are many) */
+  | { kind: "notices"; items: NoticeItem[] }
   | { kind: "camera" }
   | {
       kind: "verse";
@@ -47,6 +51,15 @@ export type Scene =
       endSec?: number;
     };
 
+export interface NoticeItem {
+  id: string;
+  title: string;
+  titleTe: string;
+  details: string;
+  /** Pre-formatted date/time label, e.g. "Sun, 7 Dec · 6:00 PM" */
+  whenLabel: string;
+}
+
 export interface DisplayState {
   scene: Scene;
   languageMode: LanguageMode;
@@ -57,6 +70,14 @@ export interface DisplayState {
   overlayOnCamera: boolean;
   fontScale: number;
   church: ChurchInfo;
+  /**
+   * Hall screen (projector) shows the camera too. When off, the hall shows
+   * verses/prayer/media full-screen, and the sermon title whenever only the
+   * camera is on (the camera then goes to OBS/YouTube only).
+   */
+  hallCamera?: boolean;
+  /** Sermon title + subtitle, for the hall screen while only the camera is on */
+  sermon?: { title: string; subtitle: string };
   /** Bible translations used for welcome/ended verses */
   translations: { primary: string; secondary: string };
 }

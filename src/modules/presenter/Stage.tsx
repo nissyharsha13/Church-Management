@@ -5,6 +5,7 @@ import type { SlideVerse } from "@/lib/bible/slides";
 import type { DisplayState, Scene } from "./protocol";
 import { BrandBoard, LogoScene, ThemeBackground } from "./BrandBoard";
 import { PrayerScene } from "./PrayerScene";
+import { NoticesScene, OfferingScene } from "./InfoScenes";
 
 /**
  * Renders what the congregation sees. Used by the display window AND the
@@ -21,9 +22,26 @@ interface StageProps {
    * (inside OBS, where OBS's own camera source sits underneath).
    */
   cameraLayer?: "stream" | "transparent";
+  /**
+   * "hall": the projector screen in church. Unless "show camera on the hall
+   * screen" is on, it never shows the camera: verses go full-screen and a
+   * camera-only moment shows the sermon title. "stream" (default): OBS/YouTube
+   * and the console previews.
+   */
+  audience?: "hall" | "stream";
 }
 
-export function Stage({ state, cameraStream, renderMedia, cameraLayer = "stream" }: StageProps) {
+/** What a given screen should show for the console's state. */
+export function forAudience(state: DisplayState, audience: "hall" | "stream"): DisplayState {
+  if (audience !== "hall" || state.hallCamera || !state.cameraOn) return state;
+  const scene: Scene = state.scene.kind === "camera"
+    ? { kind: "title", title: state.sermon?.title ?? "", subtitle: state.sermon?.subtitle ?? "" }
+    : state.scene;
+  return { ...state, cameraOn: false, scene };
+}
+
+export function Stage({ state: input, cameraStream, renderMedia, cameraLayer = "stream", audience = "stream" }: StageProps) {
+  const state = forAudience(input, audience);
   const { scene } = state;
   const showCameraBg = state.cameraOn && (scene.kind === "camera" || ((scene.kind === "verse" || scene.kind === "prayer") && state.overlayOnCamera));
   const seeThrough = showCameraBg && cameraLayer === "transparent";
@@ -39,6 +57,8 @@ export function Stage({ state, cameraStream, renderMedia, cameraLayer = "stream"
       {scene.kind === "title" && <TitleScene title={scene.title} subtitle={scene.subtitle} />}
       {scene.kind === "verse" && <VerseScene scene={scene} state={state} overlay={showCameraBg} />}
       {scene.kind === "media" && renderMedia(scene)}
+      {scene.kind === "offering" && <OfferingScene payment={scene.payment} state={state} />}
+      {scene.kind === "notices" && <NoticesScene items={scene.items} state={state} />}
       {scene.kind === "camera" && !state.cameraOn && <LogoScene church={state.church} />}
     </div>
   );

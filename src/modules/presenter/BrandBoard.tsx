@@ -187,7 +187,7 @@ function YouTubeMark() {
   );
 }
 
-function QR({ url }: { url: string }) {
+export function QR({ url, className = "h-[11cqh] w-[11cqh]" }: { url: string; className?: string }) {
   const [svg, setSvg] = useState<string>("");
   useEffect(() => {
     let alive = true;
@@ -198,5 +198,5 @@ function QR({ url }: { url: string }) {
   }, [url]);
   if (!svg) return null;
   // SVG is generated locally by the qrcode library from the admin-configured URL.
-  return <div className="h-[11cqh] w-[11cqh] overflow-hidden rounded-[0.8cqh] bg-white p-[0.4cqh] [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className={`${className} overflow-hidden rounded-[0.8cqh] bg-white p-[0.4cqh] [&>svg]:h-full [&>svg]:w-full`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

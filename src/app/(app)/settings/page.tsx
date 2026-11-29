@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Download, ImageUp, RotateCcw } from "lucide-react";
-import { db, DEFAULT_SETTINGS, getSettings, type ChurchSettings } from "@/lib/db";
+import { db, DEFAULT_SETTINGS, getSettings, type ChurchSettings, type PaymentConfig } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { BOOKS } from "@/lib/bible/canon";
 import { offlineStatus, prepareOffline } from "@/lib/bible/loader";
@@ -141,6 +141,19 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <section className="card grid gap-4 p-5 md:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="target">{t("sermonTarget")}</label>
+          <select id="target" className="input" value={s.sermonTargetMin} onChange={(e) => setS({ ...s, sermonTargetMin: Number(e.target.value) })} data-testid="sermon-target">
+            <option value={0}>{t("sermonTargetOff")}</option>
+            {[30, 40, 45, 50, 60, 75, 90].map((m) => <option key={m} value={m}>{m} {t("minutes")}</option>)}
+          </select>
+          <p className="mt-1 text-xs text-stone-500">{t("sermonTargetHint")}</p>
+        </div>
+      </section>
+
+      <PaymentSettings value={s.payment} onChange={(payment) => setS({ ...s, payment })} preview={previewState} />
+
       <div className="sticky bottom-4 z-10 flex justify-end">
         <button className="btn-primary px-6 shadow-lg" onClick={save} data-testid="settings-save">{saved ? <Check className="h-4 w-4" /> : null}{saved ? t("saved") : t("save")}</button>
       </div>
@@ -155,6 +168,49 @@ export default function SettingsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function PaymentSettings({ value: p, onChange, preview }: { value: PaymentConfig; onChange: (p: PaymentConfig) => void; preview: DisplayState }) {
+  const t = useT();
+  const set = <K extends keyof PaymentConfig>(k: K, v: PaymentConfig[K]) => onChange({ ...p, [k]: v });
+  const input = (k: keyof PaymentConfig, label: string, placeholder = "") => (
+    <div><label className="label" htmlFor={`pay-${k}`}>{label}</label><input id={`pay-${k}`} className="input" placeholder={placeholder} value={p[k] as string} onChange={(e) => set(k, e.target.value as never)} /></div>
+  );
+  const show = (k: "showQr" | "showUpiId" | "showMobile" | "showBank", label: string) => (
+    <label className="flex items-center gap-2 text-sm text-stone-700"><input type="checkbox" checked={p[k]} onChange={(e) => set(k, e.target.checked)} data-testid={`pay-${k}`} />{label}</label>
+  );
+  return (
+    <section className="card p-5" data-testid="payment-settings">
+      <h2 className="mb-1 font-semibold">{t("paymentConfig")}</h2>
+      <p className="mb-4 text-sm text-stone-500">{t("paymentHint")}</p>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><FieldLabel htmlFor="pay-messageTe" value={p.messageTe} onChange={(v) => set("messageTe", v)}>{t("offeringMessageTe")}</FieldLabel><input id="pay-messageTe" className="input" value={p.messageTe} onChange={(e) => set("messageTe", e.target.value)} /></div>
+          {input("messageEn", t("offeringMessageEn"))}
+          {input("upiId", t("upiId"), "divinechurch@okaxis")}
+          {input("payeeName", t("payeeName"))}
+          {input("mobile", t("mobileNumber"), "+91 98xxxxxx10")}
+          {input("bankName", t("bankName"))}
+          {input("accountName", t("accountName"))}
+          {input("accountNumber", t("accountNumber"))}
+          {input("ifsc", t("ifsc"), "SBIN0001234")}
+          <div className="sm:col-span-2 space-y-1.5 rounded-lg bg-stone-50 p-3">
+            <div className="label">{t("showOnOfferingScreen")}</div>
+            {show("showQr", t("showUpiQr"))}
+            {show("showUpiId", t("upiId"))}
+            {show("showMobile", t("mobileNumber"))}
+            {show("showBank", t("bankDetails"))}
+          </div>
+        </div>
+        <div>
+          <span className="label">{t("screenPreview")}</span>
+          <div className="aspect-video overflow-hidden rounded-lg shadow-lg ring-1 ring-stone-300" data-testid="offering-preview">
+            <Stage state={{ ...preview, scene: { kind: "offering", payment: p } }} cameraStream={null} renderMedia={() => null} />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

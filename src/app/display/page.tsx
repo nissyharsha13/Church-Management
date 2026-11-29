@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Stage } from "@/modules/presenter/Stage";
+import { forAudience, Stage } from "@/modules/presenter/Stage";
 import { MediaPlayer, type MediaCommand } from "@/modules/presenter/MediaPlayer";
 import { INITIAL_STATE, type DisplayState, type MediaStatus } from "@/modules/presenter/protocol";
 import { createTransport, type PresenterTransport } from "@/modules/presenter/transport";
@@ -71,7 +71,8 @@ export default function DisplayPage() {
   const church = useChurch();
   // Before the console connects, show the welcome board with the saved church profile.
   const s = state ?? { ...INITIAL_STATE, scene: { kind: "welcome" as const }, church: churchInfo(church), translations: { primary: church.defaultPrimaryTranslation, secondary: church.defaultSecondaryTranslation } };
-  const needCamera = s.cameraOn || s.scene.kind === "camera";
+  const hall = forAudience(s, "hall");
+  const needCamera = hall.cameraOn || hall.scene.kind === "camera";
   const { stream } = useCameraStream(started && needCamera, s.cameraDeviceId);
 
   const onStatus = useCallback((status: MediaStatus) => transport.current?.send({ type: "media-status", status }), []);
@@ -83,7 +84,7 @@ export default function DisplayPage() {
 
   return (
     <div className={`fixed inset-0 bg-black ${idle && started ? "cursor-none" : ""}`} onDoubleClick={() => toggleFullscreen()}>
-      <Stage state={s} cameraStream={stream} renderMedia={(scene) => started && <MediaPlayer key={scene.nonce} scene={scene} command={command} onStatus={onStatus} />} />
+      <Stage state={s} audience="hall" cameraStream={stream} renderMedia={(scene) => started && <MediaPlayer key={scene.nonce} scene={scene} command={command} onStatus={onStatus} />} />
       {!state && <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/40">Waiting for the console…</div>}
       {!started && (
         <button onClick={start} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 text-white" data-testid="start-screen">

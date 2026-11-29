@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Film, LogOut, Settings } from "lucide-react";
+import { BookOpen, Film, Megaphone, LogOut, Settings } from "lucide-react";
 import { db } from "@/lib/db";
 import { useChurch } from "@/lib/church/useChurch";
 import { ChurchLogo, Wordmark } from "@/components/ChurchLogo";
@@ -16,6 +16,7 @@ export function AppHeader() {
   const nav = [
     { href: "/", label: t("sermons"), icon: BookOpen, active: path === "/" || path.startsWith("/sermons") },
     { href: "/library", label: t("library"), icon: Film, active: path.startsWith("/library") },
+    { href: "/notices", label: t("notices"), icon: Megaphone, active: path.startsWith("/notices") },
     { href: "/settings", label: t("settings"), icon: Settings, active: path.startsWith("/settings") },
   ];
   const toggleLang = async () => {
