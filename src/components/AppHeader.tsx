@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { BookOpen, Film, Megaphone, LogOut, Settings } from "lucide-react";
 import { db } from "@/lib/db";
 import { useChurch } from "@/lib/church/useChurch";
@@ -23,7 +24,7 @@ export function AppHeader() {
     await db.churches.put({ ...settings, uiLanguage: lang === "en" ? "te" : "en" });
   };
   return (
-    <header className="sticky top-0 z-20 border-b border-gold-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-gold-200 bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5">
         <Link href="/" className="mr-3 flex items-center gap-2.5">
           <ChurchLogo className="h-9 w-9" onLight />
@@ -40,6 +41,7 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
+        <ThemeToggle />
         <button onClick={toggleLang} className="btn-secondary" title={t("uiLanguage")}>
           {lang === "en" ? "తెలుగు" : "English"}
         </button>

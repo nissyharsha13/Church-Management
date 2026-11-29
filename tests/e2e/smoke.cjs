@@ -326,6 +326,19 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(true, "custom logo upload is saved");
   await page.getByRole("button", { name: "Use default logo" }).click();
 
+  // 11d. Dark mode: Settings → Theme, remembered after reload; presentation screens keep their look
+  await page.getByTestId("theme-select").selectOption("dark");
+  ok(await page.evaluate(() => document.documentElement.classList.contains("dark")), "Theme: Dark switches the app to dark mode");
+  await page.reload();
+  await page.getByTestId("settings-preview").waitFor();
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const cardBg = await page.evaluate(() => getComputedStyle(document.querySelector(".card")).backgroundColor);
+  ok(await page.evaluate(() => document.documentElement.classList.contains("dark")) && !/255, 255, 255/.test(cardBg), `dark mode is remembered after reload, cards turn dark (${darkBg} / ${cardBg})`);
+  await page.screenshot({ path: `${OUT}/10b-settings-dark.png` });
+  await page.getByTestId("theme-toggle").click(); // dark -> system
+  await page.getByTestId("theme-select").selectOption("light");
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("dark"))), "Theme: Light switches back");
+
   // 12. Sign out
   await page.goto(BASE + "/");
   await page.getByRole("button", { name: "Sign out" }).click();

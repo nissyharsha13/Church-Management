@@ -193,7 +193,7 @@ function CopyRow({ label, value, secret, onToggle }: { label: string; value: str
   return (
     <div className="flex items-center gap-2">
       <span className="w-12 shrink-0 text-xs text-stone-500">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded bg-white px-2 py-1 text-xs ring-1 ring-stone-200" data-testid={`ingest-${label.toLowerCase()}`}>{secret ? "•".repeat(Math.min(24, value.length)) : value}</code>
+      <code className="min-w-0 flex-1 truncate rounded bg-surface px-2 py-1 text-xs ring-1 ring-stone-200" data-testid={`ingest-${label.toLowerCase()}`}>{secret ? "•".repeat(Math.min(24, value.length)) : value}</code>
       {onToggle && <button className="btn-ghost px-1.5" onClick={onToggle} aria-label={secret ? "Show" : "Hide"}>{secret ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>}
       <button className="btn-ghost px-1.5" aria-label={`Copy ${label}`} onClick={async () => { await navigator.clipboard.writeText(value).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>
         {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}

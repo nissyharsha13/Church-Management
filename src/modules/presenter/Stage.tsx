@@ -46,7 +46,7 @@ export function Stage({ state: input, cameraStream, renderMedia, cameraLayer = "
   const showCameraBg = state.cameraOn && (scene.kind === "camera" || ((scene.kind === "verse" || scene.kind === "prayer") && state.overlayOnCamera));
   const seeThrough = showCameraBg && cameraLayer === "transparent";
   return (
-    <div className={`relative h-full w-full overflow-hidden text-white select-none ${seeThrough ? "bg-transparent" : "bg-black"}`} style={{ containerType: "size" }} data-camera={seeThrough ? "transparent" : undefined}>
+    <div className={`theme-fixed relative h-full w-full overflow-hidden text-white select-none ${seeThrough ? "bg-transparent" : "bg-black"}`} style={{ containerType: "size" }} data-camera={seeThrough ? "transparent" : undefined}>
       {/* Background layer */}
       {showCameraBg ? !seeThrough && <CameraView stream={cameraStream} /> : scene.kind !== "blank" && scene.kind !== "media" && <ThemeBackground />}
 

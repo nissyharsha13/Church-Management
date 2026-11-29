@@ -218,7 +218,7 @@ function CueList({ sermon, pointId, update }: { sermon: Sermon; pointId: string 
             <button className="flex-1 text-left text-sm font-medium" onClick={() => setOpen(open === v.id ? null : v.id)} data-testid="verse-cue">
               {formatReference(v.ref, "te")} <span className="text-stone-400">· {formatReference(v.ref, "en")}</span>
             </button>
-            <select className="rounded border border-stone-200 bg-white px-1 py-0.5 text-xs text-stone-500" value={v.pointId ?? ""} onChange={(e) => moveVerse(v.id, e.target.value)} aria-label="Move to pointer">
+            <select className="rounded border border-stone-200 bg-surface px-1 py-0.5 text-xs text-stone-500" value={v.pointId ?? ""} onChange={(e) => moveVerse(v.id, e.target.value)} aria-label="Move to pointer">
               {pointOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
             <button className="text-stone-400 hover:text-red-600" onClick={() => update((s) => ({ ...s, verses: s.verses.filter((x) => x.id !== v.id) }))} aria-label="Remove"><X className="h-4 w-4" /></button>
@@ -279,7 +279,7 @@ function AddCues({ sermon, pointId, update }: { sermon: Sermon; pointId: string 
           ) : (
             <div className="grid gap-1.5 sm:grid-cols-2">
               {media.map((m) => (
-                <button key={m.id} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-left text-sm hover:border-emerald-400" onClick={() => addMedia(m.id)}>
+                <button key={m.id} className="flex items-center gap-2 rounded-lg border border-stone-200 bg-surface px-3 py-2 text-left text-sm hover:border-emerald-400" onClick={() => addMedia(m.id)}>
                   <MediaIcon item={m} /><span className="flex-1 truncate">{m.title}</span><Plus className="h-4 w-4 text-stone-400" />
                 </button>
               ))}

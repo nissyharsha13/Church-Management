@@ -333,7 +333,7 @@ export function StreamButton({ live, obs, sermonEnded }: { live: LiveStream; obs
     );
   }
   return (
-    <button className={`${base} border border-stone-300 bg-white text-stone-800 hover:bg-stone-50`} onClick={live.startObs} disabled={sermonEnded} data-testid="stream-button"
+    <button className={`${base} border border-stone-300 bg-surface text-stone-800 hover:bg-stone-50`} onClick={live.startObs} disabled={sermonEnded} data-testid="stream-button"
       title="OBS starts sending to YouTube; check “What YouTube sees”, then Go live">
       <Video className="h-4 w-4" />Start OBS
     </button>

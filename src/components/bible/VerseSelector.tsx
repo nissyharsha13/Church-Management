@@ -100,7 +100,7 @@ export function VerseSelector({ value, onChange, tone = "light" }: Props) {
                   className={`h-9 rounded-md text-sm font-medium tabular-nums transition ${
                     on
                       ? edge ? "bg-gold-600 text-white" : "bg-gold-400 text-white"
-                      : dark ? "bg-stone-800 text-stone-200 hover:bg-stone-700" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-gold-50"
+                      : dark ? "bg-stone-800 text-stone-200 hover:bg-stone-700" : "bg-surface text-stone-700 ring-1 ring-stone-200 hover:bg-gold-50"
                   }`}
                 >
                   {n}

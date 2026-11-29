@@ -45,7 +45,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
 
   const btn = (active: boolean, open = false) =>
     `flex min-w-[4.6rem] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-sm font-semibold leading-tight transition ${
-      open ? "border-stone-800 bg-stone-800 text-white" : active ? "border-gold-500 bg-gold-100 text-gold-900" : "border-stone-200 bg-white text-stone-700 hover:border-gold-400"
+      open ? "border-stone-800 bg-stone-800 text-stone-50" : active ? "border-gold-500 bg-gold-100 text-gold-900" : "border-stone-200 bg-surface text-stone-700 hover:border-gold-400"
     }`;
   const small = (s: string) => <span className="text-[10px] font-medium opacity-70">{s}</span>;
   const p = TRANSLATION_BY_ID[sermon.primaryTranslation]?.abbr ?? "";
@@ -90,19 +90,19 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
           {PRAYER_TOPICS.map((tp) => {
             const on = k === "prayer" && prayer.topic.te === tp.te && prayer.topic.en === tp.en;
             return (
-              <button key={tp.en || "none"} className={`rounded-full border px-2.5 py-0.5 text-sm ${on ? "border-red-500 bg-red-50 font-semibold text-red-700" : "border-stone-200 bg-white hover:border-gold-400"}`} data-testid="prayer-topic"
+              <button key={tp.en || "none"} className={`rounded-full border px-2.5 py-0.5 text-sm ${on ? "border-red-500 bg-red-50 font-semibold text-red-700" : "border-stone-200 bg-surface hover:border-gold-400"}`} data-testid="prayer-topic"
                 onClick={() => { const next = { ...prayer, topic: tp }; setPrayer(next); showPrayer(next); }}>
                 {tp.te ? `${tp.te} · ${tp.en}` : t("noTopic")}
               </button>
             );
           })}
-          <input className="min-w-44 flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm" placeholder={t("customPrayerTopic")}
+          <input className="min-w-44 flex-1 rounded-lg border border-stone-200 bg-surface px-2 py-1 text-sm" placeholder={t("customPrayerTopic")}
             value={prayer.topic.te || prayer.topic.en} aria-label={t("customPrayerTopic")}
             onChange={(e) => setPrayer({ ...prayer, topic: /[ఀ-౿]/.test(e.target.value) ? { te: e.target.value, en: "" } : { te: "", en: e.target.value } })}
             onKeyDown={(e) => e.key === "Enter" && showPrayer()} />
           <TeluguConvert value={prayer.topic.te || prayer.topic.en} onChange={(v) => setPrayer({ ...prayer, topic: { te: v, en: "" } })} />
           <label className="flex items-center gap-1.5 text-xs text-stone-500">{t("prayerLeader")}
-            <input className="w-44 rounded-lg border border-stone-200 bg-white px-2 py-1 text-sm text-stone-800" value={prayer.leader} onChange={(e) => setPrayer({ ...prayer, leader: e.target.value })} onKeyDown={(e) => e.key === "Enter" && showPrayer()} />
+            <input className="w-44 rounded-lg border border-stone-200 bg-surface px-2 py-1 text-sm text-stone-800" value={prayer.leader} onChange={(e) => setPrayer({ ...prayer, leader: e.target.value })} onKeyDown={(e) => e.key === "Enter" && showPrayer()} />
           </label>
           <button className="btn-primary py-1" onClick={() => showPrayer()} data-testid="prayer-show"><MonitorUp className="h-4 w-4" />{t("showOnScreen")}</button>
         </SubMenu>
@@ -115,7 +115,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
           {notices.map((n) => {
             const on = picked ? picked.has(n.id) : true;
             return (
-              <label key={n.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm ${on ? "border-gold-500 bg-gold-50" : "border-stone-200 bg-white text-stone-500"}`} data-testid="notice-pick">
+              <label key={n.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm ${on ? "border-gold-500 bg-gold-50" : "border-stone-200 bg-surface text-stone-500"}`} data-testid="notice-pick">
                 <input type="checkbox" checked={on} onChange={(e) => {
                   const next = new Set(picked ?? notices.map((x) => x.id));
                   if (e.target.checked) next.add(n.id); else next.delete(n.id);
@@ -136,7 +136,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
           <span className="label mb-0">{t("bible")}</span>
           {(s2 ? (["both", "primary", "secondary"] as LanguageMode[]) : (["primary"] as LanguageMode[])).map((m) => (
             <button key={m} onClick={() => actions.setLanguageMode(m)} data-testid={`lang-${m}`}
-              className={`rounded-full border px-3 py-0.5 text-sm ${state.languageMode === m ? "border-gold-500 bg-gold-100 font-semibold text-gold-900" : "border-stone-200 bg-white hover:border-gold-400"}`}>
+              className={`rounded-full border px-3 py-0.5 text-sm ${state.languageMode === m ? "border-gold-500 bg-gold-100 font-semibold text-gold-900" : "border-stone-200 bg-surface hover:border-gold-400"}`}>
               {m === "both" ? `${t("both")} (${p} + ${s2})` : m === "primary" ? p : s2}
             </button>
           ))}

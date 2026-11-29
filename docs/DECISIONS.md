@@ -124,3 +124,13 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
 - **One stream button:** **Start OBS** (OBS sends to YouTube, broadcast not public yet: check "What YouTube sees") → **Go live** (YouTube public) → after **End sermon** (thank-you board), it becomes **End live** with a **5-minute countdown**, after which the YouTube live ends automatically.
 - **Offering screen:** "Tithes & Offerings" message, UPI QR (generated from the UPI ID, works with any UPI app), mobile number, UPI ID and bank account details; which items show is chosen in Settings → Payment.
 - **Notices module:** its own page; notices stay active until their date passes, with history kept. In Live, Notices ▾ lists the active ones to tick and show (several together on one board; cycles if many).
+
+### D-020: Dark mode by re-mapping the palette
+- **Choice per device:** Light / Dark / System (default System, following the computer's or phone's setting). A sun/moon button in the header and on the sermon page cycles it; Settings → Theme sets it. Stored in `localStorage` (`theme`), applied by a tiny script in `<head>` before the first paint, so there is no white flash.
+- **How:** `<html class="dark">` re-maps Tailwind's colour variables instead of adding `dark:` variants to every class:
+  - neutral `stone` inverts (light backgrounds become dark, dark text becomes light);
+  - for `red`, `amber`, `emerald`, `sky` and `gold`, the pale tints (50–200) become dark tints and the dark text shades (700–950) become light; the accent shades (300–600) stay;
+  - cards, panels and inputs use a new `surface` colour (`bg-surface`) instead of `bg-white`: white in light mode, a dark surface in dark mode;
+  - the gold buttons keep dark text on the gold gradient.
+- **Unchanged:** the presentation screens (hall window, OBS page, previews), the dark screens column of the sermon page and the logo tile are marked `.theme-fixed`, which restores the light palette values so they look identical in both modes.
+- **Writing new UI:** use `bg-surface` (not `bg-white`) for panels, and stone/gold shades as usual; avoid `text-white` on stone backgrounds (use `text-stone-50`, which flips with them).

@@ -12,6 +12,7 @@ import type { Sermon } from "@/modules/sermons/types";
 import { StreamButton, useLiveStream } from "@/modules/streaming/LiveStream";
 import { useObsRelay } from "@/modules/streaming/obsRelay";
 import { useObs } from "@/modules/streaming/useObs";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { Notes } from "./Notes";
 import { Screens, type LiveBits, type ScreenTab } from "./Screens";
 import { Toolbar, type Menu, type PrayerChoice } from "./Toolbar";
@@ -88,7 +89,7 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
   return (
     <div className="flex h-screen flex-col bg-stone-100 text-stone-900" data-mode={isLive ? "live" : "plan"}>
       {/* Title bar */}
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-white px-3 py-2">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 py-2">
         <Link href="/" onClick={leave} className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -98,6 +99,7 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
           </div>
           <div className="text-xs text-stone-500">{sermon.date} · {sermon.serviceName}{sermon.speaker ? ` · ${sermon.speaker}` : ""}</div>
         </div>
+        <ThemeToggle />
         {isLive && liveBits && <Indicators c={c} bits={liveBits} onTab={setTab} />}
         {isLive && <Timer c={c} targetMin={settings.sermonTargetMin} />}
         {isLive && liveBits && <StreamButton live={liveBits.live} obs={liveBits.obs} sermonEnded={ended} />}
@@ -116,7 +118,7 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
         <div className="min-h-0 overflow-y-auto p-4"><Notes sermon={sermon} c={c} /></div>
-        <aside className="min-h-0 overflow-hidden bg-slate-900 text-slate-100 lg:flex lg:flex-col">
+        <aside className="theme-fixed min-h-0 overflow-hidden bg-slate-900 text-slate-100 lg:flex lg:flex-col">
           <Screens c={c} sermon={sermon} liveBits={liveBits} tab={tab} setTab={setTab} />
         </aside>
       </div>
@@ -130,7 +132,7 @@ function Indicators({ c, bits, onTab }: { c: Controller; bits: LiveBits; onTab: 
   const { obs, live } = bits;
   const pill = (tone: "off" | "on" | "warn" | "live", label: string, onClick: () => void, testId: string) => (
     <button onClick={onClick} data-testid={testId} data-state={tone}
-      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === "live" ? "border-red-400 bg-red-50 text-red-700" : tone === "on" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-stone-200 bg-white text-stone-400"}`}>
+      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === "live" ? "border-red-400 bg-red-50 text-red-700" : tone === "on" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-stone-200 bg-surface text-stone-400"}`}>
       <span className={`h-2 w-2 rounded-full ${tone === "live" ? "animate-pulse bg-red-500" : tone === "on" ? "bg-emerald-500" : tone === "warn" ? "bg-amber-400" : "bg-stone-300"}`} />{label}
     </button>
   );
@@ -171,7 +173,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
     ["Esc", "Clear (camera / logo)"],
   ];
   return (
-    <div className="shrink-0 border-b border-stone-200 bg-white px-4 py-3 text-sm" onClick={onClose}>
+    <div className="shrink-0 border-b border-stone-200 bg-surface px-4 py-3 text-sm" onClick={onClose}>
       <div className="grid gap-x-8 gap-y-1 sm:grid-cols-3">
         {rows.map(([k, v]) => <div key={k}><kbd className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">{k}</kbd> <span className="text-stone-500">{v}</span></div>)}
       </div>

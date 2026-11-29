@@ -83,7 +83,7 @@ export default function DisplayPage() {
   };
 
   return (
-    <div className={`fixed inset-0 bg-black ${idle && started ? "cursor-none" : ""}`} onDoubleClick={() => toggleFullscreen()}>
+    <div className={`theme-fixed fixed inset-0 bg-black ${idle && started ? "cursor-none" : ""}`} onDoubleClick={() => toggleFullscreen()}>
       <Stage state={s} audience="hall" cameraStream={stream} renderMedia={(scene) => started && <MediaPlayer key={scene.nonce} scene={scene} command={command} onStatus={onStatus} />} />
       {!state && <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/40">Waiting for the console…</div>}
       {!started && (

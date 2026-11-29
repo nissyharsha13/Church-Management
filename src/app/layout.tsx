@@ -5,6 +5,7 @@ import "@fontsource/cinzel/500.css";
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "./globals.css";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme/boot";
 
 export const metadata: Metadata = {
   title: "Divine Church",
@@ -13,7 +14,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="te" className="h-full antialiased">
+    <html lang="te" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        {/* Applies dark mode before the first paint (no white flash). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full">{children}</body>
     </html>
   );

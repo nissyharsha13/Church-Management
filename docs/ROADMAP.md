@@ -49,6 +49,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ Stream button: Start OBS → Go live → End live (auto after 5 min once the sermon ends)
 - ✅ Offering screen + Settings → Payment (UPI QR, mobile, UPI ID, bank details, choose what shows)
 - ✅ Notices module (active until their date, history) + Notices screen
+- ✅ Dark mode: Light / Dark / System per device (D-020)
 - ⬜ Next: tablet, then phone layouts (the pastor uses a phone today)
 
 ## Phase 3: Cameras & livestream

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Download, ImageUp, RotateCcw } from "lucide-react";
 import { db, DEFAULT_SETTINGS, getSettings, type ChurchSettings, type PaymentConfig } from "@/lib/db";
 import { useT } from "@/lib/i18n";
+import { useTheme, type ThemePref } from "@/lib/theme";
 import { BOOKS } from "@/lib/bible/canon";
 import { offlineStatus, prepareOffline } from "@/lib/bible/loader";
 import { TRANSLATIONS } from "@/lib/bible/translations";
@@ -70,7 +71,7 @@ export default function SettingsPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2 flex items-center gap-4 rounded-lg border border-gold-200 bg-gold-50/40 p-3">
-              <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-stone-900"><ChurchLogo className="h-16 w-16" shine /></div>
+              <div className="theme-fixed flex h-20 w-20 items-center justify-center rounded-lg bg-stone-900"><ChurchLogo className="h-16 w-16" shine /></div>
               <div className="space-y-2">
                 <div className="flex flex-wrap gap-2">
                   <label className="btn-secondary cursor-pointer">
@@ -131,6 +132,7 @@ export default function SettingsPage() {
           <label className="label" htmlFor="lang">{t("uiLanguage")}</label>
           <select id="lang" className="input" {...field("uiLanguage")}><option value="en">English</option><option value="te">తెలుగు</option></select>
         </div>
+        <ThemeSetting />
         <div>
           <label className="label" htmlFor="p">{t("translations")} · {t("primary")}</label>
           <select id="p" className="input" {...field("defaultPrimaryTranslation")}>{TRANSLATIONS.map((x) => <option key={x.id} value={x.id}>{x.abbr} — {x.nativeName}</option>)}</select>
@@ -167,6 +169,20 @@ export default function SettingsPage() {
           {TRANSLATIONS.map((tr) => <OfflineRow key={tr.id} id={tr.id} label={`${tr.abbr} — ${tr.nativeName}`} license={[tr.license, tr.attribution].filter(Boolean).join(" · ")} />)}
         </div>
       </section>
+    </div>
+  );
+}
+
+function ThemeSetting() {
+  const t = useT();
+  const { pref, set } = useTheme();
+  return (
+    <div>
+      <label className="label" htmlFor="theme">{t("theme")}</label>
+      <select id="theme" className="input" value={pref} onChange={(e) => set(e.target.value as ThemePref)} data-testid="theme-select">
+        {(["system", "light", "dark"] as const).map((p) => <option key={p} value={p}>{t(`theme_${p}`)}</option>)}
+      </select>
+      <p className="mt-1 text-xs text-stone-500">{t("themeHint")}</p>
     </div>
   );
 }

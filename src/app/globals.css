@@ -36,6 +36,8 @@
   --text-3xl--line-height: 1.45;
   --leading-tight: 1.4;
   --leading-snug: 1.5;
+  /* Cards, panels, inputs: white in light mode, a dark surface in dark mode (D-020) */
+  --color-surface: #fff;
   --color-gold-50: #fbf7ec;
   --color-gold-100: #f5ebcf;
   --color-gold-200: #ebd69e;
@@ -84,7 +86,7 @@ body {
 
 /* Form controls */
 @utility input {
-  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-200;
+  @apply w-full rounded-lg border border-stone-300 bg-surface px-3 py-2 text-sm text-stone-900 outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-200;
 }
 @utility btn {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
@@ -93,10 +95,10 @@ body {
   @apply btn text-gold-950 shadow-sm ring-1 ring-gold-600/40 hover:brightness-105;
   background: var(--gold-gloss-soft);
 }
-@utility btn-secondary { @apply btn border border-gold-300 bg-white text-gold-900 hover:bg-gold-50; }
+@utility btn-secondary { @apply btn border border-gold-300 bg-surface text-gold-900 hover:bg-gold-50; }
 @utility btn-ghost { @apply btn text-stone-600 hover:bg-stone-100; }
 @utility btn-danger { @apply btn text-red-600 hover:bg-red-50; }
-@utility card { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
+@utility card { @apply rounded-xl border border-stone-200 bg-surface shadow-sm; }
 @utility label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500; }
 
 /* Glossy gold text (wordmarks, headings on the screen) */
@@ -123,3 +125,121 @@ body {
   background-clip: text;
   color: transparent;
 }
+
+/*
+ * Dark mode (D-020): <html class="dark">, chosen per device (Light / Dark /
+ * System). Instead of dark: variants on every class, the palette is re-mapped:
+ * neutral stone inverts; for red/amber/emerald/sky/gold the pale tints become
+ * dark tints and the dark text shades become light, while the accent shades
+ * (300–600) stay. The presentation screens and the dark screens column keep
+ * their own fixed look (.theme-fixed restores the light palette values).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark {
+  color-scheme: dark;
+  --surface: oklch(24.5% 0.006 56);
+  --color-surface: var(--surface);
+  --background: oklch(20.5% 0.006 56);
+  --foreground: oklch(95% 0.006 56);
+  --gold-gloss-deep: var(--gold-gloss);
+  --color-stone-50: oklch(18% 0.006 56);
+  --color-stone-100: oklch(20.5% 0.006 56);
+  --color-stone-200: oklch(31% 0.006 56);
+  --color-stone-300: oklch(38% 0.006 56);
+  --color-stone-400: oklch(52% 0.006 56);
+  --color-stone-500: oklch(62% 0.006 56);
+  --color-stone-600: oklch(72% 0.006 56);
+  --color-stone-700: oklch(82% 0.006 56);
+  --color-stone-800: oklch(90% 0.006 56);
+  --color-stone-900: oklch(95% 0.006 56);
+  --color-stone-950: oklch(98% 0.006 56);
+  --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 12%, var(--surface));
+  --color-red-100: color-mix(in oklab, oklch(63.7% 0.237 25.331) 20%, var(--surface));
+  --color-red-200: color-mix(in oklab, oklch(63.7% 0.237 25.331) 32%, var(--surface));
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-red-950: oklch(97.1% 0.013 17.38);
+  --color-amber-50: color-mix(in oklab, oklch(76.9% 0.188 70.08) 12%, var(--surface));
+  --color-amber-100: color-mix(in oklab, oklch(76.9% 0.188 70.08) 20%, var(--surface));
+  --color-amber-200: color-mix(in oklab, oklch(76.9% 0.188 70.08) 32%, var(--surface));
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-amber-950: oklch(98.7% 0.022 95.277);
+  --color-emerald-50: color-mix(in oklab, oklch(69.6% 0.17 162.48) 12%, var(--surface));
+  --color-emerald-100: color-mix(in oklab, oklch(69.6% 0.17 162.48) 20%, var(--surface));
+  --color-emerald-200: color-mix(in oklab, oklch(69.6% 0.17 162.48) 32%, var(--surface));
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-emerald-950: oklch(97.9% 0.021 166.113);
+  --color-sky-50: color-mix(in oklab, oklch(68.5% 0.169 237.323) 12%, var(--surface));
+  --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 20%, var(--surface));
+  --color-sky-200: color-mix(in oklab, oklch(68.5% 0.169 237.323) 32%, var(--surface));
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-sky-800: oklch(90.1% 0.058 230.902);
+  --color-sky-900: oklch(95.1% 0.026 236.824);
+  --color-sky-950: oklch(97.7% 0.013 236.62);
+  --color-gold-50: color-mix(in oklab, #b88a28 12%, var(--surface));
+  --color-gold-100: color-mix(in oklab, #b88a28 20%, var(--surface));
+  --color-gold-200: color-mix(in oklab, #b88a28 32%, var(--surface));
+  --color-gold-700: #dfbd68;
+  --color-gold-800: #ebd69e;
+  --color-gold-900: #f5ebcf;
+  --color-gold-950: #fbf7ec;
+}
+html.dark .theme-fixed {
+  color-scheme: normal;
+  --color-surface: #fff;
+  --color-stone-50: oklch(98.5% 0.001 106.423);
+  --color-stone-100: oklch(97% 0.001 106.424);
+  --color-stone-200: oklch(92.3% 0.003 48.717);
+  --color-stone-300: oklch(86.9% 0.005 56.366);
+  --color-stone-400: oklch(70.9% 0.01 56.259);
+  --color-stone-500: oklch(55.3% 0.013 58.071);
+  --color-stone-600: oklch(44.4% 0.011 73.639);
+  --color-stone-700: oklch(37.4% 0.01 67.558);
+  --color-stone-800: oklch(26.8% 0.007 34.298);
+  --color-stone-900: oklch(21.6% 0.006 56.043);
+  --color-stone-950: oklch(14.7% 0.004 49.25);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-red-800: oklch(44.4% 0.177 26.899);
+  --color-red-900: oklch(39.6% 0.141 25.723);
+  --color-red-950: oklch(25.8% 0.092 26.042);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-700: oklch(55.5% 0.163 48.998);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-amber-900: oklch(41.4% 0.112 45.904);
+  --color-amber-950: oklch(27.9% 0.077 45.635);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
+  --color-emerald-800: oklch(43.2% 0.095 166.913);
+  --color-emerald-900: oklch(37.8% 0.077 168.94);
+  --color-emerald-950: oklch(26.2% 0.051 172.552);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-700: oklch(50% 0.134 242.749);
+  --color-sky-800: oklch(44.3% 0.11 240.79);
+  --color-sky-900: oklch(39.1% 0.09 240.876);
+  --color-sky-950: oklch(29.3% 0.066 243.157);
+  --color-gold-50: #fbf7ec;
+  --color-gold-100: #f5ebcf;
+  --color-gold-200: #ebd69e;
+  --color-gold-700: #7b5818;
+  --color-gold-800: #634718;
+  --color-gold-900: #523b17;
+  --color-gold-950: #2e200a;
+}
+/* Gold buttons keep dark text on the gold gradient. */
+html.dark .btn-primary { color: #2e200a; }
+html.dark ::placeholder { color: oklch(52% 0.006 56); }

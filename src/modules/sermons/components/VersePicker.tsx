@@ -43,7 +43,7 @@ export function VersePicker({ primaryTranslation, secondaryTranslation, onAdd, i
     <div className="space-y-3">
       <div className="flex gap-1 text-xs" role="tablist">
         {(["select", "type"] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`flex items-center gap-1 rounded-md px-2.5 py-1 ${mode === m ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-600"}`}>
+          <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`flex items-center gap-1 rounded-md px-2.5 py-1 ${mode === m ? "bg-stone-900 text-stone-50" : "bg-stone-100 text-stone-600"}`}>
             {m === "select" ? <><ListFilter className="h-3.5 w-3.5" />{t("selectTab")}</> : <><Keyboard className="h-3.5 w-3.5" />{t("typeTab")}</>}
           </button>
         ))}

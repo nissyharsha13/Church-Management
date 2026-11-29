@@ -100,7 +100,7 @@ function MediaPreview({ c, scene }: { c: Controller; scene: Extract<Scene, { kin
       )}
       <div className="relative text-[7cqh] font-semibold">{m?.paused ? "⏸" : "▶"} {scene.title}</div>
       {m && m.duration > 0 && (
-        <div className="relative h-[2cqh] w-3/4 rounded-full bg-white/20"><div className="h-full rounded-full bg-gold-400" style={{ width: `${Math.min(100, (m.currentTime / m.duration) * 100)}%` }} /></div>
+        <div className="relative h-[2cqh] w-3/4 rounded-full bg-surface/20"><div className="h-full rounded-full bg-gold-400" style={{ width: `${Math.min(100, (m.currentTime / m.duration) * 100)}%` }} /></div>
       )}
       {m && <div className="relative text-[5cqh] tabular-nums text-white/70">{formatTime(m.currentTime)} / {formatTime(m.duration)}</div>}
     </div>

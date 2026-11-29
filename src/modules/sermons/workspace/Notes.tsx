@@ -28,14 +28,14 @@ export function Notes({ sermon, c }: { sermon: Sermon; c: Controller }) {
   const general = { verses: sermon.verses.filter((v) => !v.pointId), media: sermon.media.filter((m) => !m.pointId) };
   return (
     <div className="space-y-3" data-testid="notes">
-      {sermon.gist && <p className="rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm italic leading-relaxed text-stone-600">{sermon.gist}</p>}
+      {sermon.gist && <p className="rounded-xl border border-stone-200 bg-surface px-4 py-3 text-sm italic leading-relaxed text-stone-600">{sermon.gist}</p>}
       {sermon.points.map((p, i) => {
         const verses = sermon.verses.filter((v) => v.pointId === p.id);
         const media = sermon.media.filter((m) => m.pointId === p.id);
         const open = p.id === current;
         return (
           <section key={p.id} ref={(el) => { pointRefs.current[p.id] = el; }}
-            className={`rounded-xl border bg-white transition ${open ? "border-gold-400 shadow-sm ring-1 ring-gold-200" : "border-stone-200"}`} data-testid="console-point">
+            className={`rounded-xl border bg-surface transition ${open ? "border-gold-400 shadow-sm ring-1 ring-gold-200" : "border-stone-200"}`} data-testid="console-point">
             <div className="flex w-full items-center gap-3 px-4 py-3 text-left">
               <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => c.setPointIndex(i)} aria-expanded={open}>
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${open ? "bg-gold-500 text-white" : i < c.pointIndex ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-600"}`}>{i + 1}</span>
@@ -70,7 +70,7 @@ export function Notes({ sermon, c }: { sermon: Sermon; c: Controller }) {
 }
 
 function tileTone(isLive: boolean, isNext: boolean) {
-  return isLive ? "border-red-500 bg-red-50" : isNext ? "border-dashed border-sky-500 bg-sky-50/40" : "border-stone-200 bg-white hover:border-gold-400";
+  return isLive ? "border-red-500 bg-red-50" : isNext ? "border-dashed border-sky-500 bg-sky-50/40" : "border-stone-200 bg-surface hover:border-gold-400";
 }
 
 function VerseTile({ v, n, sermon, c }: { v: VerseCue; n: number; sermon: Sermon; c: Controller }) {
@@ -177,7 +177,7 @@ function GeneralSection({ sermon, c, verses, media }: { sermon: Sermon; c: Contr
     setQuery("");
   };
   return (
-    <section className="rounded-xl border border-dashed border-stone-300 bg-white/60 px-4 py-3" data-testid="general-verses">
+    <section className="rounded-xl border border-dashed border-stone-300 bg-surface/60 px-4 py-3" data-testid="general-verses">
       <div className="flex flex-wrap items-center gap-2">
         <BookOpen className="h-4 w-4 text-gold-600" />
         <span className="label mb-0">{t("generalVerses")}</span>

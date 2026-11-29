@@ -119,7 +119,7 @@ export default function ObsScreenPage() {
   return (
     <ChurchOverride value={brand}>
       <style>{"html,body{background:transparent!important;margin:0;overflow:hidden}"}</style>
-      <div className="fixed inset-0" data-testid="obs-screen" data-ready={state ? "1" : undefined}>
+      <div className="theme-fixed fixed inset-0" data-testid="obs-screen" data-ready={state ? "1" : undefined}>
         {state && (
           <Stage
             state={state}
