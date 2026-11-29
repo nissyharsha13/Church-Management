@@ -72,3 +72,12 @@ Each future module (choir, events, donations…) gets its own `src/modules/<name
 ## Data storage
 
 Local-first IndexedDB (see DATA-MODEL.md). Uploaded media is stored as Blobs, so it plays offline. Every record carries `churchId` so a cloud database can be added later for multiple churches (D-002).
+
+## Sermon page (D-019)
+
+`/sermons/[id]` is one page with three modes (`src/modules/sermons/workspace/`):
+- **Plan** — `PlanSession`: `useController(…, { rehearsal: true })` with a null transport, so tapping only updates the preview on the right; no session record, nothing persisted.
+- **Edit** — `EditMode.tsx` (content left, details + YouTube broadcast right), autosaved through `useSermonDraft` (which also picks up changes saved in other tabs when there are no local edits).
+- **Live** — `LiveSession`: the real controller (BroadcastChannel + relays to OBS), OBS remote control and the YouTube stream flow.
+
+Shared layout (`Session.tsx`): title bar (indicators, timer, stream button, End sermon) · `Toolbar.tsx` (screens as toggle tools; tapping the active tool pops back to what it replaced) · `Notes.tsx` (points with their verse/media tiles; "next" from `controller.nextUp`) · `Screens.tsx` (tabs: What YouTube sees, Presentation). `/present/[id]` redirects to `?mode=live`.

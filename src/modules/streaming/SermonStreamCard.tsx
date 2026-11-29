@@ -31,7 +31,7 @@ export function SermonStreamCard({ sermon, update }: { sermon: Sermon; update: (
         description: broadcastDescription(sermon, church),
         scheduledStart: scheduledStartFor(sermon, church),
         privacy,
-        autoStart: church.streamAutoStart,
+        autoStart: false, // going public is always an explicit "Go live" (D-019)
       });
       update((s) => ({ ...s, youtube: { broadcastId: b.id, url: b.url, studioUrl: b.studioUrl, privacy: b.privacy, scheduledStart: b.scheduledStart } }));
     } catch (e) {

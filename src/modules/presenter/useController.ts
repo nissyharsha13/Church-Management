@@ -1,15 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { db, DEFAULT_CHURCH_ID, type ChurchSettings, type SessionEvent } from "@/lib/db";
+import { db, DEFAULT_CHURCH_ID, type ChurchSettings, type PaymentConfig, type SessionEvent } from "@/lib/db";
 import { getPassage } from "@/lib/bible/loader";
 import { formatReference, type VerseRef } from "@/lib/bible/reference";
 import { buildSlides, type VerseSlide } from "@/lib/bible/slides";
 import { TRANSLATION_BY_ID, translationLang } from "@/lib/bible/translations";
 import type { MediaItem } from "@/modules/media/types";
 import { newId, type Sermon, type VerseCue } from "@/modules/sermons/types";
-import { backgroundScene, INITIAL_STATE, type ChurchInfo, type DisplayState, type LanguageMode, type MediaStatus, type Scene } from "./protocol";
-import { createTransport, type PresenterTransport } from "./transport";
+import { backgroundScene, INITIAL_STATE, type ChurchInfo, type DisplayState, type LanguageMode, type MediaStatus, type NoticeItem, type Scene } from "./protocol";
+import { createTransport, nullTransport, type PresenterTransport } from "./transport";
 
 export interface ActiveVerse {
   cueId: string;
@@ -37,6 +37,15 @@ export function churchInfo(s: ChurchSettings): ChurchInfo {
   };
 }
 
+function sermonInfo(s: Sermon) {
+  return { title: s.title, subtitle: [s.speaker, s.serviceName].filter(Boolean).join(" · ") };
+}
+
+/** Screens chosen from the toolbar. Tapping the active one again returns to what was on before. */
+export const TOOL_KINDS = ["welcome", "prayer", "offering", "notices", "title", "camera", "logo", "blank"] as const;
+export type ToolKind = (typeof TOOL_KINDS)[number];
+const isTool = (k: Scene["kind"]): k is ToolKind => (TOOL_KINDS as readonly string[]).includes(k);
+
 const persistKey = (sermonId: string) => `presenter:${sermonId}`;
 
 /**
@@ -44,13 +53,14 @@ const persistKey = (sermonId: string) => `presenter:${sermonId}`;
  * broadcast to all displays. Commands are plain functions so the future AI
  * listener can call exactly the same ones as the buttons.
  */
-export function useController(sermon: Sermon, settings: ChurchSettings, media: MediaItem[]) {
+export function useController(sermon: Sermon, settings: ChurchSettings, media: MediaItem[], { rehearsal = false }: { rehearsal?: boolean } = {}) {
   const restored = useMemo<Persisted | null>(() => {
+    if (rehearsal) return null;
     try {
       const raw = localStorage.getItem(persistKey(sermon.id));
       return raw ? (JSON.parse(raw) as Persisted) : null;
     } catch { return null; }
-  }, [sermon.id]);
+  }, [sermon.id, rehearsal]);
 
   const [state, setStateRaw] = useState<DisplayState>(() => ({
     ...INITIAL_STATE,
@@ -59,6 +69,7 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     ...(restored?.state ?? {}),
     church: churchInfo(settings),
     translations: { primary: sermon.primaryTranslation, secondary: sermon.secondaryTranslation },
+    sermon: sermonInfo(sermon),
   }));
   const [phase, setPhase] = useState<Phase>(restored?.phase ?? (restored?.startedAt ? "live" : "pre"));
   const [active, setActive] = useState<ActiveVerse | null>(restored?.active ?? null);
@@ -93,7 +104,8 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
 
   // Transport + heartbeat
   useEffect(() => {
-    const tr = createTransport();
+    // Rehearsal (Plan mode): nothing reaches the screens, OBS or the session log.
+    const tr = rehearsal ? nullTransport() : createTransport();
     transport.current = tr;
     const off = tr.subscribe((msg) => {
       if (msg.type === "hello") broadcast(stateRef.current);
@@ -103,15 +115,16 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     broadcast(stateRef.current);
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => { off(); clearInterval(tick); tr.close(); };
-  }, [broadcast]);
+  }, [broadcast, rehearsal]);
 
   // Keep church details and translations on the screen in sync with settings / the sermon
   const info = useMemo(() => churchInfo(settings), [settings]);
   useEffect(() => {
     const tr = { primary: sermon.primaryTranslation, secondary: sermon.secondaryTranslation };
-    if (JSON.stringify(state.church) !== JSON.stringify(info) || JSON.stringify(state.translations) !== JSON.stringify(tr))
-      setState((s) => ({ ...s, church: info, translations: tr }));
-  }, [info, sermon.primaryTranslation, sermon.secondaryTranslation, state.church, state.translations, setState]);
+    const si = sermonInfo(sermon);
+    if (JSON.stringify(state.church) !== JSON.stringify(info) || JSON.stringify(state.translations) !== JSON.stringify(tr) || JSON.stringify(state.sermon) !== JSON.stringify(si))
+      setState((s) => ({ ...s, church: info, translations: tr, sermon: si }));
+  }, [info, sermon, state.church, state.translations, state.sermon, setState]);
 
   /** Leave the welcome screen phase: start the timer (first content shown, or "Begin"). */
   const ensureLive = useCallback(() => {
@@ -120,12 +133,13 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     setPhase("live");
     const t = Date.now();
     setStartedAt(t);
-    void db.sessions.update(sessionId, { startedAt: t });
+    if (!rehearsal) void db.sessions.update(sessionId, { startedAt: t });
     events.current.push({ t, kind: "begin", label: "" });
-  }, [sessionId]);
+  }, [sessionId, rehearsal]);
 
   // Session record + crash recovery
   useEffect(() => {
+    if (rehearsal) return;
     db.sessions.get(sessionId).then((existing) => {
       if (existing) events.current = existing.events;
       else void db.sessions.put({ id: sessionId, churchId: DEFAULT_CHURCH_ID, sermonId: sermon.id, startedAt: startedAt ?? Date.now(), events: [] });
@@ -134,13 +148,16 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
       if (events.current.length) void db.sessions.update(sessionId, { events: events.current });
     }, 5000);
     return () => clearInterval(save);
-  }, [sessionId, sermon.id, startedAt]);
+  }, [sessionId, sermon.id, startedAt, rehearsal]);
 
   useEffect(() => {
+    if (rehearsal) return;
     try {
+      // An ended session is finished: the next Start begins fresh with the Welcome board.
+      if (phase === "ended") { localStorage.removeItem(persistKey(sermon.id)); return; }
       localStorage.setItem(persistKey(sermon.id), JSON.stringify({ state, active, pointIndex, sessionId, startedAt, phase } satisfies Persisted));
     } catch { /* storage full or blocked */ }
-  }, [state, active, pointIndex, sessionId, startedAt, phase, sermon.id]);
+  }, [state, active, pointIndex, sessionId, startedAt, phase, sermon.id, rehearsal]);
 
   // ---------- verses ----------
   const orderedVerseCues = useMemo(() => {
@@ -219,6 +236,20 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     if (first && delta > 0) void showVerseCue(first);
   }, [active, orderedVerseCues, pointIndex, sermon.points, setState, showVerse, showVerseCue, verseScene]);
 
+  /** What → / the clicker will show next: the next slide, else the next verse (or the current point's first). */
+  const nextUp = useMemo((): { cueId: string; slide: number | null } | null => {
+    const cur = state.scene;
+    if (cur.kind === "verse" && active && active.cueId === cur.cueId) {
+      if (active.index + 1 < active.slides.length) return { cueId: active.cueId, slide: active.index + 1 };
+      const i = orderedVerseCues.findIndex((c) => c.id === active.cueId);
+      const next = orderedVerseCues[i + 1];
+      return next ? { cueId: next.id, slide: null } : null;
+    }
+    const pid = sermon.points[pointIndex]?.id;
+    const first = orderedVerseCues.find((c) => c.pointId === pid) ?? orderedVerseCues[0];
+    return first ? { cueId: first.id, slide: null } : null;
+  }, [state.scene, active, orderedVerseCues, pointIndex, sermon.points]);
+
   // Rebuild slides when the language mode changes so they fit the new layout
   const setLanguageMode = useCallback(async (mode: LanguageMode) => {
     setState((s) => ({ ...s, languageMode: mode }));
@@ -290,6 +321,37 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     setState((s) => ({ ...s, scene: { kind: "title", title: sermon.title, subtitle: [sermon.speaker, sermon.serviceName].filter(Boolean).join(" · ") } }));
   }, [ensureLive, setState, sermon.title, sermon.speaker, sermon.serviceName]);
 
+  /**
+   * Toolbar tools toggle: showing a tool remembers exactly what it replaced
+   * (a verse, a video, or another tool); tapping the active tool again brings
+   * that back. Tools stack (Prayer → Offering → Offering again = Prayer); any
+   * non-tool screen (a verse…) starts a fresh history.
+   */
+  const history = useRef<Scene[]>([]);
+  const toggleTool = useCallback((kind: ToolKind, show: () => void) => {
+    const cur = stateRef.current.scene;
+    if (cur.kind === kind) {
+      const back = history.current.pop();
+      setState((s) => ({ ...s, scene: back ?? backgroundScene(s) }));
+      log("back", back?.kind ?? "");
+      return;
+    }
+    if (isTool(cur.kind)) history.current.push(cur);
+    else history.current = [cur];
+    show();
+  }, [setState, log]);
+  const previousScene = () => history.current[history.current.length - 1] ?? null;
+
+  const offering = useCallback((payment: PaymentConfig) => {
+    setState((s) => ({ ...s, scene: { kind: "offering", payment } }));
+    log("offering", "");
+  }, [setState, log]);
+  const notices = useCallback((items: NoticeItem[]) => {
+    setState((s) => ({ ...s, scene: { kind: "notices", items } }));
+    log("notices", items.map((n) => n.title).join(", "));
+  }, [setState, log]);
+  const setHallCamera = useCallback((on: boolean) => setState((s) => ({ ...s, hallCamera: on })), [setState]);
+
   const end = useCallback(async () => {
     await db.sessions.update(sessionId, { events: events.current, endedAt: Date.now() });
     await db.sermons.update(sermon.id, { status: "delivered", updatedAt: Date.now() });
@@ -309,7 +371,11 @@ export function useController(sermon: Sermon, settings: ChurchSettings, media: M
     getEvents: () => [...events.current],
     elapsedSec: startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0,
     mediaById: new Map(media.map((m) => [m.id, m])),
-    actions: { begin, welcome, prayer, showVerse, showVerseCue, gotoSlide, setLanguageMode, showMedia, mediaCommand, clear, blank, logo, title, camera, setCameraOn, setCameraDevice, setOverlay, setFontScale, end },
+    previousScene,
+    nextUp,
+    /** Plan mode: nothing reaches the screens, OBS or YouTube. */
+    rehearsal,
+    actions: { begin, welcome, prayer, offering, notices, toggleTool, showVerse, showVerseCue, gotoSlide, setLanguageMode, showMedia, mediaCommand, clear, blank, logo, title, camera, setCameraOn, setCameraDevice, setOverlay, setFontScale, setHallCamera, end },
   };
 }
 

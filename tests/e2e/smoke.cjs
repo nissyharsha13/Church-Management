@@ -48,8 +48,27 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(true, "sample sermon created");
   await page.screenshot({ path: `${OUT}/1-dashboard.png` });
 
-  // 2. Editor: pointers collapsed into tiles; expand, pick a verse from the grid
+  // 1b. Notices module: add one (active until its date), see it listed
+  await page.goto(BASE + "/notices");
+  await page.getByTestId("notice-new").click();
+  await page.getByLabel("Title", { exact: true }).fill("Youth retreat");
+  await page.locator("#ntTe").fill("యువజన శిబిరం");
+  await page.getByLabel("Details").fill("Ananthagiri hills · register with Bro. Samuel");
+  await page.getByLabel(/Date & time/).fill("2099-12-13T09:00");
+  await page.getByTestId("notice-save").click();
+  await page.getByTestId("notices-active").getByText("Youth retreat").waitFor();
+  ok(true, "Notices: a new notice is listed as active");
+  await page.goto(BASE + "/");
+
+  // 2. Opening a sermon shows its plan (rehearsal); Edit switches to editing in the same page
   await page.getByRole("link", { name: /Faith in the Storm/ }).first().click();
+  await page.getByTestId("mode-start").waitFor();
+  ok(await page.locator("[data-mode=plan]").count() === 1 && await page.getByTestId("notes").count() === 1, "opening a sermon shows the plan with Edit and Start");
+  ok(await page.getByTestId("console-point").count() === 3 && (await page.getByTestId("console-point").first().getByTestId("cue-tile").count()) === 1, "plan: notes with each point's verses inline");
+  await page.getByTestId("console-verse").first().click();
+  await page.getByTestId("monitor").getByText("Mark 4:35").first().waitFor({ timeout: 8000 });
+  ok(/Preview/.test(await page.getByTestId("cue-tile").first().innerText()), "plan mode rehearses: tapping a verse previews it on the right (nothing sent)");
+  await page.getByTestId("mode-edit").click();
   await page.getByLabel("Topic / title", { exact: true }).waitFor();
   ok(await page.getByTestId("point-tile").count() === 3 && await page.getByTestId("point").count() === 0, "filled pointers start collapsed as tiles");
   ok((await page.getByTestId("point-tile").first().innerText()).includes("మార్కు 4:35-38"), "collapsed tile lists its verses");
@@ -97,21 +116,25 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.getByLabel("Topic / title", { exact: true }).fill("తుఫానులో విశ్వాసం — Faith in the Storm");
   await page.waitForTimeout(900);
 
-  // 3. Console via "Save & Start now"
+  // 3. Live mode via "Save & Start now" (same page)
   await page.getByRole("button", { name: /Save & Start now/ }).click();
-  await page.waitForURL(/\/present\//);
+  await page.getByTestId("end-sermon").waitFor();
   await page.getByTestId("console-verse").first().waitFor();
-  const counts = await page.getByTestId("point-verse-count").allInnerTexts();
-  ok(counts[0].trim() === "3", "console pointer shows its verse count");
+  ok(await page.getByTestId("console-point").first().getByTestId("cue-tile").count() === 3, "live: the current point shows its 3 verses as tiles");
   ok((await page.getByTestId("general-verses").innerText()).includes("Psalms 23"), "general verses are in their own section at the bottom");
+  const ind = async (id) => page.getByTestId(id).getAttribute("data-state");
+  ok(await ind("ind-presentation") === "off" && await ind("ind-obs") === "off" && await ind("ind-youtube") === "off", "title-bar indicators (Presentation, OBS, YouTube) all start off");
+  ok(await page.getByTestId("tab-stream").count() === 1 && await page.getByTestId("tab-presentation").count() === 1, "screens on the right in tabs: What YouTube sees · Presentation");
 
-  // 4. Open display window
+  // 4. Open display window from the Presentation tab
+  await page.getByTestId("tab-presentation").click();
   const [display] = await Promise.all([ctx.waitForEvent("page"), page.getByTestId("open-screen").click()]);
   display.on("pageerror", (e) => errors.push("display: " + e.message));
   await display.setViewportSize({ width: 1280, height: 720 });
   await display.getByTestId("start-screen").click();
   await page.getByText("Screen connected").waitFor({ timeout: 8000 });
-  ok(true, "console sees screen as connected");
+  for (let i = 0; i < 20 && (await ind("ind-presentation")) !== "on"; i++) await page.waitForTimeout(250);
+  ok(await ind("ind-presentation") === "on", "console sees the screen as connected (Presentation indicator green)");
 
   // 4b. Before the sermon: welcome board with greeting, clock, verse, "starting shortly"
   await display.getByTestId("board-verse").waitFor({ timeout: 8000 });
@@ -119,38 +142,36 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(/త్వరలో ప్రారంభమవుతుంది/.test(board) && /will begin shortly/.test(board), "welcome board says the message starts shortly (TE + EN)");
   ok(/DIVINE CHURCH|Divine Church/i.test(board) && /Prasanna Kumar/.test(board) && /Manikonda/.test(board), "welcome board shows church, pastor and address");
   ok(/\d{1,2}:\d{2}\s?(am|pm)/i.test(await display.getByTestId("board-clock").innerText()), "welcome board shows the current time");
-  ok(await page.getByTestId("begin-sermon").isVisible(), "console offers 'Begin sermon' while the welcome board is up");
+  ok((await page.getByTestId("timer").innerText()).startsWith("0:00"), "the sermon timer waits while the welcome board is up");
   await display.screenshot({ path: `${OUT}/4a-display-welcome.png` });
-
-  // Side column: live stream first, then church screen, camera, videos — each collapsible.
-  const order = await page.locator("[data-panel]").evaluateAll((els) => els.map((e) => e.getAttribute("data-panel")));
-  ok(JSON.stringify(order) === JSON.stringify(["stream", "screen", "camera", "videos"]), `side panels in order: live stream, screen, camera, videos (${order})`);
-  await page.getByTestId("toggle-camera").click();
-  ok(!(await page.locator("[data-panel=camera]").getByText("Camera as background").isVisible()), "camera panel collapses");
-  await page.getByTestId("toggle-screen").click();
-  ok(!(await page.getByTestId("monitor").isVisible()), "screen preview collapses");
-  await page.getByTestId("toggle-screen").click();
-  await page.getByTestId("monitor").waitFor();
-  await page.getByTestId("toggle-camera").click();
-  ok(await page.locator("[data-panel=camera]").getByText("Camera as background").isVisible(), "panels expand again");
 
   // 5. Show first verse (Mark 4:35-38) — this also starts the sermon timer
   await page.getByTestId("console-verse").first().click();
-  await page.getByTestId("begin-sermon").waitFor({ state: "detached", timeout: 5000 });
-  ok(true, "showing the first verse starts the sermon (Begin button goes away)");
+  await page.waitForTimeout(2200);
+  ok(!(await page.getByTestId("timer").innerText()).startsWith("0:00"), "showing the first verse starts the sermon timer");
   await display.getByText("మార్కు").first().waitFor({ timeout: 8000 });
   const dText = await display.locator("body").innerText();
   ok(/Mark 4:35/.test(dText) && /మార్కు/.test(dText), "display shows Telugu + English verse with references");
   await page.screenshot({ path: `${OUT}/3-console.png` });
   await display.screenshot({ path: `${OUT}/4-display-verse.png` });
 
-  // 6. Language toggle: Telugu only
-  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: "IRV", exact: true }).click();
+  // Toolbar tools toggle: Blank, then Blank again = back to the verse
+  await page.getByTestId("btn-blank").click();
+  await display.waitForTimeout(400);
+  ok(!/Mark 4:35/.test(await display.locator("body").innerText()), "Blank tool blanks the screen");
+  await page.getByTestId("btn-blank").click();
+  await display.getByText("Mark 4:35").first().waitFor({ timeout: 5000 });
+  ok(true, "tapping the active tool again returns to the previous screen (the verse)");
+
+  // 6. Language (Bible tool): Telugu only
+  await page.getByTestId("btn-bible").click();
+  await page.getByTestId("lang-primary").click();
   await display.waitForTimeout(400);
   const teOnly = await display.locator("body").innerText();
   ok(!/Mark 4:35/.test(teOnly) && /మార్కు/.test(teOnly), "Telugu-only mode hides English");
   await display.screenshot({ path: `${OUT}/5-display-telugu-only.png` });
-  await page.getByRole("group", { name: "Language" }).getByRole("button", { name: /Both/ }).click();
+  await page.getByTestId("lang-both").click();
+  await page.getByTestId("btn-bible").click();
 
   // 7. Long passage paging (Psalm 23 in general section) + clicker key
   await page.getByTestId("console-verse").filter({ hasText: "Psalms 23" }).click();
@@ -161,14 +182,14 @@ fs.mkdirSync(OUT, { recursive: true });
   const after = await display.locator("body").innerText();
   ok(before !== after && /2\/\d/.test(after), "PageDown (clicker) advances to the next slide");
 
-  // 8. Quick verse
+  // 8. Pick a verse: quiet type-to-search box
+  await page.getByTestId("pick-verse").click();
   await page.getByLabel("Quick verse").fill("John 3:16");
   await page.getByLabel("Quick verse").press("Enter");
   await display.getByText(/For God so loved/).waitFor({ timeout: 5000 });
   ok(true, "quick verse (unplanned) shows on display");
 
   // 8b. Pick any verse via book/chapter/verse selector
-  await page.getByTestId("pick-verse").click();
   await page.getByLabel("Select book").selectOption("PSA");
   await page.getByLabel("Chapter").selectOption("121");
   await page.getByTestId("verse-tile").nth(0).click();
@@ -190,7 +211,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const pr = await display.getByTestId("prayer-scene").innerText();
   ok(/ప్రార్థనలో ఏకీభవిద్దాం/.test(pr) && /(join together|unite|united).*in prayer/i.test(pr), "prayer screen invites everyone to pray (TE + EN)");
   ok(/Prasanna Kumar/.test(pr) && /join in prayer/.test(pr), "prayer screen shows who leads and asks people to join");
-  await page.getByTestId("prayer-panel").getByRole("button", { name: /Prayer for the sick/ }).click();
+  await page.getByTestId("tool-submenu").getByRole("button", { name: /Prayer for the sick/ }).click();
   await display.getByTestId("prayer-topic").getByText(/రోగుల కొరకు/).waitFor({ timeout: 5000 });
   ok(true, "prayer topic preset appears on the screen");
   await display.getByTestId("prayer-verse").waitFor({ timeout: 8000 });
@@ -198,22 +219,42 @@ fs.mkdirSync(OUT, { recursive: true });
   await display.screenshot({ path: `${OUT}/4c-display-prayer.png` });
   await page.screenshot({ path: `${OUT}/3c-console-prayer.png` });
 
-  // 9. Blank / logo / camera
+  // Offering tool: tithes & offerings screen; tap again = back to prayer
+  await page.getByTestId("btn-offering").click();
+  await display.getByTestId("offering-scene").waitFor({ timeout: 5000 });
+  ok(/Tithes & Offerings/i.test(await display.getByTestId("offering-scene").innerText()), "Offering tool shows the tithes & offerings screen");
+  await page.getByTestId("btn-offering").click();
+  await display.getByTestId("prayer-scene").waitFor({ timeout: 5000 });
+  ok(true, "tapping Offering again goes back to the prayer screen");
+
+  // Notices tool: active notices, ticked, shown on one board; tap again = back
+  await page.getByTestId("btn-notices").click();
+  await display.getByTestId("notices-scene").getByText("Youth retreat").waitFor({ timeout: 5000 });
+  ok(/యువజన శిబిరం/.test(await display.getByTestId("notices-scene").innerText()), "Notices tool shows the active notices on the screen");
+  await page.getByTestId("btn-notices").click();
+  await display.getByTestId("prayer-scene").waitFor({ timeout: 5000 });
+  ok(true, "tapping Notices again goes back");
+
+  // 9. Blank / camera. The hall screen shows the camera only when ticked in the Presentation tab.
   await page.getByTestId("btn-blank").click();
   await display.waitForTimeout(300);
   ok(!(await display.locator("body").innerText()).includes("For God"), "Blank clears the screen");
-  await page.getByRole("button", { name: /Enable camera/ }).click();
-  await page.getByRole("button", { name: /^Camera$/ }).first().click();
+  await page.getByTestId("btn-camera").click();
+  await display.waitForTimeout(800);
+  ok(await display.locator("video").count() === 0 && /Faith in the Storm/.test(await display.locator("body").innerText()), "camera-only: the hall screen shows the sermon title, not the camera");
+  await page.getByTestId("hall-camera").check();
   await display.waitForTimeout(1500);
-  ok(await display.locator("video").count() > 0, "camera feed shown on display");
+  ok(await display.locator("video").count() > 0, "with 'show camera on the hall screen' ticked, the camera feed shows on the display");
   await page.keyboard.press("Escape");
   await page.locator("body").click({ position: { x: 5, y: 5 } }).catch(() => {});
   await page.keyboard.press("r");
   await display.getByTestId("prayer-overlay").waitFor({ timeout: 5000 });
   ok(true, "with the camera on, prayer shows as a lower third over the camera (R shortcut)");
   await display.screenshot({ path: `${OUT}/6b-display-prayer-camera.png` });
+  await page.getByTestId("pick-verse").click();
   await page.getByLabel("Quick verse").fill("Psalm 46:1");
   await page.getByLabel("Quick verse").press("Enter");
+  await page.getByTestId("pick-verse").click();
   await display.waitForTimeout(800);
   await display.screenshot({ path: `${OUT}/6-display-overlay-camera.png` });
   await page.screenshot({ path: `${OUT}/7-console-camera.png` });
@@ -236,8 +277,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await lib.getByRole("button", { name: "Add", exact: true }).click();
   await lib.getByText("Storm clip (YouTube)").waitFor();
   await lib.screenshot({ path: `${OUT}/8-library.png` });
-  const sermonUrl = page.url().replace("/present/", "/sermons/");
-  await lib.goto(sermonUrl);
+  await lib.goto(page.url().split("?")[0] + "?mode=edit");
   await lib.getByTestId("point-tile").nth(1).click();
   const p2 = lib.getByTestId("point").first();
   await p2.getByRole("button", { name: /Add from library/ }).click();
@@ -270,7 +310,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // 11b. End sermon -> thank-you board stays on the screen
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: /End sermon/ }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith("/present"));
+  await page.getByTestId("sermon-ended").waitFor({ timeout: 5000 });
   await display.getByTestId("board-message").getByText(/ముగిసింది/).waitFor({ timeout: 5000 });
   ok(/thank you for joining us/i.test(await display.getByTestId("board-message").innerText()), "after End sermon the screen shows the thank-you board");
   await display.getByTestId("board-verse").waitFor({ timeout: 8000 });

@@ -105,10 +105,6 @@ function YouTubeCard() {
                   <option value="private">Private</option>
                 </select>
               </label>
-              <label className="flex items-start gap-2 pt-5 text-sm text-stone-700">
-                <input type="checkbox" className="mt-1" checked={settings.streamAutoStart} onChange={(e) => saveDefault({ streamAutoStart: e.target.checked })} />
-                <span>Go live automatically when YouTube receives video<br /><span className="text-xs text-stone-500">Off = press “Go live” in the console</span></span>
-              </label>
             </div>
           )}
           <div className="rounded-md bg-stone-50 p-3 text-sm">

@@ -1,0 +1,17 @@
+import { Suspense } from "react";
+import { SermonWorkspace, type Mode } from "@/modules/sermons/workspace/SermonWorkspace";
+
+export default function Page({ params, searchParams }: PageProps<"/sermons/[id]">) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-stone-100" />}>
+      <Workspace params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Workspace({ params, searchParams }: Pick<PageProps<"/sermons/[id]">, "params" | "searchParams">) {
+  const { id } = await params;
+  const m = (await searchParams).mode;
+  const mode: Mode = m === "edit" || m === "live" ? m : "plan";
+  return <SermonWorkspace key={id} id={id} initialMode={mode} />;
+}

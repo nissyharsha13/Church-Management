@@ -31,7 +31,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ Failsafes: the display recovers after reload; the console recovers after reload; the newest action always wins
 - ✅ Session log (what was shown and when) for each delivered sermon
 - 🟡 Camera: one camera, as a scene or as the background with verses over it. Uses USB webcams or HDMI capture devices
-- ⬜ Preview-before-live mode (stage the next item without showing it)
+- ✅ Rehearsal: Plan mode previews without sending anything; "Up next" shows what → will show (D-019)
 - ✅ Church branding: gold emblem + wordmark, white & gold app theme, uploadable logo (D-013)
 - ✅ Welcome board before the sermon and thank-you board after it, with clock, date, greeting, rotating verses, pastor, address, YouTube QR (D-014)
 - ✅ Prayer screen: invitation to join in prayer, leader, topic presets, prayer verse; lower third over camera (D-015)
@@ -40,16 +40,16 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ⬜ **Offline app start**: a service worker so the app opens with no internet. Bibles and media already work offline; the app pages need the local server, which is fine when running `npm start` on the church laptop
 - ⬜ Window Management permission prompt and guidance for placing the screen window automatically
 
-## Phase 2b: One sermon page (D-019) 🚧
-- ⬜ Plan / Edit / Live modes on one page; create sermon in the same layout
-- ⬜ Notes with each point's verses + media inline; general verses; verse picker with quiet search
-- ⬜ Toolbar of toggle tools with sub-menus (Prayer, Offering, Notices, Title, Camera, Logo, Blank, Bible, Size, Overlay)
-- ⬜ Title-bar indicators (Presentation, OBS, YouTube) + timer from the first sermon screen, optional target
-- ⬜ Screen tabs: What YouTube sees (OBS) · Presentation (open window + hall camera option)
-- ⬜ Stream button: Start OBS → Go live → End live (auto after 5 min once the sermon ends)
-- ⬜ Offering screen + Settings → Payment (UPI QR, mobile, UPI ID, bank details, choose what shows)
-- ⬜ Notices module (active until their date, history) + Notices screen
-- ⬜ Then: tablet, then phone layouts
+## Phase 2b: One sermon page (D-019) ✅ (desktop)
+- ✅ Plan / Edit / Live modes on one page; create sermon in the same layout
+- ✅ Notes with each point's verses + media inline; general verses; verse picker with quiet search
+- ✅ Toolbar of toggle tools with sub-menus (Prayer, Offering, Notices, Title, Camera, Logo, Blank, Bible, Size, Overlay)
+- ✅ Title-bar indicators (Presentation, OBS, YouTube) + timer from the first sermon screen, optional target
+- ✅ Screen tabs: What YouTube sees (OBS) · Presentation (open window + hall camera option)
+- ✅ Stream button: Start OBS → Go live → End live (auto after 5 min once the sermon ends)
+- ✅ Offering screen + Settings → Payment (UPI QR, mobile, UPI ID, bank details, choose what shows)
+- ✅ Notices module (active until their date, history) + Notices screen
+- ⬜ Next: tablet, then phone layouts (the pastor uses a phone today)
 
 ## Phase 3: Cameras & livestream
 - ✅ YouTube connection: schedule broadcasts from sermons, permanent stream key, go live / end, viewers, auto chapters (D-016)

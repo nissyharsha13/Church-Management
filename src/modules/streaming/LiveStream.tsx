@@ -8,7 +8,6 @@ import type { Sermon } from "@/modules/sermons/types";
 import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
 import { loadObsConnection, type Obs } from "./useObs";
-import { CollapseToggle, useCollapsed } from "@/components/Collapse";
 import { diagnosePresentation, OBS_SCENE, presentationUrl, type PresentationDiagnosis, type useObsRelay } from "./obsRelay";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
@@ -55,55 +54,74 @@ export function useLiveStream(sermon: Sermon, getEvents: () => { t: number; kind
   const obsRef = useRef(obs);
   useEffect(() => { obsRef.current = obs; }, [obs]);
 
+  /** The sermon's broadcast if it can still go live; otherwise a fresh one (never auto-start: Go live is explicit). */
+  const ensureBroadcast = useCallback(async () => {
+    if (!yt?.connected) throw new Error("Connect the church's YouTube channel in Settings first.");
+    let id = broadcastId;
+    if (id) {
+      setMessage("Checking the YouTube broadcast…");
+      const cur = await youtube.broadcast(id).catch((e) => {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      });
+      // An ended (complete) or deleted broadcast can never be restarted.
+      if (!cur || cur.lifeCycleStatus === "complete" || cur.lifeCycleStatus === "revoked") id = null;
+      else setStatus(cur);
+    }
+    if (!id) {
+      setMessage("Creating the YouTube broadcast…");
+      const church = await getSettings();
+      const b = await youtube.createBroadcast({
+        title: broadcastTitle(sermon, church),
+        description: broadcastDescription(sermon, church),
+        scheduledStart: new Date().toISOString(),
+        privacy: church.streamPrivacy,
+        autoStart: false,
+      });
+      await db.sermons.update(sermon.id, { youtube: { broadcastId: b.id, url: b.url, studioUrl: b.studioUrl, privacy: b.privacy, scheduledStart: b.scheduledStart } });
+      id = b.id;
+    }
+    return id;
+  }, [broadcastId, yt?.connected, sermon]);
+
+  /** Load the YouTube key into OBS and start it streaming (the broadcast is not public yet). */
+  const startEncoder = useCallback(async () => {
+    const o = obsRef.current;
+    if (o.status !== "connected") throw new Error("OBS isn't connected — press “Connect OBS” (OBS must be open on this computer).");
+    setMessage("Loading the YouTube key into OBS…");
+    const ingest = await youtube.ingest();
+    await o.setYouTubeTarget(ingest.rtmpsServer, ingest.key);
+    if (!o.stream.active) { setMessage("Starting OBS streaming…"); await o.startStream(); }
+  }, []);
+
+  /** Step 1: OBS starts sending to YouTube; check "What YouTube sees" before going public. */
+  const startObs = useCallback(async () => {
+    setError(null);
+    setPhase("starting");
+    try {
+      if (yt?.connected) await ensureBroadcast();
+      await startEncoder();
+      setPhase("idle");
+      setMessage(null);
+    } catch (e) {
+      setPhase("idle");
+      setMessage(null);
+      setError(explain(e));
+    }
+  }, [yt?.connected, ensureBroadcast, startEncoder]);
+
+  /** Step 2: make the YouTube broadcast public (starts OBS first if needed). */
   const goLive = useCallback(async () => {
     setError(null);
     cancel.current = false;
     setPhase("starting");
     try {
-      if (!yt?.connected) throw new Error("Connect the church's YouTube channel in Settings first.");
-      const church = await getSettings();
-      // 1. Broadcast. Re-use the sermon's broadcast only while it can still go live:
-      //    an ended (complete) or deleted one can never be restarted, so make a fresh one.
-      let id = broadcastId;
-      if (id) {
-        setMessage("Checking the YouTube broadcast…");
-        const cur = await youtube.broadcast(id).catch((e) => {
-          if (e instanceof ApiError && e.status === 404) return null;
-          throw e;
-        });
-        if (!cur || cur.lifeCycleStatus === "complete" || cur.lifeCycleStatus === "revoked") id = null;
-        else setStatus(cur);
-      }
-      if (!id) {
-        setMessage("Creating the YouTube broadcast…");
-        const b = await youtube.createBroadcast({
-          title: broadcastTitle(sermon, church),
-          description: broadcastDescription(sermon, church),
-          scheduledStart: new Date().toISOString(),
-          privacy: church.streamPrivacy,
-          autoStart: church.streamAutoStart,
-        });
-        await db.sermons.update(sermon.id, { youtube: { broadcastId: b.id, url: b.url, studioUrl: b.studioUrl, privacy: b.privacy, scheduledStart: b.scheduledStart } });
-        id = b.id;
-      }
-      // 2. Encoder: load the key into OBS and start it. If OBS isn't connected yet,
-      //    keep checking: the operator can press "Connect OBS" or start OBS by hand.
-      let obsStarted = false;
-      const startObs = async () => {
-        const o = obsRef.current;
-        if (obsStarted || o.status !== "connected") return;
-        obsStarted = true;
-        setMessage("Loading the YouTube key into OBS…");
-        const ingest = await youtube.ingest();
-        await o.setYouTubeTarget(ingest.rtmpsServer, ingest.key);
-        if (!o.stream.active) { setMessage("Starting OBS streaming…"); await o.startStream(); }
-      };
-      await startObs();
-      // 3. Wait for YouTube to receive video, then go live.
+      const id = await ensureBroadcast();
+      if (obsRef.current.status === "connected" && !obsRef.current.stream.active) await startEncoder();
+      // Wait for YouTube to receive video, then go live.
       const deadline = Date.now() + 120_000;
       for (;;) {
         if (cancel.current) { setPhase("idle"); setMessage(null); return; }
-        await startObs();
         const s = await refresh(id);
         if (s && (s.lifeCycleStatus === "live" || s.lifeCycleStatus === "liveStarting")) break;
         if (s?.streamStatus === "active") {
@@ -120,7 +138,7 @@ export function useLiveStream(sermon: Sermon, getEvents: () => { t: number; kind
           const o = obsRef.current;
           setMessage(
             o.status !== "connected"
-              ? "Waiting for video. OBS isn't connected to the console: press “Connect OBS” below, or click “Start Streaming” in OBS."
+              ? "Waiting for video. OBS isn't connected to the console: press “Connect OBS”, or click “Start Streaming” in OBS."
               : !o.stream.active
                 ? "Waiting for OBS to start streaming…"
                 : "OBS is streaming — waiting for YouTube to receive the video (10–30 seconds)…",
@@ -145,7 +163,7 @@ export function useLiveStream(sermon: Sermon, getEvents: () => { t: number; kind
       setMessage(null);
       setError(explain(e));
     }
-  }, [broadcastId, yt?.connected, refresh, sermon]);
+  }, [ensureBroadcast, startEncoder, refresh]);
 
   const endStream = useCallback(async () => {
     cancel.current = true;
@@ -171,7 +189,7 @@ export function useLiveStream(sermon: Sermon, getEvents: () => { t: number; kind
     }
   }, [broadcastId, yt?.connected, status, refresh, getEvents, obs, isLive]);
 
-  return { yt, status, phase, message, error, isLive, ytLive, goLive, endStream, cancelStart: () => { cancel.current = true; } };
+  return { yt, status, phase, message, error, isLive, ytLive, startObs, goLive, endStream, cancelStart: () => { cancel.current = true; } };
 }
 
 export type LiveStream = ReturnType<typeof useLiveStream>;
@@ -181,21 +199,15 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 /** Console panel: one place for YouTube + OBS during the service. */
-export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStream; obs: Obs; sermon: Sermon; presentation?: ReturnType<typeof useObsRelay> }) {
-  const [collapsed, toggle] = useCollapsed("stream");
+/**
+ * "What YouTube sees" tab: YouTube status, OBS connection, the presentation
+ * inside OBS, OBS's program picture, scenes and mics.
+ */
+export function ObsSection({ live, obs, sermon, presentation }: { live: LiveStream; obs: Obs; sermon: Sermon; presentation?: ReturnType<typeof useObsRelay> }) {
   const s = live.status;
   const signal = s?.streamStatus === "active" ? `Receiving video · ${s.health}` : s ? "No video yet" : "—";
-  const pill = live.isLive
-    ? <span className="flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE</span>
-    : <span className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{live.phase === "ended" ? "ENDED" : "OFFLINE"}</span>;
-
   return (
-    <section className="shrink-0 rounded-xl border border-slate-800 bg-slate-900" data-testid="stream-panel" data-panel="stream">
-      <div className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400 ${collapsed ? "" : "border-b border-slate-800"}`}>
-        <CollapseToggle collapsed={collapsed} onToggle={toggle} testId="toggle-stream"><Radio className="h-4 w-4 text-red-500" />Live stream</CollapseToggle>
-        <span className="ml-auto normal-case tracking-normal">{pill}</span>
-      </div>
-      <div className={`space-y-3 p-3 text-sm ${collapsed ? "hidden" : ""}`}>
+    <div className="space-y-3 text-sm" data-testid="stream-panel">
         {/* YouTube */}
         {!live.yt ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : !live.yt.connected ? (
           <p className="text-slate-400">YouTube not connected — <Link className="text-gold-300 underline" href="/settings">connect in Settings</Link>. You can still stream from OBS by hand.</p>
@@ -263,24 +275,75 @@ export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStr
           )}
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 border-t border-slate-800 pt-3">
-          {live.isLive || live.phase === "ending" ? (
-            <button className="btn flex-1 border border-red-700 text-red-300 hover:bg-red-950" onClick={() => confirm("End the live stream?") && live.endStream()} disabled={live.phase === "ending"} data-testid="end-stream">
-              {live.phase === "ending" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Square className="h-4 w-4" />}End stream
-            </button>
-          ) : (
-            <button className="btn flex-1 bg-red-600 font-semibold text-white hover:bg-red-500" onClick={live.goLive} disabled={live.phase === "starting"} data-testid="go-live">
-              {live.phase === "starting" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}{live.phase === "starting" ? "Starting…" : "Go live"}
-            </button>
-          )}
-          {live.phase === "starting" && <button className="btn text-slate-400 hover:bg-slate-800" onClick={live.cancelStart}>Cancel</button>}
-        </div>
         {live.message && <p className="text-xs text-slate-300" role="status">{live.message}</p>}
         {live.error && <p className="text-xs text-red-400" role="alert">{live.error}</p>}
-      </div>
-    </section>
+    </div>
   );
+}
+
+/**
+ * The one stream button (title bar): Start OBS → Go live → End live.
+ * After the sermon ends it counts down 5 minutes, then ends the live by itself.
+ */
+export function StreamButton({ live, obs, sermonEnded }: { live: LiveStream; obs: Obs; sermonEnded: boolean }) {
+  const ytConnected = !!live.yt?.connected;
+  const streaming = live.ytLive || obs.stream.active;
+  const [left, setLeft] = useState<number | null>(null);
+  const endRef = useRef(live.endStream);
+  useEffect(() => { endRef.current = live.endStream; }, [live.endStream]);
+
+  // Sermon ended while live: 5-minute countdown, then end automatically.
+  const counting = sermonEnded && streaming && live.phase !== "ending" && live.phase !== "ended";
+  useEffect(() => {
+    if (!counting) return;
+    const deadline = Date.now() + AUTO_END_MS;
+    const tick = () => {
+      const ms = deadline - Date.now();
+      setLeft(Math.max(0, ms));
+      if (ms <= 0) { clearInterval(id); void endRef.current(); }
+    };
+    const id = setInterval(tick, 1000);
+    const first = setTimeout(tick, 0);
+    return () => { clearInterval(id); clearTimeout(first); setLeft(null); };
+  }, [counting]);
+
+  const base = "btn whitespace-nowrap font-semibold";
+  if (live.phase === "starting") {
+    return (
+      <span className="flex items-center gap-1">
+        <button className={`${base} bg-red-600 text-white`} disabled data-testid="stream-button"><Loader2 className="h-4 w-4 animate-spin" />Starting…</button>
+        <button className="btn text-stone-500 hover:bg-stone-100" onClick={live.cancelStart}>Cancel</button>
+      </span>
+    );
+  }
+  if (live.phase === "ending") return <button className={`${base} border border-red-300 text-red-700`} disabled data-testid="stream-button"><Loader2 className="h-4 w-4 animate-spin" />Ending…</button>;
+  if (streaming) {
+    if (!live.ytLive && ytConnected) {
+      return (
+        <button className={`${base} bg-red-600 text-white hover:bg-red-500`} onClick={live.goLive} data-testid="stream-button" title="OBS is sending; YouTube viewers don't see it yet">
+          <Radio className="h-4 w-4" />Go live on YouTube
+        </button>
+      );
+    }
+    return (
+      <button className={`${base} border border-red-400 bg-red-50 text-red-700 hover:bg-red-100`} data-testid="stream-button"
+        onClick={() => (counting || confirm(live.ytLive ? "End the YouTube live now?" : "Stop OBS streaming?")) && live.endStream()}>
+        <Square className="h-4 w-4" />{live.ytLive ? "End live" : "Stop OBS"}{left !== null && <span className="tabular-nums" data-testid="auto-end">· {formatClock(left)}</span>}
+      </button>
+    );
+  }
+  return (
+    <button className={`${base} border border-stone-300 bg-white text-stone-800 hover:bg-stone-50`} onClick={live.startObs} disabled={sermonEnded} data-testid="stream-button"
+      title="OBS starts sending to YouTube; check “What YouTube sees”, then Go live">
+      <Video className="h-4 w-4" />Start OBS
+    </button>
+  );
+}
+
+const AUTO_END_MS = 5 * 60_000;
+function formatClock(ms: number) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 /** Is the presentation inside OBS set up, alive, and on the stream? With one-click fixes. */

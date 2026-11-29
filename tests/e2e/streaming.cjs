@@ -96,6 +96,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.goto(`${BASE}/`);
     await page.getByRole("button", { name: /sample sermon/i }).click();
     await page.getByRole("link", { name: /Faith in the Storm/ }).first().click();
+    await page.getByTestId("mode-edit").click();
     await page.getByTestId("create-broadcast").click();
     await page.getByTestId("broadcast-link").waitFor({ timeout: 8000 });
     ok(mocks.state.broadcast?.snippet.title.includes("Faith in the Storm | Divine Church"), "broadcast created with the sermon title");
@@ -104,7 +105,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // 5. Console: OBS auto-connects, scenes + mics
     await page.getByRole("button", { name: /Save & Start now/ }).click();
-    await page.waitForURL(/\/present\//);
+    await page.getByTestId("end-sermon").waitFor();
     const panel = page.getByTestId("stream-panel");
     await panel.getByTestId("obs-scene").first().waitFor({ timeout: 10000 });
     ok(await panel.getByTestId("obs-scene").count() === 4, "console shows OBS scenes as buttons");
@@ -151,13 +152,19 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await panel.getByTestId("obs-black-warning").waitFor({ timeout: 8000 });
     ok(true, "console warns when OBS is sending a black picture");
 
-    // 6. Go live
-    await panel.getByTestId("go-live").click();
-    await panel.getByText("LIVE", { exact: true }).first().waitFor({ timeout: 30000 });
-    for (let i = 0; i < 40 && mocks.state.broadcast.status.lifeCycleStatus !== "live"; i++) await wait(500);
-    ok(mocks.state.obsStreaming && mocks.state.broadcast.status.lifeCycleStatus === "live", "Go live starts OBS and takes the YouTube broadcast live");
-    await panel.getByText("7").first().waitFor({ timeout: 15000 });
-    ok(true, "live viewer count shown");
+    // 6. One stream button: Start OBS (not public yet) → Go live on YouTube
+    const streamBtn = page.getByTestId("stream-button");
+    ok(/Start OBS/.test(await streamBtn.innerText()), "stream button starts as 'Start OBS'");
+    await streamBtn.click();
+    for (let i = 0; i < 40 && !mocks.state.obsStreaming; i++) await wait(250);
+    await streamBtn.filter({ hasText: /Go live/ }).waitFor({ timeout: 10000 });
+    ok(mocks.state.obsStreaming && mocks.state.broadcast.status.lifeCycleStatus !== "live" && (await page.getByTestId("ind-obs").getAttribute("data-state")) === "on",
+      "Start OBS: OBS streams (indicator on) but the YouTube broadcast isn't public yet");
+    await streamBtn.click();
+    await page.locator("[data-testid=ind-youtube][data-state=live]").waitFor({ timeout: 30000 });
+    ok(mocks.state.broadcast.status.lifeCycleStatus === "live", "Go live on YouTube takes the broadcast live (YouTube indicator LIVE)");
+    await page.getByTestId("ind-youtube").getByText(/7/).waitFor({ timeout: 15000 });
+    ok(true, "live viewer count shown in the title bar");
     await page.screenshot({ path: `${OUT}/s2-console-live.png` });
 
     // Show things on screen so there is something to make chapters from.
@@ -181,11 +188,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.getByTestId("btn-prayer").click();
     await wait(1500);
 
-    // 7. End stream -> YouTube complete, OBS stopped, chapters written
+    // 7. End sermon first (thank-you board), then the button becomes "End live" with a 5-minute countdown
     page.once("dialog", (d) => d.accept());
-    await panel.getByTestId("end-stream").click();
-    await panel.getByText("ENDED", { exact: true }).waitFor({ timeout: 20000 });
-    ok(mocks.state.broadcast.status.lifeCycleStatus === "complete" && !mocks.state.obsStreaming, "End stream completes the broadcast and stops OBS");
+    await page.getByTestId("end-sermon").click();
+    await page.getByTestId("auto-end").waitFor({ timeout: 5000 });
+    ok(/End live/.test(await streamBtn.innerText()) && /[45]:\d\d/.test(await page.getByTestId("auto-end").innerText()), "after End sermon: 'End live' with a 5-minute auto-end countdown");
+    ok(mocks.state.broadcast.status.lifeCycleStatus === "live", "the stream stays live on the thank-you board until then");
+    await streamBtn.click();
+    for (let i = 0; i < 40 && (mocks.state.broadcast.status.lifeCycleStatus !== "complete" || mocks.state.obsStreaming); i++) await wait(500);
+    ok(mocks.state.broadcast.status.lifeCycleStatus === "complete" && !mocks.state.obsStreaming, "End live completes the broadcast and stops OBS");
     const chapters = mocks.state.description.split("— Chapters · అధ్యాయాలు —")[1] || "";
     ok(/0:00 Welcome/.test(chapters) && chapters.trim().split("\n").length >= 3, "chapters added to the YouTube description from what was shown");
     console.log(chapters.trim().split("\n").slice(0, 5).map((l) => `      ${l}`).join("\n"));
@@ -193,13 +204,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     // 8. Go live again after the broadcast ended: an ended broadcast can't restart,
     //    so the console must create a fresh one instead of waiting on the old one.
     const firstId = mocks.state.broadcast.id;
-    await panel.getByTestId("go-live").click();
-    await panel.getByText("LIVE", { exact: true }).first().waitFor({ timeout: 30000 });
-    for (let i = 0; i < 40 && mocks.state.broadcast.status.lifeCycleStatus !== "live"; i++) await wait(500);
-    ok(mocks.state.broadcast.id !== firstId && mocks.state.broadcast.status.lifeCycleStatus === "live", "Go live after an ended stream creates a new broadcast and goes live");
+    await page.getByTestId("back-to-plan").click();
+    await page.getByTestId("mode-start").click();
+    await streamBtn.filter({ hasText: /Start OBS/ }).click();
+    await streamBtn.filter({ hasText: /Go live/ }).click({ timeout: 15000 });
+    await page.locator("[data-testid=ind-youtube][data-state=live]").waitFor({ timeout: 30000 });
+    ok(mocks.state.broadcast.id !== firstId && mocks.state.broadcast.status.lifeCycleStatus === "live", "a new session after an ended stream creates a new broadcast and goes live");
     page.once("dialog", (d) => d.accept());
-    await panel.getByTestId("end-stream").click();
-    await panel.getByText("ENDED", { exact: true }).waitFor({ timeout: 20000 });
+    await streamBtn.filter({ hasText: /End live/ }).click();
+    for (let i = 0; i < 40 && mocks.state.broadcast.status.lifeCycleStatus !== "complete"; i++) await wait(500);
+    ok(mocks.state.broadcast.status.lifeCycleStatus === "complete", "End live (before the sermon ends) asks, then ends the broadcast");
   } catch (e) {
     console.log("FAIL  " + e.message.split("\n")[0]);
     process.exitCode = 1;

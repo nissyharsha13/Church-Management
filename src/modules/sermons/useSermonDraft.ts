@@ -1,20 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
 import { saveSermon } from "./repo";
 import type { Sermon } from "./types";
 
-/** Load a sermon once, edit locally, autosave (debounced) to IndexedDB. */
+/**
+ * A sermon being worked on: edits are local and autosaved (debounced) to
+ * IndexedDB. Changes saved elsewhere (another tab adding a video during the
+ * service) come in live whenever this page has no unsaved edits of its own.
+ */
 export function useSermonDraft(id: string) {
   const [sermon, setSermon] = useState<Sermon | null | undefined>(undefined);
   const [saved, setSaved] = useState(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Sermon | null>(null);
+  const stored = useLiveQuery(async () => (await db.sermons.get(id)) ?? null, [id]);
 
   useEffect(() => {
-    db.sermons.get(id).then((s) => setSermon(s ?? null));
-  }, [id]);
+    if (stored === undefined || timer.current) return; // loading, or local edits pending
+    setSermon(stored);
+  }, [stored]);
 
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current);

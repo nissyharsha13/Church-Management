@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Check, ChevronDown, ChevronUp, Film, Loader2, Play, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, ChevronDown, ChevronUp, Film, Plus, Trash2, X } from "lucide-react";
 import { db } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { formatReference, type VerseRef } from "@/lib/bible/reference";
@@ -12,24 +11,17 @@ import { TRANSLATIONS } from "@/lib/bible/translations";
 import { FieldLabel, TeluguConvert } from "@/components/TeluguConvert";
 import type { VerseSelection } from "@/components/bible/VerseSelector";
 import { PassagePreview, VersePicker } from "@/modules/sermons/components/VersePicker";
-import { useSermonDraft } from "@/modules/sermons/useSermonDraft";
 import { newId, type Sermon, type SermonPoint, type SermonStatus } from "@/modules/sermons/types";
 import { MediaIcon } from "@/modules/media/components/MediaIcon";
 import { SermonStreamCard } from "@/modules/streaming/SermonStreamCard";
 
-type Update = (fn: (s: Sermon) => Sermon) => void;
+export type Update = (fn: (s: Sermon) => Sermon) => void;
 
-export default function SermonEditor({ id }: { id: string }) {
+/** Edit mode, left column: topic, gist, points (with their verses + media) and general verses. */
+export function EditContent({ sermon, update }: { sermon: Sermon; update: Update }) {
   const t = useT();
-  const router = useRouter();
-  const { sermon, update, saved, flush } = useSermonDraft(id);
   // Pointers start collapsed unless still empty; adding a pointer collapses the others.
   const [expanded, setExpanded] = useState<Set<string> | null>(null);
-  const [flash, setFlash] = useState(false);
-
-  if (sermon === undefined) return null;
-  if (sermon === null) return <div className="card p-8 text-center">{t("notFound")} · <Link className="text-gold-600" href="/">{t("back")}</Link></div>;
-
   const open = expanded ?? new Set(sermon.points.filter((p) => !p.title && !p.notes).map((p) => p.id));
   const toggle = (pid: string) => {
     const next = new Set(open);
@@ -41,83 +33,22 @@ export default function SermonEditor({ id }: { id: string }) {
     update((s) => ({ ...s, points: [...s.points, { id: pid, title: "", notes: "" }] }));
     setExpanded(new Set([pid]));
   };
-
   const set = <K extends keyof Sermon>(k: K, v: Sermon[K]) => update((s) => ({ ...s, [k]: v }));
   const totalMinutes = sermon.points.reduce((n, p) => n + (p.minutes ?? 0), 0);
 
-  const save = async () => {
-    await flush();
-    setFlash(true);
-    setTimeout(() => setFlash(false), 1800);
-  };
-
   return (
-    <div className="space-y-5 pb-24">
-      {/* Sticky save bar */}
-      <div className="sticky top-[57px] z-10 -mx-4 flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50/95 px-4 py-2 backdrop-blur">
-        <Link href="/" className="btn-ghost"><ArrowLeft className="h-4 w-4" />{t("back")}</Link>
-        <span className="ml-auto flex items-center gap-1.5 text-sm" title={t("autoSaveHint")} data-testid="save-status">
-          {saved ? (
-            <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 ${flash ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700"}`}>
-              <Check className="h-3.5 w-3.5" />{t("allSaved")}
-            </span>
-          ) : (
-            <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("saving")}</span>
-          )}
-        </span>
-        <button className="btn-primary" onClick={save}><Save className="h-4 w-4" />{t("save")}</button>
-        <button className="btn-secondary" onClick={async () => { await flush(); router.push(`/present/${sermon.id}`); }}>
-          <Play className="h-4 w-4" />{t("saveAndStart")}
-        </button>
-      </div>
-
-      {/* Details */}
-      <section className="card grid gap-4 p-5 md:grid-cols-6">
-        <div className="md:col-span-6">
+    <div className="space-y-5" data-testid="edit-content">
+      <section className="card space-y-4 p-5">
+        <div>
           <FieldLabel htmlFor="title" value={sermon.title} onChange={(v) => set("title", v)}>{t("topic")}</FieldLabel>
           <input id="title" className="input text-lg font-semibold" value={sermon.title} onChange={(e) => set("title", e.target.value)} placeholder="tufaanulo vishvasam / తుఫానులో విశ్వాసం" />
         </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="date">{t("date")}</label>
-          <input id="date" type="date" className="input" value={sermon.date} onChange={(e) => set("date", e.target.value)} />
-        </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="service">{t("service")}</label>
-          <input id="service" className="input" list="service-names" value={sermon.serviceName} onChange={(e) => set("serviceName", e.target.value)} />
-          <datalist id="service-names">
-            {["Sunday Service", "Sunday Evening", "Midweek Prayer", "Cottage Prayer", "House Prayer", "Youth Meeting", "Retreat"].map((s) => <option key={s} value={s} />)}
-          </datalist>
-        </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="status">{t("status")}</label>
-          <select id="status" className="input" value={sermon.status} onChange={(e) => set("status", e.target.value as SermonStatus)}>
-            {(["draft", "ready", "delivered"] as const).map((s) => <option key={s} value={s}>{t(`status_${s}`)}</option>)}
-          </select>
-        </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="speaker">{t("speaker")}</label>
-          <input id="speaker" className="input" value={sermon.speaker} onChange={(e) => set("speaker", e.target.value)} />
-        </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="primaryTr">{t("translations")} · {t("primary")}</label>
-          <select id="primaryTr" className="input" value={sermon.primaryTranslation} onChange={(e) => set("primaryTranslation", e.target.value)}>
-            {TRANSLATIONS.map((tr) => <option key={tr.id} value={tr.id}>{tr.abbr} — {tr.nativeName}</option>)}
-          </select>
-        </div>
-        <div className="md:col-span-2">
-          <label className="label" htmlFor="secondaryTr">{t("secondary")}</label>
-          <select id="secondaryTr" className="input" value={sermon.secondaryTranslation} onChange={(e) => set("secondaryTranslation", e.target.value)}>
-            <option value="">{t("none")}</option>
-            {TRANSLATIONS.map((tr) => <option key={tr.id} value={tr.id}>{tr.abbr} — {tr.nativeName}</option>)}
-          </select>
-        </div>
-        <div className="md:col-span-6">
+        <div>
           <FieldLabel htmlFor="gist" value={sermon.gist} onChange={(v) => set("gist", v)}>{t("gist")}</FieldLabel>
           <textarea id="gist" className="input min-h-20" value={sermon.gist} onChange={(e) => set("gist", e.target.value)} placeholder={t("gistHint")} />
         </div>
       </section>
 
-      {/* Pointers */}
       <section className="space-y-3">
         <div className="flex items-end justify-between">
           <div>
@@ -136,14 +67,58 @@ export default function SermonEditor({ id }: { id: string }) {
         </button>
       </section>
 
-      <SermonStreamCard sermon={sermon} update={update} />
-
-      {/* General verses + media */}
       <section className="card space-y-3 p-5">
         <h2 className="font-semibold">{t("general")}</h2>
         <CueList sermon={sermon} pointId={null} update={update} />
         <AddCues sermon={sermon} pointId={null} update={update} />
       </section>
+    </div>
+  );
+}
+
+/** Edit mode, right column: when, who, Bible versions, status and the YouTube broadcast. */
+export function EditDetails({ sermon, update }: { sermon: Sermon; update: Update }) {
+  const t = useT();
+  const set = <K extends keyof Sermon>(k: K, v: Sermon[K]) => update((s) => ({ ...s, [k]: v }));
+  return (
+    <div className="space-y-5">
+      <section className="card grid gap-4 p-5 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="date">{t("date")}</label>
+          <input id="date" type="date" className="input" value={sermon.date} onChange={(e) => set("date", e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="service">{t("service")}</label>
+          <input id="service" className="input" list="service-names" value={sermon.serviceName} onChange={(e) => set("serviceName", e.target.value)} />
+          <datalist id="service-names">
+            {["Sunday Service", "Sunday Evening", "Midweek Prayer", "Cottage Prayer", "House Prayer", "Youth Meeting", "Retreat"].map((s) => <option key={s} value={s} />)}
+          </datalist>
+        </div>
+        <div>
+          <label className="label" htmlFor="speaker">{t("speaker")}</label>
+          <input id="speaker" className="input" value={sermon.speaker} onChange={(e) => set("speaker", e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="status">{t("status")}</label>
+          <select id="status" className="input" value={sermon.status} onChange={(e) => set("status", e.target.value as SermonStatus)}>
+            {(["draft", "ready", "delivered"] as const).map((s) => <option key={s} value={s}>{t(`status_${s}`)}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="primaryTr">{t("translations")} · {t("primary")}</label>
+          <select id="primaryTr" className="input" value={sermon.primaryTranslation} onChange={(e) => set("primaryTranslation", e.target.value)}>
+            {TRANSLATIONS.map((tr) => <option key={tr.id} value={tr.id}>{tr.abbr} — {tr.nativeName}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="secondaryTr">{t("secondary")}</label>
+          <select id="secondaryTr" className="input" value={sermon.secondaryTranslation} onChange={(e) => set("secondaryTranslation", e.target.value)}>
+            <option value="">{t("none")}</option>
+            {TRANSLATIONS.map((tr) => <option key={tr.id} value={tr.id}>{tr.abbr} — {tr.nativeName}</option>)}
+          </select>
+        </div>
+      </section>
+      <SermonStreamCard sermon={sermon} update={update} />
     </div>
   );
 }

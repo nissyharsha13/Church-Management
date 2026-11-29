@@ -74,3 +74,8 @@ class RelayedTransport implements PresenterTransport {
 export function createTransport(): PresenterTransport {
   return new RelayedTransport(new BroadcastTransport());
 }
+
+/** A transport that goes nowhere: rehearsal in Plan mode (nothing reaches screens or OBS). */
+export function nullTransport(): PresenterTransport {
+  return { send() {}, subscribe() { return () => {}; }, close() {} };
+}

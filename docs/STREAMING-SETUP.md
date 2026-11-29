@@ -98,19 +98,18 @@ Same as B, with these differences:
 ## On Sunday
 
 1. Open OBS on the laptop and leave it minimised. It doesn't need to be touched.
-2. Open the sermon in the app → **Save & Start now** → **Open screen window**.
-3. The console's **Live stream** panel shows OBS (green dot), the scenes and the mic meters.
-4. Press **Go live**. The app then:
-   - loads the key into OBS;
-   - starts OBS streaming;
-   - waits until YouTube is receiving video;
-   - takes the broadcast live.
-
-   Each press of Go live after a stream has ended creates a **new** YouTube broadcast (YouTube can't restart an ended one).
-
-   If **"Go live automatically"** is on in Settings, YouTube goes live by itself once video arrives.
-5. During the service, keep OBS on the **Presentation** scene (the console mirrors everything into it), switch to other camera scenes with the scene buttons when you like, and mute or unmute mics from the console.
-6. **End sermon** asks whether to end the stream too, or press **End stream**. YouTube ends the broadcast, OBS stops, and **chapters** (Welcome, each verse, prayer, videos) are added to the video description automatically.
+2. Open the sermon in the app. It opens on its **plan**: tap verses, screens or videos to rehearse; nothing is sent anywhere yet. Press **Start** (or **Save & Start now** in Edit).
+3. In the **Presentation** tab (right), press **Open screen window** and drag it to the projector. The **Presentation** light in the title bar turns green. Tick **Show camera on the hall screen** only if the hall should see the camera too.
+4. The hall screen and the stream show the **Welcome board** ("starting shortly"). Press **Start OBS** (title bar):
+   - OBS starts sending to YouTube, but **viewers don't see it yet**. The **OBS** light turns green.
+   - Check the picture in **What YouTube sees**.
+5. Press **Go live on YouTube**. The YouTube light shows **LIVE** with the viewer count.
+6. During the service:
+   - Tap verses and videos in your notes. **→** or the clicker shows the next one (blue = next, red = on screen).
+   - The toolbar screens (Welcome, Prayer, Offering, Notices, Title, Camera, Logo, Blank) are toggles: tap again to go back to what was on before.
+   - Switch OBS scenes and mute mics in **What YouTube sees**.
+   - The timer starts when you leave the Welcome board.
+7. Press **End sermon**: the **Thank-you board** goes up. The stream button becomes **End live** with a **5-minute countdown**; the live ends by itself at 0:00 (or press it to end now). YouTube ends the broadcast, OBS stops, and **chapters** (Welcome, each verse, prayer, videos) are added to the video description automatically.
 
 ### Troubleshooting
 

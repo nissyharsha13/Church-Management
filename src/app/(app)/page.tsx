@@ -23,7 +23,7 @@ export default function Dashboard() {
     [t("past"), sermons.filter((s) => s.date < today)],
   ];
 
-  const create = async () => router.push(`/sermons/${(await createSermon()).id}`);
+  const create = async () => router.push(`/sermons/${(await createSermon()).id}?mode=edit`);
   const sample = async () => { await createSampleSermon(); };
 
   return (
@@ -77,8 +77,8 @@ function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }
         {s.verses.slice(0, 4).map((v) => formatReference(v.ref, "te")).join(" · ")}
       </div>
       <div className="mt-3 flex items-center gap-1 border-t border-stone-100 pt-3">
-        <button className="btn-primary" onClick={() => router.push(`/present/${s.id}`)}><Play className="h-4 w-4" />{t("start")}</button>
-        <Link className="btn-ghost" href={`/sermons/${s.id}`}><Pencil className="h-4 w-4" />{t("edit")}</Link>
+        <button className="btn-primary" onClick={() => router.push(`/sermons/${s.id}?mode=live`)}><Play className="h-4 w-4" />{t("start")}</button>
+        <Link className="btn-ghost" href={`/sermons/${s.id}?mode=edit`}><Pencil className="h-4 w-4" />{t("edit")}</Link>
         <button className="btn-ghost" onClick={() => duplicateSermon(s.id)}><Copy className="h-4 w-4" />{t("duplicate")}</button>
         <button className="btn-danger ml-auto" onClick={() => confirm(t("confirmDelete")) && deleteSermon(s.id)} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>
       </div>
