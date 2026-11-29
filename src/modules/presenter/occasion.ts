@@ -121,7 +121,7 @@ export const MESSAGES = {
   ended: { te: "వాక్య సందేశం ముగిసింది — వచ్చినందుకు ధన్యవాదాలు", en: "The message has ended — thank you for joining us" },
   blessing: { te: "దేవుడు మిమ్మల్ని దీవించును గాక", en: "God bless you" },
   thanks: { te: "ధన్యవాదాలు", en: "Thank you" },
-  prayerTitle: { te: "ప్రార్థనలో ఏకీభవిద్దాం", en: "Let us pray" },
+  prayerTitle: { te: "ప్రార్థనలో ఏకీభవిద్దాం", en: "Let us join together in prayer" },
   prayerInvite: { te: "దయచేసి తలలు వంచి, కన్నులు మూసుకుని ప్రార్థనలో పాల్గొనండి", en: "Please bow your heads, close your eyes and join in prayer" },
   prayerLedBy: { te: "ప్రార్థన నడిపించువారు", en: "Led by" },
 };
@@ -129,4 +129,18 @@ export const MESSAGES = {
 /** Wrap a verse in quotes, removing any quote marks the translation already has at the ends. */
 export function quoted(text: string): string {
   return `“${text.trim().replace(/^[“”"‘’']+/, "").replace(/[“”"‘’']+$/, "")}”`;
+}
+
+/** English line under "ప్రార్థనలో ఏకీభవిద్దాం": varied, rotating with the prayer verses. */
+export const PRAYER_TITLE_EN = [
+  "Let us join together in prayer",
+  "Let us unite in prayer",
+  "Join together with us in prayer",
+  "Let us be united in prayer",
+  "Come, let us join together in prayer",
+  "Let us unite our hearts in prayer",
+];
+
+export function prayerTitleEn(now: number | null): string {
+  return now === null ? PRAYER_TITLE_EN[0] : PRAYER_TITLE_EN[rotatingIndex(now, PRAYER_TITLE_EN.length, 2)];
 }

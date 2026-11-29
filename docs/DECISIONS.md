@@ -62,7 +62,7 @@ Each entry says what we decided, why, and what would make us revisit it.
 
 ### D-015: Prayer screen
 - **What**: a **Prayer** scene (console button or **R**) invites the congregation to join in prayer while the pastor or a speaker prays:
-  - "ప్రార్థనలో ఏకీభవిద్దాం · Let us pray"
+  - "ప్రార్థనలో ఏకీభవిద్దాం", with a rotating English line ("Let us join together in prayer", "Let us unite in prayer", …)
   - a gentle request to bow heads, close eyes and join in
   - who is leading (defaults to the pastor; editable)
   - an optional topic (presets in Telugu + English, or typed / converted to Telugu)

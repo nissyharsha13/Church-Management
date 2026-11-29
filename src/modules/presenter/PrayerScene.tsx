@@ -5,7 +5,7 @@ import { formatReference } from "@/lib/bible/reference";
 import { usePassage } from "@/lib/bible/usePassage";
 import { translationLang } from "@/lib/bible/translations";
 import { useNow } from "./BrandBoard";
-import { MESSAGES, PRAYER_VERSES, quoted, rotatingIndex } from "./occasion";
+import { MESSAGES, PRAYER_VERSES, prayerTitleEn, quoted, rotatingIndex } from "./occasion";
 import type { DisplayState, Scene } from "./protocol";
 
 type PrayerSceneData = Extract<Scene, { kind: "prayer" }>;
@@ -58,7 +58,7 @@ export function PrayerScene({ state, scene, overlay }: { state: DisplayState; sc
       <div className="absolute inset-x-[3cqw] bottom-[4cqh] flex items-center gap-[2cqw] rounded-[1.5cqh] bg-black/70 px-[2.5cqw] py-[2.2cqh] backdrop-blur-sm" data-testid="prayer-overlay">
         <Candle className="h-[14cqh] w-auto shrink-0" />
         <div className="min-w-0">
-          <div className="text-[4.2cqh] font-bold leading-tight text-gold-gloss">{MESSAGES.prayerTitle.te} · {MESSAGES.prayerTitle.en}</div>
+          <div className="text-[4.2cqh] font-bold leading-tight text-gold-gloss">{MESSAGES.prayerTitle.te} · {prayerTitleEn(now)}</div>
           {hasTopic && <div className="mt-[0.4cqh] text-[2.8cqh] font-semibold text-gold-100">{topic}</div>}
           <div className="mt-[0.6cqh] text-[2.2cqh] text-white/80">{MESSAGES.prayerInvite.te}</div>
           {scene.leader && <div className="mt-[0.4cqh] text-[2cqh] text-white/60">{MESSAGES.prayerLedBy.en}: <span className="font-semibold text-white">{scene.leader}</span></div>}
@@ -87,7 +87,7 @@ export function PrayerScene({ state, scene, overlay }: { state: DisplayState; sc
       <Candle className="relative mt-[1cqh] h-[24cqh] w-auto" />
 
       <div className="relative mt-[2cqh] text-[7.2cqh] font-bold leading-tight text-gold-gloss animate-shine">{MESSAGES.prayerTitle.te}</div>
-      <div className="relative font-[family-name:var(--font-display)] text-[4cqh] tracking-[0.12em] text-gold-100">{MESSAGES.prayerTitle.en}</div>
+      <div className="relative font-[family-name:var(--font-display)] text-[4cqh] tracking-[0.12em] text-gold-100" data-testid="prayer-title-en">{prayerTitleEn(now)}</div>
 
       {hasTopic && (
         <div className="relative mt-[2cqh] rounded-full border border-gold-400/50 bg-gold-400/10 px-[2.4cqw] py-[1cqh] text-[3.2cqh] font-semibold text-white" data-testid="prayer-topic">

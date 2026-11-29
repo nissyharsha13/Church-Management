@@ -25,3 +25,12 @@ describe("rotatingIndex", () => {
     expect(a).not.toBe(b);
   });
 });
+
+describe("prayerTitleEn", () => {
+  it("varies over time and is stable before the clock is known", async () => {
+    const { prayerTitleEn, PRAYER_TITLE_EN, VERSE_ROTATE_MS } = await import("./occasion");
+    expect(prayerTitleEn(null)).toBe(PRAYER_TITLE_EN[0]);
+    const seen = new Set(Array.from({ length: PRAYER_TITLE_EN.length }, (_, i) => prayerTitleEn(1_800_000_000_000 + i * VERSE_ROTATE_MS)));
+    expect(seen.size).toBe(PRAYER_TITLE_EN.length);
+  });
+});
