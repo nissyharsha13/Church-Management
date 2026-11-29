@@ -5,12 +5,15 @@ import { db } from "@/lib/db";
 import type { MediaStatus, Scene } from "./protocol";
 
 type MediaScene = Extract<Scene, { kind: "media" }>;
-export type MediaCommand = { action: "play" | "pause" | "restart"; nonce: string; seq: number };
+/** "seek" is local only: a mirrored player (inside OBS) catching up with the projector. */
+export type MediaCommand = { action: "play" | "pause" | "restart" | "seek"; nonce: string; seq: number; time?: number };
 
 interface Props {
   scene: MediaScene;
   command: MediaCommand | null;
   onStatus: (s: MediaStatus) => void;
+  /** Mirror without sound (the projector's player carries the sound). */
+  muted?: boolean;
 }
 
 /** Full-screen media on the display: local files (offline) or YouTube (online). */
@@ -35,7 +38,7 @@ function useObjectUrl(fileId?: string) {
   return { url, missing };
 }
 
-function FilePlayer({ scene, command, onStatus }: Props) {
+function FilePlayer({ scene, command, onStatus, muted }: Props) {
   const { url, missing } = useObjectUrl(scene.fileId);
   const ref = useRef<HTMLVideoElement>(null);
   const start = scene.startSec ?? 0;
@@ -46,6 +49,7 @@ function FilePlayer({ scene, command, onStatus }: Props) {
     if (command.action === "pause") v.pause();
     if (command.action === "play") void v.play();
     if (command.action === "restart") { v.currentTime = start; void v.play(); }
+    if (command.action === "seek" && command.time != null) v.currentTime = command.time;
   }, [command, scene.nonce, start]);
 
   if (missing) return <Centered>Media file missing on this computer</Centered>;
@@ -65,6 +69,7 @@ function FilePlayer({ scene, command, onStatus }: Props) {
       src={url}
       autoPlay
       playsInline
+      muted={muted}
       className="absolute inset-0 h-full w-full bg-black object-contain"
       onLoadedMetadata={(e) => { if (start) e.currentTarget.currentTime = start; }}
       onTimeUpdate={(e) => {
@@ -82,9 +87,10 @@ function FilePlayer({ scene, command, onStatus }: Props) {
  * YouTube via the IFrame embed + postMessage (no external script).
  * Needs internet; ads/branding are controlled by YouTube.
  */
-function YouTubePlayer({ scene, command, onStatus }: Props) {
+function YouTubePlayer({ scene, command, onStatus, muted }: Props) {
   const ref = useRef<HTMLIFrameElement>(null);
   const params = new URLSearchParams({ autoplay: "1", controls: "0", rel: "0", modestbranding: "1", enablejsapi: "1", playsinline: "1", iv_load_policy: "3" });
+  if (muted) params.set("mute", "1");
   if (scene.startSec) params.set("start", String(Math.floor(scene.startSec)));
   if (scene.endSec) params.set("end", String(Math.floor(scene.endSec)));
   const src = `https://www.youtube-nocookie.com/embed/${scene.youtubeId}?${params}`;
@@ -97,6 +103,7 @@ function YouTubePlayer({ scene, command, onStatus }: Props) {
     if (command.action === "pause") post("pauseVideo");
     if (command.action === "play") post("playVideo");
     if (command.action === "restart") { post("seekTo", [scene.startSec ?? 0, true]); post("playVideo"); }
+    if (command.action === "seek" && command.time != null) post("seekTo", [command.time, true]);
   }, [command, scene.nonce, scene.startSec]);
 
   useEffect(() => {

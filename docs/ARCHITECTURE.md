@@ -48,7 +48,7 @@ Each future module (choir, events, donations…) gets its own `src/modules/<name
 - **Media commands** (`play`, `pause`, `restart`) are separate messages tied to a `nonce`, so a stale command can never affect a different clip.
 - **Display → console messages**: `hello` (on load; the console replies with the state), `ping` every 1.5 s (connection indicator), and `media-status` (progress and ended).
 
-**Transport** (`transport.ts`): an interface with `send` and `subscribe`. Today it's a BroadcastChannel (same browser, same computer). A WebSocket or cloud-realtime transport can be swapped in for multi-device control without changing the console or display (Phase 4).
+**Transport** (`transport.ts`): an interface with `send` and `subscribe`. Today it's a BroadcastChannel (same browser, same computer), plus **relays**: the console relays every message to the presentation OBS renders itself (`/obs-screen`, over obs-websocket custom events; see D-017). A WebSocket or cloud-realtime transport can be swapped in for multi-device control without changing the console or display (Phase 4).
 
 **Controller** (`useController.ts`): all console actions are plain functions (`showVerse`, `gotoSlide`, `showMedia`, `blank`, `clear`…). Buttons, keyboard shortcuts and the future AI listener all call the same functions.
 

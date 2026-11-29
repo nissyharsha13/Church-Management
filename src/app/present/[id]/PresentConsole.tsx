@@ -25,6 +25,7 @@ import { TeluguConvert } from "@/components/TeluguConvert";
 import { PRAYER_TOPICS } from "@/modules/presenter/occasion";
 import { Candle } from "@/modules/presenter/PrayerScene";
 import { useObs } from "@/modules/streaming/useObs";
+import { useObsRelay } from "@/modules/streaming/obsRelay";
 import { StreamPanel, useLiveStream } from "@/modules/streaming/LiveStream";
 
 export default function PresentConsole({ id }: { id: string }) {
@@ -44,6 +45,8 @@ function Console({ sermon, settings, media }: { sermon: Sermon; settings: Church
   const [obsAuto] = useState(() => { try { return !!localStorage.getItem("obs:connection"); } catch { return false; } });
   const obs = useObs({ autoConnect: obsAuto });
   const live = useLiveStream(sermon, c.getEvents, obs);
+  // Mirror the screen to the presentation inside OBS (Browser Source), when OBS is connected.
+  useObsRelay(obs, settings, c.mediaStatus);
   const { state, actions } = c;
   const [showKeys, setShowKeys] = useState(false);
   const [showPrayer, setShowPrayer] = useState(false);

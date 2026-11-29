@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Eye, EyeOff, Link2, Loader2, LogOut, Plug, Radio, Send } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Link2, Loader2, LogOut, MonitorPlay, Plug, Radio, Send } from "lucide-react";
 import { db, getSettings, type ChurchSettings } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { explain, youtube, type Ingest, type YouTubeStatus } from "./youtubeClient";
 import { loadObsConnection, saveObsConnection, useObs, type ObsConnection } from "./useObs";
+import { installPresentation, OBS_INPUT, OBS_SCENE } from "./obsRelay";
 
 /** Settings → Live streaming: YouTube channel connection + OBS on this computer. */
 export function StreamingSettings() {
@@ -139,6 +140,16 @@ function ObsCard() {
     saveObsConnection(conn);
     await obs.connect(conn);
   };
+  const [added, setAdded] = useState<string | null>(null);
+  const addPresentation = async () => {
+    setAdded(null);
+    try {
+      const r = await installPresentation(obs, conn, window.location.origin);
+      setAdded(r.updated
+        ? `Updated “${OBS_INPUT}” in OBS.`
+        : `Added scene “${OBS_SCENE}” to OBS${r.camera ? ` with ${r.camera} underneath` : ""}. Open a sermon’s console to see it fill in.`);
+    } catch (e) { setAdded(`Couldn't add it: ${(e as Error).message}`); }
+  };
   const sendKey = async () => {
     setSent(null);
     try {
@@ -166,6 +177,13 @@ function ObsCard() {
             <div className="flex flex-wrap gap-1">{obs.scenes.map((s) => <span key={s} className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">{s}</span>)}</div>
             <button className="btn-secondary" onClick={sendKey} data-testid="obs-send-key"><Send className="h-4 w-4" />Send YouTube key to OBS</button>
             {sent && <p className="text-xs text-stone-600">{sent}</p>}
+            <div className="rounded-md bg-stone-50 p-2 ring-1 ring-stone-200">
+              <button className="btn-secondary" onClick={addPresentation} data-testid="obs-add-presentation"><MonitorPlay className="h-4 w-4" />Add presentation to OBS</button>
+              <p className="mt-1 text-xs text-stone-500">
+                OBS draws the verses and boards itself: a clean picture with no browser bars, even when the screen window is hidden. Verses appear over the OBS camera.
+              </p>
+              {added && <p className="mt-1 text-xs text-stone-700" data-testid="obs-add-result">{added}</p>}
+            </div>
           </div>
         )}
         {obs.status === "error" && <p className="text-red-600">{obs.error}</p>}

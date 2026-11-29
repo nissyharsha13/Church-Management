@@ -1,5 +1,6 @@
 import type { SlideVerse } from "@/lib/bible/slides";
 import type { MediaKind, MediaSource } from "@/modules/media/types";
+import type { ChurchSettings } from "@/lib/db";
 
 /**
  * Presenter protocol — the single command language between controllers
@@ -84,7 +85,14 @@ export interface MediaStatus {
 
 export type ControllerMessage =
   | { type: "state"; state: DisplayState; sentAt: number }
-  | { type: "media"; action: "play" | "pause" | "restart"; nonce: string };
+  | { type: "media"; action: "play" | "pause" | "restart"; nonce: string }
+  /**
+   * Relay screens only (OBS): they can't read this computer's saved settings,
+   * so the console sends the church profile (logo, name) itself.
+   */
+  | { type: "brand"; settings: ChurchSettings }
+  /** Relay screens only: where the projector's video is, so a mirrored player can stay in sync. */
+  | { type: "media-sync"; status: MediaStatus };
 
 export type DisplayMessage =
   | { type: "hello" }

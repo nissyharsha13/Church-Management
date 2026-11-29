@@ -87,3 +87,14 @@ Each entry says what we decided, why, and what would make us revisit it.
   - Chrome may ask once to allow local-network access to reach OBS.
 - **Tests:** `tests/e2e/mocks.cjs` provides a fake Google/YouTube and a fake OBS speaking the real v5 protocol. `npm run test:e2e:stream` runs the whole flow.
 - **Setup:** docs/STREAMING-SETUP.md.
+
+### D-017: The stream gets its own presentation, rendered inside OBS (Browser Source)
+- **Problem:** capturing the Chrome screen window in OBS goes grey whenever the window is hidden, covered, minimised or full screen on another macOS Space (Chrome stops painting windows nobody can see). It also shows the tab and address bars unless the window is full screen.
+- **Decision:** OBS renders `/obs-screen` itself as a Browser Source ("Church Presentation", in an OBS scene "Presentation" with the first camera underneath). Settings → Live streaming → **Add presentation to OBS** creates or updates it in one click.
+- **How it gets updates:** the console already holds an obs-websocket connection, so it **relays** the presenter protocol to that page with `BroadcastCustomEvent` (envelope `{ app: "divine-presenter-v1", from, msg }`). `transport.ts` gained a relay registry: every transport in the console window also sends to registered relays. No server round-trip; works offline.
+- **Differences from the projector:**
+  - Camera areas are **transparent**, so OBS's own camera source shows through; verses-over-camera become a real lower third on the stream.
+  - The page can't read the console's IndexedDB, so the console sends the church profile (logo, name) as a `brand` message; the page keeps the last frame and profile in its own storage across OBS restarts.
+  - **YouTube videos** are mirrored **muted**, kept in step with the projector via `media-sync` (seek when more than ~1 s apart). The sound reaches the stream from Chrome (Application Audio Capture), as before.
+  - **Library videos/images** live in the console's browser, so the stream shows a title card (logo + title). Later: serve library files to OBS.
+- **Security:** `/obs-screen` is public (OBS has no login). It fetches no church data from the server; it only shows what the console sends over the local obs-websocket. The OBS password rides in the URL `#fragment` (never sent to the server) and is stored only in OBS's scene file on that computer.

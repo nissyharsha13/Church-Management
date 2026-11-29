@@ -79,6 +79,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.getByTestId("obs-send-key").click();
     await page.getByText(/YouTube key loaded into OBS/).waitFor({ timeout: 8000 });
     ok(mocks.state.obsStreamSettings?.key === "test-stream-key-1234", "YouTube key pushed into OBS stream settings");
+    await page.getByTestId("obs-add-presentation").click();
+    await page.getByTestId("obs-add-result").getByText(/Added scene “Presentation”.*Pulpit camera/).waitFor({ timeout: 8000 });
+    const browserSrc = mocks.state.obsInputs.find((i) => i.inputKind === "browser_source");
+    ok(browserSrc && browserSrc.inputSettings.url.startsWith(`${BASE}/obs-screen#`) && browserSrc.inputSettings.width === 1920, "Add presentation to OBS creates a 1920×1080 Browser Source");
+    ok(JSON.stringify(mocks.state.obsScenes.Presentation?.map((i) => i.sourceName)) === JSON.stringify(["Pulpit camera", "Church Presentation"]), "new Presentation scene: camera underneath, presentation on top");
     await page.screenshot({ path: `${OUT}/s1-settings-streaming.png`, fullPage: true });
 
     // 4. Schedule a broadcast from the sermon editor
@@ -96,7 +101,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.waitForURL(/\/present\//);
     const panel = page.getByTestId("stream-panel");
     await panel.getByTestId("obs-scene").first().waitFor({ timeout: 10000 });
-    ok(await panel.getByTestId("obs-scene").count() === 3, "console shows OBS scenes as buttons");
+    ok(await panel.getByTestId("obs-scene").count() === 4, "console shows OBS scenes as buttons");
+
+    // OBS's own browser: no login cookie, loads the Browser Source address.
+    const obsCtx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+    const obsPage = await obsCtx.newPage();
+    obsPage.on("pageerror", (e) => errors.push(`obs-screen: ${e.message}`));
+    await obsPage.goto(browserSrc.inputSettings.url);
+    await obsPage.locator("[data-testid=obs-screen][data-ready]").waitFor({ timeout: 10000 });
+    ok(true, "presentation inside OBS opens without a login and receives the screen from the console");
+    const obsSaved = () => obsPage.evaluate(() => JSON.parse(localStorage.getItem("obs-screen:last") || "{}"));
+    for (let i = 0; i < 20 && !(await obsSaved()).brand; i++) await wait(250);
+    ok((await obsSaved()).brand?.name, "console sends the church profile (logo, name) to OBS");
     await panel.getByTestId("obs-scene").filter({ hasText: "Wide cam" }).click();
     await wait(400);
     ok(mocks.state.scene === "Wide cam", "switching camera scene from the console changes OBS");
@@ -121,8 +137,21 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // Show things on screen so there is something to make chapters from.
     await page.getByTestId("console-verse").nth(0).click();
+    let obsState = {};
+    for (let i = 0; i < 20 && obsState.state?.scene.kind !== "verse"; i++) { await wait(250); obsState = await obsSaved(); }
+    const firstWords = (obsState.state?.scene.verses?.[0]?.primary || "").slice(0, 12);
+    ok(firstWords && (await obsPage.getByTestId("obs-screen").innerText()).includes(firstWords), "verse shown in the console appears in OBS");
+    await obsPage.screenshot({ path: `${OUT}/s3-obs-screen-verse.png` });
     await wait(11000);
+    // Camera: OBS's own camera sits underneath, so the presentation must be see-through there.
+    await page.locator("body").press("c");
+    await obsPage.locator("[data-camera=transparent]").waitFor({ timeout: 5000 });
+    const bg = await obsPage.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector("[data-camera]")).backgroundColor]);
+    ok(bg.every((c) => c === "rgba(0, 0, 0, 0)"), "camera scene is transparent in OBS (OBS camera shows through)");
     await page.getByTestId("console-verse").nth(1).click();
+    await obsPage.locator("[data-camera=transparent]").getByText(/\S/).first().waitFor({ timeout: 5000 });
+    await obsPage.screenshot({ path: `${OUT}/s4-obs-screen-verse-over-camera.png`, omitBackground: true });
+    ok(true, "verse over camera: lower third on a transparent background");
     await wait(11000);
     await page.getByTestId("btn-prayer").click();
     await wait(1500);
@@ -153,7 +182,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (process.env.DEBUG) console.log(serverLog.slice(-3000));
   } finally {
     ok(errors.length === 0, `no page errors ${errors.join(" | ")}`);
-    await browser.close();
+    await browser.close().catch(() => {});
     try { process.kill(-server.pid, "SIGTERM"); } catch { server.kill(); }
     mocks.close();
     setTimeout(() => process.exit(process.exitCode ?? 0), 500);

@@ -16,15 +16,21 @@ interface StageProps {
   cameraStream: MediaStream | null;
   /** Renders the media scene. The display passes a real player; the monitor a lightweight preview. */
   renderMedia: (scene: Extract<Scene, { kind: "media" }>) => React.ReactNode;
+  /**
+   * "transparent": leave the camera area see-through instead of drawing the camera
+   * (inside OBS, where OBS's own camera source sits underneath).
+   */
+  cameraLayer?: "stream" | "transparent";
 }
 
-export function Stage({ state, cameraStream, renderMedia }: StageProps) {
+export function Stage({ state, cameraStream, renderMedia, cameraLayer = "stream" }: StageProps) {
   const { scene } = state;
   const showCameraBg = state.cameraOn && (scene.kind === "camera" || ((scene.kind === "verse" || scene.kind === "prayer") && state.overlayOnCamera));
+  const seeThrough = showCameraBg && cameraLayer === "transparent";
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black text-white select-none" style={{ containerType: "size" }}>
+    <div className={`relative h-full w-full overflow-hidden text-white select-none ${seeThrough ? "bg-transparent" : "bg-black"}`} style={{ containerType: "size" }} data-camera={seeThrough ? "transparent" : undefined}>
       {/* Background layer */}
-      {showCameraBg ? <CameraView stream={cameraStream} /> : scene.kind !== "blank" && scene.kind !== "media" && <ThemeBackground />}
+      {showCameraBg ? !seeThrough && <CameraView stream={cameraStream} /> : scene.kind !== "blank" && scene.kind !== "media" && <ThemeBackground />}
 
       {scene.kind === "logo" && <LogoScene church={state.church} />}
       {scene.kind === "welcome" && <BrandBoard state={state} variant="welcome" />}

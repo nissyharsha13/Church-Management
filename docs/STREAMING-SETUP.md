@@ -57,23 +57,29 @@ Do this with the Google account that **owns or manages the church YouTube channe
    - Address `ws://127.0.0.1:4455`, paste the password → **Save & test**.
    - Click **Send YouTube key to OBS**. OBS now streams to the church channel; you never need to copy the key by hand.
    - If Chrome asks to allow the site to access devices on your local network, click **Allow**. This is how the app reaches OBS on the same laptop.
-4. **Scenes:** each scene becomes a button in the console. In OBS's Scenes box, click **+** and create:
+4. **Presentation for the stream (recommended):** in the app, **Settings → Live streaming → Add presentation to OBS**.
+   - OBS gets a new scene **Presentation**: your camera, with the verses, boards and prayer screen drawn on top by OBS itself.
+   - It is a clean 1920×1080 picture, with no browser bars, and it **never goes grey**, even when the screen window is hidden or on the projector.
+   - Where the console shows the camera, the presentation is see-through, so the OBS camera shows. "Verses over camera" becomes a lower third on the stream.
+   - YouTube videos play in it too (muted; their sound comes from Chrome, step 6). Videos from the library show as a title card on the stream.
+   - If you change the OBS password, press **Add presentation to OBS** again.
+5. **Other scenes:** each scene becomes a button in the console. You can add more in OBS's Scenes box with **+**, for example:
 
    | Scene | Sources to add (Sources box → **+**) |
    |---|---|
    | `Screen + Pulpit` | **Video Capture Device** (pulpit camera), then **Window Capture** (the Chrome screen window *Church Management — display*) on top. Resize the screen to a corner, or use full size with the camera small |
    | `Pulpit cam` | Video Capture Device → pulpit camera |
    | `Wide cam` | Video Capture Device → second camera |
-   | `Screen only` | **Display Capture** of the projector monitor (or Window Capture of the screen window) |
+   | `Screen only` | **Display Capture** of the projector monitor (exactly what the hall sees) |
 
    - **Same picture as the projector:** use **Display Capture** of the projector monitor. Online viewers then see exactly what the hall sees.
    - **Separate cameras on Windows:** a camera can usually be opened by only one program. Let **OBS own the cameras**. To show the camera on the church projector as well ("verses over camera"), start **OBS → Start Virtual Camera**, set it to output only the camera scene, and pick **OBS Virtual Camera** in the console's Camera panel.
-5. **Audio (mics):**
+6. **Audio (mics):**
    - **Mixer:** with a sound mixer, connect its USB or line output to the laptop and add it in OBS as **Audio Input Capture**. One input carries all the mics, in sync.
    - **USB mics:** add each as its own **Audio Input Capture**.
    - **Video sound:** for videos played from the app, add **Application Audio Capture → chrome.exe**.
    - Every audio input appears in the console with a level meter and a mute button.
-6. **Output settings** (Settings → Output, Simple mode):
+7. **Output settings** (Settings → Output, Simple mode):
    - Video bitrate **4500 Kbps** for 1080p, or **2500** for 720p.
    - Encoder: **Hardware (NVENC / QuickSync / AMF)** if available.
    - Run a speed test at church: you need at least **6 Mbps upload** for 1080p, or 3 Mbps for 720p.
@@ -102,7 +108,7 @@ Same as B, with these differences:
    Each press of Go live after a stream has ended creates a **new** YouTube broadcast (YouTube can't restart an ended one).
 
    If **"Go live automatically"** is on in Settings, YouTube goes live by itself once video arrives.
-5. During the service, switch cameras with the scene buttons and mute or unmute mics from the console.
+5. During the service, keep OBS on the **Presentation** scene (the console mirrors everything into it), switch to other camera scenes with the scene buttons when you like, and mute or unmute mics from the console.
 6. **End sermon** asks whether to end the stream too, or press **End stream**. YouTube ends the broadcast, OBS stops, and **chapters** (Welcome, each verse, prayer, videos) are added to the video description automatically.
 
 ### Troubleshooting
@@ -127,7 +133,8 @@ YouTube shows exactly what OBS's **Program** shows. The church presentation scre
    - **Screen & System Audio Recording** → turn on **OBS**
 
    Then **quit and reopen OBS**. Without these, video sources show black while microphones still work.
-3. **Add sources to the scene that is live** (the scene highlighted red in the console). In OBS, click that scene, then under **Sources** click **+**:
+3. **Easiest fix:** use the **Presentation** scene (Settings → Live streaming → **Add presentation to OBS**). OBS draws it itself, so it can't go grey.
+4. **Or add sources to the scene that is live** (the scene highlighted red in the console). In OBS, click that scene, then under **Sources** click **+**:
    - **Video Capture Device** → choose your camera.
    - **macOS Screen Capture** (Mac) or **Window Capture** (Windows) → Method/Type **Window** → choose the Chrome window **"Presentation Screen — Divine Church"**.
      - If you use the camera too, drag the screen capture above the camera and resize it.
@@ -137,4 +144,4 @@ YouTube shows exactly what OBS's **Program** shows. The church presentation scre
    - In System Settings → Privacy & Security → **Screen & System Audio Recording**, select OBS, remove it with **–**, add it again with **+**, then **quit and reopen OBS** (a permission granted while OBS was open often shows grey until the restart).
    - In the source, set **Method: Window Capture** and pick the window again from the list after restarting. If it's still grey, try **Method: Display Capture** to confirm the permission works.
    - Chrome → Settings → System → **Use graphics acceleration** on (the default). Then restart Chrome.
-4. Switch scenes from the console and watch the thumbnail change. When it isn't black, YouTube isn't either (YouTube runs about 10–20 seconds behind).
+5. Switch scenes from the console and watch the thumbnail change. When it isn't black, YouTube isn't either (YouTube runs about 10–20 seconds behind).

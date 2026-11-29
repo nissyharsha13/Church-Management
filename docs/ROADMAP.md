@@ -44,13 +44,14 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ YouTube connection: schedule broadcasts from sermons, permanent stream key, go live / end, viewers, auto chapters (D-016)
 - ✅ OBS remote control: push key, start/stop, scene (camera) buttons, mic mute + level meters
 - ⬜ Map console actions to OBS scenes automatically (e.g. verse → "Screen + Pulpit")
-- ⬜ Separate "stream layout" screen (lower-third verses over camera for online viewers)
+- ✅ Stream presentation rendered inside OBS (Browser Source): clean 1080p, never grey, verses as a lower third over the OBS camera (D-017)
+- ⬜ Library videos/images on the stream (today a title card; YouTube videos are mirrored)
 - ⬜ Thumbnail from the title slide; live chat on the console
 - ⬜ Optional: own relay server (WebRTC → RTMP) for streaming without OBS
 - ⬜ Multiple cameras; switch between them; picture-in-picture layouts
 - ✅ Decided: OBS does cameras/mics/encoding, the app controls it (D-016)
 - ⬜ IP/PTZ/NDI cameras, which need a desktop helper (Tauri/Electron) or OBS
-- ⬜ Verse overlays on the livestream output
+- ✅ Verse overlays on the livestream output (D-017)
 
 ## Phase 4: Multi-device & accounts
 - ✅ Single admin login (D-010) and hosting on Vercel

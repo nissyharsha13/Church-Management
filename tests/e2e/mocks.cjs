@@ -80,10 +80,17 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
   const wss = new WebSocketServer({ port: obsPort });
   const SCENES = ["Wide cam", "Pulpit cam", "Screen + Pulpit"]; // OBS order: bottom to top
   let bytes = 0;
+  const clients = new Set();
+  state.obsInputs = [{ inputName: "Pulpit mic", inputKind: "coreaudio_input_capture" }, { inputName: "Choir mics", inputKind: "coreaudio_input_capture" }, { inputName: "Pulpit camera", inputKind: "macos-avcapture" }];
+  state.obsScenes = {}; // extra scenes created through the API: name -> [{ sceneItemId, sourceName }]
+  let itemId = 10;
   wss.on("connection", (ws) => {
     let meters = 0;
     const send = (op, d) => ws.send(JSON.stringify({ op, d }));
     const event = (eventType, eventData) => send(5, { eventType, eventIntent: 0, eventData });
+    const client = { event, subs: () => meters };
+    clients.add(client);
+    ws.on("close", () => clients.delete(client));
     send(0, { obsWebSocketVersion: "5.5.0", rpcVersion: 1 });
     const timer = setInterval(() => {
       if (state.obsStreaming) bytes += 600_000;
@@ -99,9 +106,25 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
       const r = d.requestData || {};
       state.calls.push(`OBS ${d.requestType}`);
       switch (d.requestType) {
-        case "GetSceneList": return ok({ currentProgramSceneName: state.scene, currentPreviewSceneName: null, scenes: SCENES.map((sceneName, sceneIndex) => ({ sceneName, sceneIndex })) });
+        case "GetSceneList": return ok({ currentProgramSceneName: state.scene, currentPreviewSceneName: null, scenes: [...SCENES, ...Object.keys(state.obsScenes)].map((sceneName, sceneIndex) => ({ sceneName, sceneIndex })) });
+        case "BroadcastCustomEvent":
+          ok();
+          // Real OBS wraps it: CustomEvent's data is { eventData }.
+          for (const c of clients) if (c.subs() & 1) c.event("CustomEvent", { eventData: r.eventData });
+          return;
+        case "GetVideoSettings": return ok({ baseWidth: 1920, baseHeight: 1080, outputWidth: 1920, outputHeight: 1080, fpsNumerator: 30, fpsDenominator: 1 });
+        case "CreateScene": state.obsScenes[r.sceneName] = []; return ok({ sceneUuid: r.sceneName });
+        case "CreateSceneItem": state.obsScenes[r.sceneName].push({ sceneItemId: ++itemId, sourceName: r.sourceName }); return ok({ sceneItemId: itemId });
+        case "CreateInput":
+          state.obsInputs.push({ inputName: r.inputName, inputKind: r.inputKind, inputSettings: r.inputSettings });
+          state.obsScenes[r.sceneName].push({ sceneItemId: ++itemId, sourceName: r.inputName });
+          return ok({ inputUuid: r.inputName, sceneItemId: itemId });
+        case "SetInputSettings": Object.assign(state.obsInputs.find((i) => i.inputName === r.inputName).inputSettings, r.inputSettings); return ok();
+        case "GetSceneItemList": return ok({ sceneItems: (state.obsScenes[r.sceneName] || []).map((i, n) => ({ ...i, sceneItemIndex: n })) });
+        case "GetSceneItemId": return ok({ sceneItemId: state.obsScenes[r.sceneName].find((i) => i.sourceName === r.sourceName).sceneItemId });
+        case "SetSceneItemIndex": case "SetSceneItemTransform": return ok();
         case "SetCurrentProgramScene": state.scene = r.sceneName; ok(); return event("CurrentProgramSceneChanged", { sceneName: r.sceneName });
-        case "GetInputList": return ok({ inputs: [{ inputName: "Pulpit mic" }, { inputName: "Choir mics" }, { inputName: "Pulpit camera" }] });
+        case "GetInputList": return ok({ inputs: state.obsInputs.map(({ inputName, inputKind }) => ({ inputName, inputKind, unversionedInputKind: inputKind })) });
         case "GetInputMute": return r.inputName in state.muted ? ok({ inputMuted: state.muted[r.inputName] }) : fail(604);
         case "ToggleInputMute": state.muted[r.inputName] = !state.muted[r.inputName]; ok({ inputMuted: state.muted[r.inputName] }); return event("InputMuteStateChanged", { inputName: r.inputName, inputMuted: state.muted[r.inputName] });
         case "GetStreamServiceSettings": return ok({ streamServiceType: state.obsStreamSettings ? "rtmp_custom" : "rtmp_common", streamServiceSettings: state.obsStreamSettings ?? {} });

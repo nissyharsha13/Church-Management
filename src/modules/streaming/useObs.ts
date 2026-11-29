@@ -63,6 +63,8 @@ export function useObs({ autoConnect = false }: { autoConnect?: boolean } = {}) 
   const wanted = useRef(false);
   const levelBuf = useRef<Record<string, number>>({});
   const lastBytes = useRef<{ bytes: number; at: number } | null>(null);
+  /** Listeners for CustomEvent (BroadcastCustomEvent from any obs-websocket client). */
+  const customListeners = useRef(new Set<(data: unknown) => void>());
   /** Latest connect(), for the auto-reconnect timer. */
   const reconnectRef = useRef<((c: ObsConnection) => void) | null>(null);
 
@@ -121,6 +123,7 @@ export function useObs({ autoConnect = false }: { autoConnect?: boolean } = {}) 
       o.on("InputCreated", () => { void refreshAudio(); });
       o.on("InputRemoved", () => { void refreshAudio(); });
       o.on("InputNameChanged", () => { void refreshAudio(); });
+      o.on("CustomEvent", (e) => customListeners.current.forEach((fn) => fn(e.eventData)));
       o.on("StreamStateChanged", (e) => setStream((s) => ({ ...s, active: e.outputActive })));
       o.on("InputVolumeMeters", (e) => {
         for (const input of e.inputs) {
@@ -189,9 +192,20 @@ export function useObs({ autoConnect = false }: { autoConnect?: boolean } = {}) 
     return fn(obs.current);
   }, []);
 
+  /** Send data to every obs-websocket client (e.g. the presentation page inside OBS). */
+  const sendCustom = useCallback((eventData: Record<string, unknown>) => {
+    void obs.current?.call("BroadcastCustomEvent", { eventData: eventData as never }).catch(() => {});
+  }, []);
+  const onCustom = useCallback((fn: (data: unknown) => void) => {
+    customListeners.current.add(fn);
+    return () => { customListeners.current.delete(fn); };
+  }, []);
+
   return {
     status, error, scenes, currentScene, audio, levels, stream, preview,
-    connect, disconnect,
+    connect, disconnect, sendCustom, onCustom,
+    /** Run any obs-websocket request (throws when not connected). */
+    raw: call,
     setScene: (sceneName: string) => call((o) => o.call("SetCurrentProgramScene", { sceneName })),
     toggleMute: (inputName: string) => call((o) => o.call("ToggleInputMute", { inputName })),
     startStream: () => call((o) => o.call("StartStream")),
