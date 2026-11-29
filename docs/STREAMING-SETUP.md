@@ -51,7 +51,7 @@ Do this with the Google account that **owns or manages the church YouTube channe
 
 ## B. OBS on the church laptop (Windows), once
 
-1. Install **OBS Studio** (version 30 or newer) from https://obsproject.com.
+1. Install **OBS Studio version 31 or newer** from https://obsproject.com. The presentation inside OBS needs OBS 31's built-in browser; OBS 30 draws nothing on recent macOS.
 2. **Enable remote control:** in OBS, **Tools → WebSocket Server Settings** → tick **Enable WebSocket server** → **Show Connect Info** → copy the **Server Password**.
 3. In our app (on the same laptop, in Chrome): **Settings → Live streaming → OBS on this computer**:
    - Address `ws://127.0.0.1:4455`, paste the password → **Save & test**.
@@ -79,7 +79,8 @@ Do this with the Google account that **owns or manages the church YouTube channe
    - **USB mics:** add each as its own **Audio Input Capture**.
    - **Video sound:** for videos played from the app, add **Application Audio Capture → chrome.exe**.
    - Every audio input appears in the console with a level meter and a mute button.
-7. **Output settings** (Settings → Output, Simple mode):
+7. **Video settings** (Settings → Video): **Base (Canvas) Resolution 1920×1080** and **Output (Scaled) Resolution 1920×1080** (or 1280×720 on slow internet), FPS 30. OBS's first-run wizard often sets the canvas to the screen size (e.g. 2880×1894 on a Mac), which isn't 16:9 and doesn't fit YouTube.
+8. **Output settings** (Settings → Output, Simple mode):
    - Video bitrate **4500 Kbps** for 1080p, or **2500** for 720p.
    - Encoder: **Hardware (NVENC / QuickSync / AMF)** if available.
    - Run a speed test at church: you need at least **6 Mbps upload** for 1080p, or 3 Mbps for 720p.

@@ -319,6 +319,8 @@ function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs
   );
 }
 
+function obsMajor(v: string) { return Number.parseInt(v, 10) || 0; }
+
 function Diagnosis({ d }: { d: PresentationDiagnosis }) {
   const row = (good: boolean, text: string) => <li className={good ? "text-emerald-400" : "text-amber-300"}>{good ? "✓" : "✗"} {text}</li>;
   return (
@@ -328,7 +330,8 @@ function Diagnosis({ d }: { d: PresentationDiagnosis }) {
         {row(d.inScene, d.inScene ? `In the “${OBS_SCENE}” scene` : `Not in the “${OBS_SCENE}” scene`)}
         {d.inScene && row(d.visible, d.visible ? "Visible" : "Hidden (eye icon off in OBS)")}
         {d.inScene && row(d.onTop, d.onTop ? "On top of the camera" : "Under another source")}
-        {row(d.width > 0 && d.height > 0, `Size ${d.width}×${d.height}`)}
+        {row(obsMajor(d.obsVersion) >= 31, obsMajor(d.obsVersion) >= 31 ? `OBS ${d.obsVersion}` : `OBS ${d.obsVersion} is too old for the presentation — update OBS to 31 or newer (obsproject.com)`)}
+        {row(Math.abs(d.width / d.height - 16 / 9) < 0.02, Math.abs(d.width / d.height - 16 / 9) < 0.02 ? `Size ${d.width}×${d.height}` : `OBS canvas is ${d.width}×${d.height}, not 16:9 — OBS → Settings → Video → Base and Output 1920×1080`)}
         {row(d.urlOk, d.urlOk ? "Address is correct" : "Address is out of date")}
       </ul>
       <div className="break-all text-[10px] text-slate-500">{d.url}</div>
