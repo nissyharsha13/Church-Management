@@ -121,7 +121,7 @@ export const MESSAGES = {
   ended: { te: "వాక్య సందేశం ముగిసింది — వచ్చినందుకు ధన్యవాదాలు", en: "The message has ended — thank you for joining us" },
   blessing: { te: "దేవుడు మిమ్మల్ని దీవించును గాక", en: "God bless you" },
   thanks: { te: "ధన్యవాదాలు", en: "Thank you" },
-  prayerTitle: { te: "మనం ప్రార్థన చేద్దాం", en: "Let us pray" },
+  prayerTitle: { te: "ప్రార్థనలో ఏకీభవిద్దాం", en: "Let us pray" },
   prayerInvite: { te: "దయచేసి తలలు వంచి, కన్నులు మూసుకుని ప్రార్థనలో పాల్గొనండి", en: "Please bow your heads, close your eyes and join in prayer" },
   prayerLedBy: { te: "ప్రార్థన నడిపించువారు", en: "Led by" },
 };

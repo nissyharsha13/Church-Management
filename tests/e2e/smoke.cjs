@@ -188,7 +188,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.getByTestId("btn-prayer").click();
   await display.getByTestId("prayer-scene").waitFor({ timeout: 5000 });
   const pr = await display.getByTestId("prayer-scene").innerText();
-  ok(/మనం ప్రార్థన చేద్దాం/.test(pr) && /Let us pray/i.test(pr), "prayer screen invites everyone to pray (TE + EN)");
+  ok(/ప్రార్థనలో ఏకీభవిద్దాం/.test(pr) && /Let us pray/i.test(pr), "prayer screen invites everyone to pray (TE + EN)");
   ok(/Prasanna Kumar/.test(pr) && /join in prayer/.test(pr), "prayer screen shows who leads and asks people to join");
   await page.getByTestId("prayer-panel").getByRole("button", { name: /Prayer for the sick/ }).click();
   await display.getByTestId("prayer-topic").getByText(/రోగుల కొరకు/).waitFor({ timeout: 5000 });
