@@ -334,7 +334,8 @@ function Diagnosis({ d }: { d: PresentationDiagnosis }) {
         {d.inScene && row(d.visible, d.visible ? "Visible" : "Hidden (eye icon off in OBS)")}
         {d.inScene && row(d.onTop, d.onTop ? "On top of the camera" : "Under another source")}
         {row(obsMajor(d.obsVersion) >= 31, obsMajor(d.obsVersion) >= 31 ? `OBS ${d.obsVersion}` : `OBS ${d.obsVersion} is too old for the presentation — update OBS to 31 or newer (obsproject.com)`)}
-        {row(Math.abs(d.width / d.height - 16 / 9) < 0.02, Math.abs(d.width / d.height - 16 / 9) < 0.02 ? `Size ${d.width}×${d.height}` : `OBS canvas is ${d.width}×${d.height}, not 16:9 — OBS → Settings → Video → Base and Output 1920×1080`)}
+        {row(Math.abs(d.canvasWidth / d.canvasHeight - 16 / 9) < 0.02, Math.abs(d.canvasWidth / d.canvasHeight - 16 / 9) < 0.02 ? `OBS canvas ${d.canvasWidth}×${d.canvasHeight}` : `OBS canvas is ${d.canvasWidth}×${d.canvasHeight}, not 16:9 — OBS → Settings → Video → Base and Output 1920×1080`)}
+        {d.inScene && row(d.fillsFrame && d.width === d.canvasWidth && d.height === d.canvasHeight, d.fillsFrame ? "Fills the frame exactly" : "Doesn’t fit the frame (stretched or cut) — press Repair")}
         {row(d.urlOk, d.urlOk ? "Address is correct" : "Address is out of date")}
       </ul>
       <div className="break-all text-[10px] text-slate-500">{d.url}</div>

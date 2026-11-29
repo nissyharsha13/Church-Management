@@ -79,10 +79,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.getByTestId("obs-send-key").click();
     await page.getByText(/YouTube key loaded into OBS/).waitFor({ timeout: 8000 });
     ok(mocks.state.obsStreamSettings?.key === "test-stream-key-1234", "YouTube key pushed into OBS stream settings");
+    // Like the Mac's first-run OBS setup: canvas = screen size. Changed to 1920×1080 afterwards.
+    mocks.state.video = { baseWidth: 2880, baseHeight: 1894 };
     await page.getByTestId("obs-add-presentation").click();
     await page.getByTestId("obs-add-result").getByText(/Added scene “Presentation”.*Pulpit camera/).waitFor({ timeout: 8000 });
     const browserSrc = mocks.state.obsInputs.find((i) => i.inputKind === "browser_source");
-    ok(browserSrc && browserSrc.inputSettings.url.startsWith(`${BASE}/obs-screen#`) && browserSrc.inputSettings.width === 1920, "Add presentation to OBS creates a 1920×1080 Browser Source");
+    ok(browserSrc && browserSrc.inputSettings.url.startsWith(`${BASE}/obs-screen#`) && browserSrc.inputSettings.width === 2880, "Add presentation to OBS creates a Browser Source the size of the OBS canvas");
+    mocks.state.video = { baseWidth: 1920, baseHeight: 1080 };
     ok(JSON.stringify(mocks.state.obsScenes.Presentation?.map((i) => i.sourceName)) === JSON.stringify(["Pulpit camera", "Church Presentation"]), "new Presentation scene: camera underneath, presentation on top");
     await page.screenshot({ path: `${OUT}/s1-settings-streaming.png`, fullPage: true });
 
@@ -103,12 +106,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await panel.getByTestId("obs-scene").first().waitFor({ timeout: 10000 });
     ok(await panel.getByTestId("obs-scene").count() === 4, "console shows OBS scenes as buttons");
 
+    // After the canvas change, opening the console re-fits the presentation and the camera to 1920×1080.
+    const items = () => mocks.state.obsScenes.Presentation.map((i) => ({ name: i.sourceName, ...mocks.state.transforms[i.sceneItemId] }));
+    for (let i = 0; i < 20 && items().some((t) => t.boundsWidth !== 1920); i++) await wait(250);
+    ok(items().every((t) => t.boundsWidth === 1920 && t.boundsHeight === 1080) && browserSrc.inputSettings.width === 1920, "after an OBS canvas change, the console re-fits the presentation and camera to the new frame");
+
     // Before OBS has loaded the page: console says so, and Diagnose asks OBS what the source is doing.
     await panel.getByTestId("presentation-diagnose").click();
     const diag = panel.getByTestId("presentation-diagnosis");
     await diag.waitFor({ timeout: 8000 });
     const diagText = await diag.innerText();
-    ok(/OBS 31\.0\.0/.test(diagText) && /Address is correct/.test(diagText) && /On top of the camera/.test(diagText) && /pw=•••|#ws=/.test(diagText) && !diagText.includes(PASS), "Diagnose reports the presentation source's state from OBS (password hidden)");
+    ok(/OBS 31\.0\.0/.test(diagText) && /Address is correct/.test(diagText) && /Fills the frame exactly/.test(diagText) && /On top of the camera/.test(diagText) && /pw=•••|#ws=/.test(diagText) && !diagText.includes(PASS), "Diagnose reports the presentation source's state from OBS (password hidden)");
 
     // OBS's own browser: no login cookie, loads the Browser Source address.
     const obsCtx = await browser.newContext({ viewport: { width: 960, height: 540 } });

@@ -82,6 +82,8 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
   let bytes = 0;
   const clients = new Set();
   state.obsInputs = [{ inputName: "Pulpit mic", inputKind: "coreaudio_input_capture" }, { inputName: "Choir mics", inputKind: "coreaudio_input_capture" }, { inputName: "Pulpit camera", inputKind: "macos-avcapture" }];
+  state.transforms = {}; // sceneItemId -> transform
+  state.video = { baseWidth: 1920, baseHeight: 1080 };
   state.obsScenes = {}; // extra scenes created through the API: name -> [{ sceneItemId, sourceName }]
   let itemId = 10;
   wss.on("connection", (ws) => {
@@ -113,7 +115,7 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
           // { eventData } as the protocol docs suggest. Set OBS_MOCK_WRAP_CUSTOM=1 to test the documented shape.
           for (const c of clients) if (c.subs() & 1) c.event("CustomEvent", process.env.OBS_MOCK_WRAP_CUSTOM ? { eventData: r.eventData } : r.eventData);
           return;
-        case "GetVideoSettings": return ok({ baseWidth: 1920, baseHeight: 1080, outputWidth: 1920, outputHeight: 1080, fpsNumerator: 30, fpsDenominator: 1 });
+        case "GetVideoSettings": return ok({ ...state.video, outputWidth: state.video.baseWidth, outputHeight: state.video.baseHeight, fpsNumerator: 30, fpsDenominator: 1 });
         case "CreateScene": state.obsScenes[r.sceneName] = []; return ok({ sceneUuid: r.sceneName });
         case "CreateSceneItem": state.obsScenes[r.sceneName].push({ sceneItemId: ++itemId, sourceName: r.sourceName }); return ok({ sceneItemId: itemId });
         case "CreateInput":
@@ -123,7 +125,14 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
         case "SetInputSettings": Object.assign(state.obsInputs.find((i) => i.inputName === r.inputName).inputSettings, r.inputSettings); return ok();
         case "GetSceneItemList": return ok({ sceneItems: (state.obsScenes[r.sceneName] || []).map((i, n) => ({ ...i, sceneItemIndex: n, sceneItemEnabled: true })) });
         case "GetSceneItemId": return ok({ sceneItemId: state.obsScenes[r.sceneName].find((i) => i.sourceName === r.sourceName).sceneItemId });
-        case "SetSceneItemIndex": case "SetSceneItemTransform": return ok();
+        case "SetSceneItemIndex": return ok();
+        case "SetSceneItemTransform": {
+          const t = { ...(state.transforms[r.sceneItemId] || {}), ...r.sceneItemTransform };
+          if (t.boundsType && t.boundsType !== "OBS_BOUNDS_NONE") { t.width = t.boundsWidth; t.height = t.boundsHeight; }
+          state.transforms[r.sceneItemId] = t;
+          return ok();
+        }
+        case "GetSceneItemTransform": return ok({ sceneItemTransform: state.transforms[r.sceneItemId] || { boundsType: "OBS_BOUNDS_NONE", width: 640, height: 360, positionX: 0, positionY: 0 } });
         case "GetInputSettings": {
           const i = state.obsInputs.find((x) => x.inputName === r.inputName);
           return i ? ok({ inputKind: i.inputKind, inputSettings: i.inputSettings || {} }) : fail(600);

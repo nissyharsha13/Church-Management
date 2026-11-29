@@ -106,7 +106,7 @@ function VerseScene({ scene, state, overlay }: { scene: Extract<Scene, { kind: "
 
 function VerseBlock({ verses, pick, size, multi, lang, dim }: { verses: SlideVerse[]; pick: "primary" | "secondary"; size: number; multi: boolean; lang: string; dim?: boolean }) {
   return (
-    <p lang={lang} className={`leading-[1.45] ${dim ? "text-white/85" : ""} ${lang === "te" ? "font-[family-name:var(--font-telugu)]" : ""}`} style={{ fontSize: `${size}cqh`, textWrap: "pretty" }}>
+    <p lang={lang} className={`${lang === "te" ? "leading-[1.65]" : "leading-[1.45]"} ${dim ? "text-white/85" : ""} ${lang === "te" ? "font-[family-name:var(--font-telugu)]" : ""}`} style={{ fontSize: `${size}cqh`, textWrap: "pretty" }}>
       {verses.map((v) => v[pick] && (
         <span key={v.n}>
           {multi && <sup className="mr-[0.4em] text-[0.55em] font-bold text-gold-300/90">{v.label ?? v.n}</sup>}

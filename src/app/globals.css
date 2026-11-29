@@ -20,6 +20,22 @@
 }
 
 @theme {
+  /*
+   * Telugu needs taller lines than English: its below-the-line strokes (vattulu,
+   * e.g. ్థ ద్ద) reach ~0.47em under the baseline while the font reserves 0.29em.
+   * Below ~1.72 line-height they get clipped wherever text is cut to its box
+   * (truncated text, inputs, gradient text) and lines touch. Measured with
+   * Noto Sans + Noto Sans Telugu; see D-018.
+   */
+  --text-xs--line-height: 1.75;
+  --text-sm--line-height: 1.75;
+  --text-base--line-height: 1.75;
+  --text-lg--line-height: 1.7;
+  --text-xl--line-height: 1.65;
+  --text-2xl--line-height: 1.55;
+  --text-3xl--line-height: 1.45;
+  --leading-tight: 1.4;
+  --leading-snug: 1.5;
   --color-gold-50: #fbf7ec;
   --color-gold-100: #f5ebcf;
   --color-gold-200: #ebd69e;
@@ -55,6 +71,11 @@
   }
 }
 
+html {
+  /* Default for text without a size class (e.g. the presentation screens). See the note in @theme. */
+  line-height: 1.75;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -80,6 +101,10 @@ body {
 
 /* Glossy gold text (wordmarks, headings on the screen) */
 @utility text-gold-gloss {
+  /* The gold is painted only inside the box: give Telugu strokes above/below the line room. */
+  padding-block: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   background-image: var(--gold-gloss);
   background-size: 220% 220%;
   -webkit-background-clip: text;
@@ -88,6 +113,10 @@ body {
 }
 
 @utility text-gold-gloss-deep {
+  /* The gold is painted only inside the box: give Telugu strokes above/below the line room. */
+  padding-block: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   background-image: var(--gold-gloss-deep);
   background-size: 220% 220%;
   -webkit-background-clip: text;

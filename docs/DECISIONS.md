@@ -98,3 +98,11 @@ Each entry says what we decided, why, and what would make us revisit it.
   - **YouTube videos** are mirrored **muted**, kept in step with the projector via `media-sync` (seek when more than ~1 s apart). The sound reaches the stream from Chrome (Application Audio Capture), as before.
   - **Library videos/images** live in the console's browser, so the stream shows a title card (logo + title). Later: serve library files to OBS.
 - **Security:** `/obs-screen` is public (OBS has no login). It fetches no church data from the server; it only shows what the console sends over the local obs-websocket. The OBS password rides in the URL `#fragment` (never sent to the server) and is stored only in OBS's scene file on that computer.
+
+### D-018: Line heights sized for Telugu; the presentation re-fits itself to the OBS canvas
+- **Telugu spacing:** measured with Noto Sans + Noto Sans Telugu, Telugu strokes below the line (vattulu, e.g. ్థ ద్ద) reach ~0.47em under the baseline while the font reserves only 0.29em. Below a line-height of about 1.72 they get clipped wherever text is cut to its box (truncated text, inputs, select boxes, gold gradient text), and tight lines touch.
+  - Text sizes xs–base use line-height 1.75 (lg 1.7, xl 1.65, 2xl 1.55, 3xl 1.45); `leading-tight` is 1.4 and `leading-snug` 1.5; the page default is 1.75.
+  - Gold gradient text gets 0.2em vertical padding (the gold is painted only inside the box).
+  - Screen verses: Telugu 1.65, English 1.45.
+  - English looks slightly airier; the app is Telugu-first.
+- **OBS canvas changes:** a source's transform keeps the size it was fitted to. After changing the canvas (e.g. a Mac's 2880×1894 → 1920×1080) the presentation stayed stretched past the frame (cut at the bottom/right). Each time the console connects, it now sets the Browser Source size to the canvas, makes it fill the frame exactly, and re-fits cameras that were fitted full-frame to the old size; hand-positioned items are left alone. Diagnose shows "Fills the frame exactly".
