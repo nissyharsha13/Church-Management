@@ -123,6 +123,11 @@ function startMocks({ googlePort = 3201, obsPort = 3202 } = {}) {
         case "GetSceneItemList": return ok({ sceneItems: (state.obsScenes[r.sceneName] || []).map((i, n) => ({ ...i, sceneItemIndex: n })) });
         case "GetSceneItemId": return ok({ sceneItemId: state.obsScenes[r.sceneName].find((i) => i.sourceName === r.sourceName).sceneItemId });
         case "SetSceneItemIndex": case "SetSceneItemTransform": return ok();
+        case "GetInputSettings": {
+          const i = state.obsInputs.find((x) => x.inputName === r.inputName);
+          return i ? ok({ inputKind: i.inputKind, inputSettings: i.inputSettings || {} }) : fail(600);
+        }
+        case "PressInputPropertiesButton": state.reloads = (state.reloads || 0) + 1; return ok();
         case "SetCurrentProgramScene": state.scene = r.sceneName; ok(); return event("CurrentProgramSceneChanged", { sceneName: r.sceneName });
         case "GetInputList": return ok({ inputs: state.obsInputs.map(({ inputName, inputKind }) => ({ inputName, inputKind, unversionedInputKind: inputKind })) });
         case "GetInputMute": return r.inputName in state.muted ? ok({ inputMuted: state.muted[r.inputName] }) : fail(604);

@@ -55,6 +55,7 @@ export default function ObsScreenPage() {
     let alive = true;
     let obs: OBSWebSocketType | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let beat: ReturnType<typeof setInterval> | undefined;
 
     const connect = async () => {
       const { default: OBSWebSocket, EventSubscription } = await import("obs-websocket-js/json");
@@ -91,6 +92,11 @@ export default function ObsScreenPage() {
         await o.connect(url, password, { eventSubscriptions: EventSubscription.General });
         setProblem(null);
         await o.call("BroadcastCustomEvent", { eventData: relayEnvelope({ type: "hello" }, "screen") as never });
+        // Heartbeat, so the console can show that the presentation in OBS is alive.
+        clearInterval(beat);
+        beat = setInterval(() => {
+          void o.call("BroadcastCustomEvent", { eventData: relayEnvelope({ type: "ping", screenId: "obs", fullscreen: true }, "screen") as never }).catch(() => {});
+        }, 3000);
       } catch (e) {
         const msg = (e as Error)?.message || "";
         setProblem(/auth/i.test(msg) ? "OBS password changed — in the church app: Settings → Live streaming → Add presentation to OBS" : null);
@@ -98,7 +104,7 @@ export default function ObsScreenPage() {
       }
     };
     void connect();
-    return () => { alive = false; clearTimeout(retry); void obs?.disconnect().catch(() => {}); };
+    return () => { alive = false; clearTimeout(retry); clearInterval(beat); void obs?.disconnect().catch(() => {}); };
   }, [issue]);
 
   const onStatus = useCallback((s: MediaStatus) => { own.current = s; }, []);

@@ -46,7 +46,7 @@ function Console({ sermon, settings, media }: { sermon: Sermon; settings: Church
   const obs = useObs({ autoConnect: obsAuto });
   const live = useLiveStream(sermon, c.getEvents, obs);
   // Mirror the screen to the presentation inside OBS (Browser Source), when OBS is connected.
-  useObsRelay(obs, settings, c.mediaStatus);
+  const obsPresentation = useObsRelay(obs, settings, c.mediaStatus);
   const { state, actions } = c;
   const [showKeys, setShowKeys] = useState(false);
   const [showPrayer, setShowPrayer] = useState(false);
@@ -177,7 +177,7 @@ function Console({ sermon, settings, media }: { sermon: Sermon; settings: Church
         <VersesPanel sermon={sermon} c={c} />
         <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
           <LiveMonitor c={c} />
-          <StreamPanel live={live} obs={obs} sermon={sermon} />
+          <StreamPanel live={live} obs={obs} sermon={sermon} presentation={obsPresentation} />
           <MediaPanel sermon={sermon} c={c} />
           <CameraPanel c={c} />
         </div>

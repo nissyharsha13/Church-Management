@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChurchSettings } from "@/lib/db";
 import type { MediaStatus, PresenterMessage } from "@/modules/presenter/protocol";
 import { registerRelay } from "@/modules/presenter/transport";
-import type { Obs, ObsConnection } from "./useObs";
+import { loadObsConnection, type Obs, type ObsConnection } from "./useObs";
 
 /**
  * The presentation inside OBS ("Browser Source").
@@ -45,11 +45,17 @@ function envelope(msg: PresenterMessage, from: RelayEnvelope["from"] = "console"
 }
 export { envelope as relayEnvelope };
 
+/** Is the presentation set up in OBS, and is it answering? */
+export type PresentationHealth = "unknown" | "missing" | "ok";
+
 /** Console side: while OBS is connected, mirror everything shown to the presentation inside OBS. */
 export function useObsRelay(obs: Obs, settings: ChurchSettings, mediaStatus: MediaStatus | null) {
-  const { status, sendCustom, onCustom } = obs;
+  const { status, sendCustom, onCustom, raw } = obs;
   const settingsRef = useRef(settings);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
+  const [health, setHealth] = useState<PresentationHealth>("unknown");
+  const [lastSeen, setLastSeen] = useState(0);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     if (status !== "connected") return;
@@ -59,11 +65,45 @@ export function useObsRelay(obs: Obs, settings: ChurchSettings, mediaStatus: Med
     const relay = registerRelay(send);
     const off = onCustom((d) => {
       if (!isEnvelope(d, "screen")) return;
-      if (d.msg.type === "hello") sendBrand();
-      relay.receive(d.msg);
+      setLastSeen(Date.now());
+      // Only "hello" goes to the controller: the OBS page's heartbeat must not
+      // count as the projector window being connected.
+      if (d.msg.type === "hello") { sendBrand(); relay.receive(d.msg); }
     });
-    return () => { off(); relay.dispose(); };
+    const tick = setInterval(() => setNow(Date.now()), 2000);
+    return () => { off(); relay.dispose(); clearInterval(tick); };
   }, [status, sendCustom, onCustom]);
+
+  /**
+   * Check the Browser Source: does it exist, and does it point at this site with
+   * this computer's OBS address? Fix the address if not, and reload it (so OBS
+   * always runs the latest version of the page).
+   */
+  const check = useCallback(async () => {
+    try {
+      const want = presentationUrl(window.location.origin, loadObsConnection());
+      const found = await raw((o) => o.call("GetInputSettings", { inputName: OBS_INPUT })).catch(() => null);
+      if (!found) { setHealth("missing"); return; }
+      if ((found.inputSettings as { url?: string }).url !== want) {
+        await raw((o) => o.call("SetInputSettings", { inputName: OBS_INPUT, inputSettings: { url: want }, overlay: true }));
+      }
+      await raw((o) => o.call("PressInputPropertiesButton", { inputName: OBS_INPUT, propertyName: "refreshnocache" })).catch(() => {});
+      setHealth("ok");
+    } catch {
+      setHealth("unknown");
+    }
+  }, [raw]);
+
+  useEffect(() => {
+    if (status !== "connected") return;
+    const id = setTimeout(() => { void check(); }, 0);
+    return () => clearTimeout(id);
+  }, [status, check]);
+
+  const install = useCallback(async () => {
+    await installPresentation(obs, loadObsConnection(), window.location.origin);
+    await check();
+  }, [obs, check]);
 
   // Church profile changed (e.g. new logo) -> resend.
   useEffect(() => {
@@ -74,12 +114,21 @@ export function useObsRelay(obs: Obs, settings: ChurchSettings, mediaStatus: Med
   const lastSync = useRef(0);
   useEffect(() => {
     if (status !== "connected" || !mediaStatus) return;
-    const now = performance.now();
-    if (now - lastSync.current < 1000 && !mediaStatus.paused && !mediaStatus.ended) return;
-    lastSync.current = now;
+    const t = performance.now();
+    if (t - lastSync.current < 1000 && !mediaStatus.paused && !mediaStatus.ended) return;
+    lastSync.current = t;
     sendCustom(envelope({ type: "media-sync", status: mediaStatus }));
   }, [mediaStatus, status, sendCustom]);
+
+  return {
+    health: status === "connected" ? health : ("unknown" as const),
+    /** The page inside OBS answered in the last few seconds. */
+    receiving: status === "connected" && lastSeen > 0 && now - lastSeen < 8000,
+    install,
+    reload: check,
+  };
 }
+
 
 const CAMERA_KINDS = ["macos-avcapture", "av_capture_input_v2", "av_capture_input", "dshow_input", "v4l2_input"];
 

@@ -8,6 +8,7 @@ import type { Sermon } from "@/modules/sermons/types";
 import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
 import type { Obs } from "./useObs";
+import { OBS_SCENE, type useObsRelay } from "./obsRelay";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
 export type LivePhase = "idle" | "starting" | "live" | "ending" | "ended";
@@ -179,7 +180,7 @@ const STATE_LABEL: Record<string, string> = {
 };
 
 /** Console panel: one place for YouTube + OBS during the service. */
-export function StreamPanel({ live, obs, sermon }: { live: LiveStream; obs: Obs; sermon: Sermon }) {
+export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStream; obs: Obs; sermon: Sermon; presentation?: ReturnType<typeof useObsRelay> }) {
   const s = live.status;
   const signal = s?.streamStatus === "active" ? `Receiving video · ${s.health}` : s ? "No video yet" : "—";
   const pill = live.isLive
@@ -227,6 +228,7 @@ export function StreamPanel({ live, obs, sermon }: { live: LiveStream; obs: Obs;
             )}
           </div>
           {obs.status === "error" && <p className="text-xs text-red-400">{obs.error}</p>}
+          {obs.status === "connected" && presentation && <PresentationStatus p={presentation} obs={obs} />}
           {obs.status === "connected" && (
             <ObsPreview src={obs.preview} scene={obs.currentScene} />
           )}
@@ -275,6 +277,35 @@ export function StreamPanel({ live, obs, sermon }: { live: LiveStream; obs: Obs;
         {live.error && <p className="text-xs text-red-400" role="alert">{live.error}</p>}
       </div>
     </section>
+  );
+}
+
+/** Is the presentation inside OBS set up, alive, and on the stream? With one-click fixes. */
+function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs: Obs }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setErr(null);
+    try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const btn = "rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700 disabled:opacity-50";
+  let line: React.ReactNode;
+  if (p.health === "missing") {
+    line = <><span className="text-amber-300">The presentation isn’t in OBS yet.</span><button className={btn} disabled={busy} onClick={() => run(p.install)} data-testid="presentation-install">Add to OBS</button></>;
+  } else if (p.health === "ok" && !p.receiving) {
+    line = <><span className="text-amber-300">Presentation in OBS isn’t answering yet…</span><button className={btn} disabled={busy} onClick={() => run(p.reload)}>Reload it</button></>;
+  } else if (p.health === "ok") {
+    line = obs.currentScene === OBS_SCENE
+      ? <span className="text-emerald-400">✓ Presentation in OBS · on the stream</span>
+      : <><span className="text-slate-300">✓ Presentation in OBS, but the stream shows “{obs.currentScene}”.</span><button className={btn} onClick={() => obs.setScene(OBS_SCENE)} data-testid="presentation-show">Show it</button></>;
+  } else {
+    line = <span className="text-slate-500">Checking the presentation in OBS…</span>;
+  }
+  return (
+    <div className="text-xs" data-testid="presentation-status">
+      <div className="flex flex-wrap items-center gap-2">{line}</div>
+      {err && <p className="mt-1 text-red-400">{err}</p>}
+    </div>
   );
 }
 

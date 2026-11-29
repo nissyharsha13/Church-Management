@@ -62,7 +62,7 @@ Do this with the Google account that **owns or manages the church YouTube channe
    - It is a clean 1920×1080 picture, with no browser bars, and it **never goes grey**, even when the screen window is hidden or on the projector.
    - Where the console shows the camera, the presentation is see-through, so the OBS camera shows. "Verses over camera" becomes a lower third on the stream.
    - YouTube videos play in it too (muted; their sound comes from Chrome, step 6). Videos from the library show as a title card on the stream.
-   - If you change the OBS password, press **Add presentation to OBS** again.
+   - The console's Live stream panel shows its state: **✓ Presentation in OBS · on the stream**; or **Show it** when OBS is on another scene; **Add to OBS** if it's missing; **Reload it** if it isn't answering. Opening the console also re-checks the source's address (e.g. after an OBS password or address change) and reloads it.
 5. **Other scenes:** each scene becomes a button in the console. You can add more in OBS's Scenes box with **+**, for example:
 
    | Scene | Sources to add (Sources box → **+**) |
