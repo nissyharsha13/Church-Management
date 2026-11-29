@@ -24,6 +24,8 @@ export default function ObsScreenPage() {
   const [brand, setBrand] = useState<ChurchSettings | null>(null);
   const [command, setCommand] = useState<MediaCommand | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Shown only until the console sends the first screen, so setup problems are visible in OBS. */
+  const [phase, setPhase] = useState<"loading" | "connecting" | "waiting">("loading");
   const own = useRef<MediaStatus | null>(null);
   const seq = useRef(0);
   const stateRef = useRef<DisplayState | null>(null);
@@ -60,6 +62,7 @@ export default function ObsScreenPage() {
     const connect = async () => {
       const { default: OBSWebSocket, EventSubscription } = await import("obs-websocket-js/json");
       if (!alive) return;
+      setPhase((p) => (p === "loading" ? "connecting" : p));
       const o = new OBSWebSocket();
       obs = o;
       o.on("CustomEvent", (e) => {
@@ -91,6 +94,7 @@ export default function ObsScreenPage() {
       try {
         await o.connect(url, password, { eventSubscriptions: EventSubscription.General });
         setProblem(null);
+        setPhase("waiting");
         await o.call("BroadcastCustomEvent", { eventData: relayEnvelope({ type: "hello" }, "screen") as never });
         // Heartbeat, so the console can show that the presentation in OBS is alive.
         clearInterval(beat);
@@ -99,7 +103,9 @@ export default function ObsScreenPage() {
         }, 3000);
       } catch (e) {
         const msg = (e as Error)?.message || "";
-        setProblem(/auth/i.test(msg) ? "OBS password changed — in the church app: Settings → Live streaming → Add presentation to OBS" : null);
+        setProblem(/auth/i.test(msg)
+          ? "Wrong OBS password. In the church app: Settings → Live streaming → Save & test, then Add presentation to OBS."
+          : `Can't connect to OBS at ${url} (${msg || "connection refused"}). Retrying… Check OBS → Tools → WebSocket Server Settings → Enable.`);
         // ConnectionClosed schedules the retry.
       }
     };
@@ -123,7 +129,14 @@ export default function ObsScreenPage() {
               : <LocalMediaCard scene={scene} />}
           />
         )}
-        {problem && <div className="absolute left-2 top-2 rounded bg-red-700 px-2 py-1 text-sm text-white">{problem}</div>}
+        {problem && <div className="absolute left-2 top-2 max-w-[90%] rounded bg-red-700 px-2 py-1 text-sm text-white" data-testid="obs-screen-problem">{problem}</div>}
+        {!state && !problem && (
+          <div className="absolute left-2 top-2 rounded bg-black/70 px-2 py-1 text-sm text-white" data-testid="obs-screen-phase">
+            {phase === "loading" ? "Church presentation: starting… (if this stays, update OBS to version 31 or newer)"
+              : phase === "connecting" ? "Church presentation: connecting to OBS…"
+              : "Church presentation: connected — open the sermon console in Chrome"}
+          </div>
+        )}
       </div>
     </ChurchOverride>
   );

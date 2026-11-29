@@ -7,8 +7,8 @@ import { db, getSettings } from "@/lib/db";
 import type { Sermon } from "@/modules/sermons/types";
 import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
-import type { Obs } from "./useObs";
-import { OBS_SCENE, type useObsRelay } from "./obsRelay";
+import { loadObsConnection, type Obs } from "./useObs";
+import { OBS_SCENE, presentationUrl, type useObsRelay } from "./obsRelay";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
 export type LivePhase = "idle" | "starting" | "live" | "ending" | "ended";
@@ -293,7 +293,14 @@ function PresentationStatus({ p, obs }: { p: ReturnType<typeof useObsRelay>; obs
   if (p.health === "missing") {
     line = <><span className="text-amber-300">The presentation isn’t in OBS yet.</span><button className={btn} disabled={busy} onClick={() => run(p.install)} data-testid="presentation-install">Add to OBS</button></>;
   } else if (p.health === "ok" && !p.receiving) {
-    line = <><span className="text-amber-300">Presentation in OBS isn’t answering yet…</span><button className={btn} disabled={busy} onClick={() => run(p.reload)}>Reload it</button></>;
+    line = (
+      <>
+        <span className="text-amber-300">Presentation in OBS isn’t answering yet…</span>
+        <button className={btn} disabled={busy} onClick={() => run(p.reload)}>Reload it</button>
+        <button className={btn} onClick={() => window.open(presentationUrl(window.location.origin, loadObsConnection()), "_blank")} title="Opens the same page OBS loads. If it answers here but not in OBS, OBS's built-in browser is the problem.">Test in Chrome</button>
+        <span className="w-full text-slate-500">In OBS, click the “{OBS_SCENE}” scene: the presentation writes what’s wrong in its top-left corner.</span>
+      </>
+    );
   } else if (p.health === "ok") {
     line = obs.currentScene === OBS_SCENE
       ? <span className="text-emerald-400">✓ Presentation in OBS · on the stream</span>
