@@ -8,6 +8,7 @@ import type { Sermon } from "@/modules/sermons/types";
 import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
 import { loadObsConnection, type Obs } from "./useObs";
+import { CollapseToggle, useCollapsed } from "@/components/Collapse";
 import { diagnosePresentation, OBS_SCENE, presentationUrl, type PresentationDiagnosis, type useObsRelay } from "./obsRelay";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
@@ -181,6 +182,7 @@ const STATE_LABEL: Record<string, string> = {
 
 /** Console panel: one place for YouTube + OBS during the service. */
 export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStream; obs: Obs; sermon: Sermon; presentation?: ReturnType<typeof useObsRelay> }) {
+  const [collapsed, toggle] = useCollapsed("stream");
   const s = live.status;
   const signal = s?.streamStatus === "active" ? `Receiving video · ${s.health}` : s ? "No video yet" : "—";
   const pill = live.isLive
@@ -188,11 +190,12 @@ export function StreamPanel({ live, obs, sermon, presentation }: { live: LiveStr
     : <span className="rounded bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{live.phase === "ended" ? "ENDED" : "OFFLINE"}</span>;
 
   return (
-    <section className="shrink-0 rounded-xl border border-slate-800 bg-slate-900" data-testid="stream-panel">
-      <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        <Radio className="h-4 w-4 text-red-500" />Live stream<span className="ml-auto normal-case tracking-normal">{pill}</span>
+    <section className="shrink-0 rounded-xl border border-slate-800 bg-slate-900" data-testid="stream-panel" data-panel="stream">
+      <div className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400 ${collapsed ? "" : "border-b border-slate-800"}`}>
+        <CollapseToggle collapsed={collapsed} onToggle={toggle} testId="toggle-stream"><Radio className="h-4 w-4 text-red-500" />Live stream</CollapseToggle>
+        <span className="ml-auto normal-case tracking-normal">{pill}</span>
       </div>
-      <div className="space-y-3 p-3 text-sm">
+      <div className={`space-y-3 p-3 text-sm ${collapsed ? "hidden" : ""}`}>
         {/* YouTube */}
         {!live.yt ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : !live.yt.connected ? (
           <p className="text-slate-400">YouTube not connected — <Link className="text-gold-300 underline" href="/settings">connect in Settings</Link>. You can still stream from OBS by hand.</p>

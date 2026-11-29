@@ -122,6 +122,18 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(await page.getByTestId("begin-sermon").isVisible(), "console offers 'Begin sermon' while the welcome board is up");
   await display.screenshot({ path: `${OUT}/4a-display-welcome.png` });
 
+  // Side column: live stream first, then church screen, camera, videos — each collapsible.
+  const order = await page.locator("[data-panel]").evaluateAll((els) => els.map((e) => e.getAttribute("data-panel")));
+  ok(JSON.stringify(order) === JSON.stringify(["stream", "screen", "camera", "videos"]), `side panels in order: live stream, screen, camera, videos (${order})`);
+  await page.getByTestId("toggle-camera").click();
+  ok(!(await page.locator("[data-panel=camera]").getByText("Camera as background").isVisible()), "camera panel collapses");
+  await page.getByTestId("toggle-screen").click();
+  ok(!(await page.getByTestId("monitor").isVisible()), "screen preview collapses");
+  await page.getByTestId("toggle-screen").click();
+  await page.getByTestId("monitor").waitFor();
+  await page.getByTestId("toggle-camera").click();
+  ok(await page.locator("[data-panel=camera]").getByText("Camera as background").isVisible(), "panels expand again");
+
   // 5. Show first verse (Mark 4:35-38) — this also starts the sermon timer
   await page.getByTestId("console-verse").first().click();
   await page.getByTestId("begin-sermon").waitFor({ state: "detached", timeout: 5000 });

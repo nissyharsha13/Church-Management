@@ -26,6 +26,7 @@ import { PRAYER_TOPICS } from "@/modules/presenter/occasion";
 import { Candle } from "@/modules/presenter/PrayerScene";
 import { useObs } from "@/modules/streaming/useObs";
 import { useObsRelay } from "@/modules/streaming/obsRelay";
+import { CollapseToggle, useCollapsed } from "@/components/Collapse";
 import { StreamPanel, useLiveStream } from "@/modules/streaming/LiveStream";
 
 export default function PresentConsole({ id }: { id: string }) {
@@ -176,10 +177,10 @@ function Console({ sermon, settings, media }: { sermon: Sermon; settings: Church
         <PointersPanel sermon={sermon} c={c} />
         <VersesPanel sermon={sermon} c={c} />
         <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto">
-          <LiveMonitor c={c} />
           <StreamPanel live={live} obs={obs} sermon={sermon} presentation={obsPresentation} />
-          <MediaPanel sermon={sermon} c={c} />
+          <LiveMonitor c={c} />
           <CameraPanel c={c} />
+          <MediaPanel sermon={sermon} c={c} />
         </div>
       </div>
     </div>
@@ -228,13 +229,16 @@ function LanguageToggle({ sermon, value, onChange }: { sermon: Sermon; value: La
   );
 }
 
-function Panel({ title, icon, children, className = "", right }: { title: string; icon?: React.ReactNode; children: React.ReactNode; className?: string; right?: React.ReactNode }) {
+function Panel({ title, icon, children, className = "", right, collapseId }: { title: string; icon?: React.ReactNode; children: React.ReactNode; className?: string; right?: React.ReactNode; /** makes the panel collapsible (state remembered) */ collapseId?: string }) {
+  const [collapsed, toggle] = useCollapsed(collapseId ?? "");
+  const closed = !!collapseId && collapsed;
   return (
-    <section className={`flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900 ${className}`}>
-      <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        {icon}{title}<span className="ml-auto normal-case tracking-normal">{right}</span>
+    <section className={`flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900 ${className}`} data-panel={collapseId}>
+      <div className={`flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400 ${closed ? "" : "border-b border-slate-800"}`}>
+        {collapseId ? <CollapseToggle collapsed={collapsed} onToggle={toggle} testId={`toggle-${collapseId}`}>{icon}{title}</CollapseToggle> : <>{icon}{title}</>}
+        <span className="ml-auto normal-case tracking-normal">{right}</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+      {!closed && <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>}
     </section>
   );
 }
@@ -414,12 +418,14 @@ function VersesPanel({ sermon, c }: { sermon: Sermon; c: Controller }) {
 function LiveMonitor({ c }: { c: Controller }) {
   const t = useT();
   const { stream } = useCameraStream(c.state.cameraOn, c.state.cameraDeviceId);
+  const [collapsed, toggle] = useCollapsed("screen");
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-2">
-      <div className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />{t("onScreen")}
+    <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900 p-2" data-panel="screen">
+      <div className={`flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-wide text-slate-400 ${collapsed ? "" : "mb-1.5"}`}>
+        <CollapseToggle collapsed={collapsed} onToggle={toggle} testId="toggle-screen"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />{t("onScreen")}</CollapseToggle>
+        {collapsed && <span className="ml-auto truncate normal-case tracking-normal text-slate-500">{c.state.scene.kind}</span>}
       </div>
-      <div className="aspect-video overflow-hidden rounded-lg ring-1 ring-slate-700" data-testid="monitor">
+      {!collapsed && <div className="aspect-video overflow-hidden rounded-lg ring-1 ring-slate-700" data-testid="monitor">
         <Stage
           state={c.state}
           cameraStream={stream}
@@ -442,7 +448,7 @@ function LiveMonitor({ c }: { c: Controller }) {
             );
           }}
         />
-      </div>
+      </div>}
     </div>
   );
 }
@@ -451,7 +457,7 @@ function MediaPanel({ sermon, c }: { sermon: Sermon; c: Controller }) {
   const t = useT();
   const live = c.state.scene.kind === "media" ? c.state.scene : null;
   return (
-    <Panel title={t("videos")} icon={<Video className="h-4 w-4" />} className="shrink-0">
+    <Panel title={t("videos")} icon={<Video className="h-4 w-4" />} className="shrink-0" collapseId="videos">
       {!sermon.media.length && <p className="text-sm text-slate-500">{t("noMedia")}</p>}
       <div className="space-y-1.5">
         {sermon.media.map((cue) => {
@@ -502,7 +508,7 @@ function CameraPanel({ c }: { c: Controller }) {
   };
   const { stream } = useCameraStream(c.state.cameraOn, c.state.cameraDeviceId);
   return (
-    <Panel title={t("camera")} icon={<Camera className="h-4 w-4" />} className="shrink-0">
+    <Panel title={t("camera")} icon={<Camera className="h-4 w-4" />} className="shrink-0" collapseId="camera">
       {devices.length === 0 && !error && <p className="text-sm text-slate-500">{t("noCamera")}</p>}
       {error && <p className="mb-2 text-sm text-red-400">{error}</p>}
       {(!labelled || !c.state.cameraOn) && (
