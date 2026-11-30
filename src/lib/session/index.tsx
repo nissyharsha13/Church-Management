@@ -16,8 +16,11 @@ export interface SessionUser {
   /** Saved on the profile; SMS verification comes later (D-023). */
   phone: string;
   phoneVerified: boolean;
-  /** Storage path in the private "avatars" bucket, and a signed URL to show it */
+  /** Storage path of an uploaded photo (private "avatars" bucket) */
   photoPath: string;
+  /** Google profile picture (from the Google sign-in, not editable), the default when nothing was uploaded */
+  googlePhoto: string | null;
+  /** What to show: the uploaded photo, else the Google picture, else null (initials) */
   photoUrl: string | null;
   hasPassword: boolean;
 }
@@ -51,7 +54,8 @@ async function load(): Promise<SessionState> {
     phone: "",
     phoneVerified: !!user.phone_confirmed_at,
     photoPath: "",
-    photoUrl: null, // initials until a photo is uploaded
+    googlePhoto: googlePicture(user.identities),
+    photoUrl: null,
     hasPassword: (user.identities ?? []).some((i) => i.provider === "email") && !!meta.password_set,
   };
   const { data: rows, error } = await sb.from("user_roles").select("church_id, role").eq("user_id", user.id);
@@ -73,6 +77,7 @@ async function load(): Promise<SessionState> {
     u.photoPath = me.photo_path ?? "";
     if (u.photoPath) u.photoUrl = await photoUrl(u.photoPath);
   }
+  if (!u.photoUrl) u.photoUrl = u.googlePhoto;
   u.name = personName(u) || u.email.split("@")[0];
   const roles = rows.filter((r) => r.church_id === churchId).map((r) => r.role as string);
   return { status: "ready", user: u, church: { id: churchId, name: church?.name ?? "" }, roles, role: moduleRole(roles), can: permissionsFor(roles) };
@@ -81,6 +86,13 @@ async function load(): Promise<SessionState> {
 /** Display name, else first + last name. */
 export function personName(p: { displayName?: string | null; firstName?: string | null; lastName?: string | null }) {
   return (p.displayName || [p.firstName, p.lastName].filter(Boolean).join(" ")).trim();
+}
+
+/** The picture Supabase got from Google at sign-in (identity data, which the member can't edit). */
+function googlePicture(identities: { provider: string; identity_data?: Record<string, unknown> | null }[] | undefined): string | null {
+  const g = identities?.find((i) => i.provider === "google")?.identity_data;
+  const url = (g?.avatar_url ?? g?.picture) as string | undefined;
+  return url && /^https:\/\//.test(url) ? url : null;
 }
 
 /** A short-lived link to a profile photo in the private "avatars" bucket. */

@@ -39,7 +39,7 @@ export function TeamPage() {
     const ids = [...byUser.keys()];
     // Names + photos for everyone; email and mobile only come back for the Admin (and yourself) — D-023.
     const { data: profiles } = await sb.rpc("team_profiles", { p_church: churchId });
-    type Row = { user_id: string; first_name: string | null; last_name: string | null; display_name: string | null; photo_path: string | null; email: string | null; phone: string | null };
+    type Row = { user_id: string; first_name: string | null; last_name: string | null; display_name: string | null; photo_path: string | null; google_photo: string | null; email: string | null; phone: string | null };
     const person = new Map(((profiles ?? []) as Row[]).map((p) => [p.user_id, p]));
     const paths = [...person.values()].map((p) => p.photo_path).filter((x): x is string => !!x);
     const { data: signed } = paths.length ? await sb.storage.from("avatars").createSignedUrls(paths, 60 * 60 * 12) : { data: [] };
@@ -49,7 +49,8 @@ export function TeamPage() {
       const name = p ? personName({ displayName: p.display_name, firstName: p.first_name, lastName: p.last_name }) : "";
       return {
         userId: id, name: name || (p?.email ?? "").split("@")[0], email: p?.email ?? "", phone: p?.phone ?? "",
-        photoUrl: p?.photo_path ? urlFor.get(p.photo_path) ?? null : null, roles: byUser.get(id) ?? [],
+        // Uploaded photo, else the Google picture, else initials.
+        photoUrl: (p?.photo_path ? urlFor.get(p.photo_path) : null) ?? (p?.google_photo?.startsWith("https://") ? p.google_photo : null), roles: byUser.get(id) ?? [],
       };
     }).sort((a, b) => MODULE_ROLES.indexOf(moduleRole(a.roles)) - MODULE_ROLES.indexOf(moduleRole(b.roles)) || a.name.localeCompare(b.name)));
     setInvites((inv ?? []) as Invite[]);

@@ -109,7 +109,7 @@ function Details({ user, churchId }: { user: SessionUser; churchId: string }) {
     <form onSubmit={save} className="card space-y-5 p-5" data-testid="profile-form">
       <p className="text-sm text-stone-500">{t("profileHint")}</p>
       <div className="flex flex-wrap items-center gap-4">
-        <Avatar name={preview} email={user.email} url={user.photoPath ? user.photoUrl : null} size={88} />
+        <Avatar name={preview} email={user.email} url={user.photoUrl} size={88} />
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-secondary" onClick={() => file.current?.click()} disabled={!!busy} data-testid="photo-change">
@@ -117,7 +117,7 @@ function Details({ user, churchId }: { user: SessionUser; churchId: string }) {
             </button>
             {user.photoPath && <button type="button" className="btn-ghost" onClick={removePhoto} disabled={!!busy} data-testid="photo-remove"><Trash2 className="h-4 w-4" />{t("removePhoto")}</button>}
           </div>
-          <p className="max-w-sm text-xs text-stone-500">{t("photoHint")}</p>
+          <p className="max-w-sm text-xs text-stone-500">{!user.photoPath && user.googlePhoto ? <span data-testid="photo-from-google">{t("photoFromGoogle")} </span> : null}{t("photoHint")}</p>
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} data-testid="photo-input" />
         </div>
       </div>

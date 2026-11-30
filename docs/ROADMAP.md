@@ -64,7 +64,7 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ "How to connect" step-by-step guides for YouTube and OBS, by role (D-022)
 - ✅ Name menu (Profile · Theme · Language · Sign out) and profile page: name, display name, photo (initials by default), email change with a code, mobile, password (D-023)
 - ⬜ **Mobile number verification by SMS code**: choose a provider (Twilio Verify uses its own approved templates; Brevo SMS / MSG91 need DLT registration in India), then verify with Supabase phone change
-- ⬜ **Next: email through Brevo** (or similar) as Supabase's custom SMTP, so sign-up confirmations, password resets and invitations are sent reliably (Supabase's built-in mailer is limited to a few emails an hour). Email templates in church branding, with the 6-digit `{{ .Token }}` code for email changes; then "Send invitation by email" from the Team page
+- ⬜ **Next: email through Brevo** (or similar) as Supabase's custom SMTP, so sign-up confirmations, password resets and invitations are sent reliably (Supabase's built-in mailer is limited to a few emails an hour). Email templates in church branding, with the 6-digit `{{ .Token }}` code for email changes; then "Send invitation by email" from the Team page. Step-by-step: `docs/EMAIL-SETUP.md`
 - ⬜ Who changed what (audit) for sermons
 
 ## Phase 3: Cameras & livestream

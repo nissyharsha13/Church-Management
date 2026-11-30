@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { initials } from "@/lib/session/profile";
 
-/** A person's photo, or their initials in capitals on a gold circle (D-023). */
+/**
+ * A person's photo (uploaded, else their Google picture), or their initials in capitals on a gold circle (D-023).
+ * If a picture fails to load, the initials show instead. No referrer: Google picture links can refuse requests that send one.
+ */
 export function Avatar({ name, email = "", url, size = 32, className = "" }: { name: string; email?: string; url?: string | null; size?: number; className?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   const text = initials(name, email);
@@ -11,7 +14,7 @@ export function Avatar({ name, email = "", url, size = 32, className = "" }: { n
   if (url && broken !== url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- signed storage URL, not an optimisable asset
-      <img src={url} alt="" style={style} onError={() => setBroken(url)} data-testid="avatar-photo"
+      <img src={url} alt="" style={style} onError={() => setBroken(url)} data-testid="avatar-photo" referrerPolicy="no-referrer"
         className={`shrink-0 rounded-full object-cover ring-1 ring-gold-200 ${className}`} />
     );
   }

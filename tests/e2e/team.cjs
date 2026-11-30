@@ -12,6 +12,7 @@ const OUT = process.argv[2] || path.join(__dirname, "screenshots");
 fs.mkdirSync(OUT, { recursive: true });
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) process.exitCode = 1; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNwav2CFTEMLQkAGc1uwRO7N3AAAAAASUVORK5CYII=", "base64");
 
 (async () => {
   if (!process.env.E2E_PASSWORD) throw new Error("Set E2E_PASSWORD");
@@ -26,6 +27,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const errors = [];
   const person = async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    // The Editor test account has a Google identity whose picture is this address (fixture); serve it locally.
+    await ctx.route("https://lh3.googleusercontent.com/**", (r) => r.fulfill({ contentType: "image/png", body: GOOGLE_PNG }));
     const page = await ctx.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     return page;
@@ -124,6 +127,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const editor = await person();
     await signIn(editor, BASE, "editor", "/team");
     await editor.getByText("Brother Daniel").first().waitFor({ timeout: 15000 });
+    ok((await editor.getByTestId("user-menu").getByTestId("avatar-photo").getAttribute("src")).startsWith("https://lh3.googleusercontent.com/"),
+      "signed in with Google and no photo uploaded: the Google picture is the default");
+    const edSelf = admin.locator("[data-testid=member-row][data-email='e2e-editor@example.com']");
+    ok((await edSelf.getByTestId("avatar-photo").getAttribute("src")).startsWith("https://lh3.googleusercontent.com/"), "the team sees the Google picture too");
     const edRow = editor.locator("[data-testid=member-row]", { hasText: "Brother Daniel" });
     ok(!(await edRow.getByTestId("member-contact").innerText()).includes("+91") && !(await edRow.getByTestId("member-contact").innerText()).includes("@") && await edRow.getByTestId("avatar-photo").count() === 1,
       "Team page (Editor): name and photo, but not email or mobile");

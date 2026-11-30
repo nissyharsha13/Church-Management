@@ -1,5 +1,6 @@
 // Shared helpers for e2e tests against the real Supabase project, using the
 // isolated "E2E Test Church" and its test accounts (e2e-<role>@example.com).
+// Fixture: e2e-editor also has a Google identity whose picture is https://lh3.googleusercontent.com/a/e2e-test-photo (served by the tests).
 // Env: E2E_PASSWORD (test accounts' password), NODE_USE_ENV_PROXY=1 behind a proxy.
 const URL = "https://tzanywoxjelajsxhbycv.supabase.co";
 const KEY = "sb_publishable_QHBggFUXahI89WoehEkkeg_zSpKPrm5";
