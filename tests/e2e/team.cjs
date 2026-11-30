@@ -179,6 +179,22 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     for (let i = 0; i < 30 && !after; i++) { await wait(500); ({ count: after } = await adminApi.from("notices").select("id", { count: "exact", head: true }).eq("church_id", churchId)); }
     ok(after === 1, "back online: the waiting change reaches the church database");
 
+    // 5c. Sample sermons: each click adds a different one (sample 1 was renamed above and still counts); disabled at 5.
+    await admin.goto(`${BASE}/`);
+    const btn = admin.getByTestId("sample-add");
+    await admin.locator("[data-testid=sample-add][data-added='1']").waitFor({ timeout: 15000 });
+    for (let n = 2; n <= 5; n++) {
+      await btn.click();
+      await admin.locator(`[data-testid=sample-add][data-added='${n}']`).waitFor({ timeout: 10000 });
+    }
+    ok(await btn.isDisabled() && await admin.getByTestId("samples-done").count() === 1, "after 5 samples the button is disabled and says all 5 are added");
+    ok(/All 5 sample sermons/.test(await btn.locator("xpath=..").getAttribute("title")), "hovering the disabled button explains why");
+    let rows = [];
+    for (let i = 0; i < 30; i++) { ({ data: rows } = await adminApi.from("sermons").select("data").eq("church_id", churchId).is("deleted_at", null)); if (rows.length >= 5) break; await wait(500); }
+    const keys = rows.map((r) => r.data.sampleKey).filter(Boolean);
+    ok(keys.length === 5 && new Set(keys).size === 5 && new Set(rows.map((r) => r.data.title)).size === rows.length, `five different sample sermons, none repeated (${keys.sort().join(", ")})`);
+    await admin.screenshot({ path: `${OUT}/t5c-samples.png`, fullPage: true });
+
     // 6. Admin changes the invitee to Viewer, then removes them.
     await admin.goto(`${BASE}/team`);
     const row = admin.locator('[data-testid=member-row][data-email="e2e-invitee@example.com"]');

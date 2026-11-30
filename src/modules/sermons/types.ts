@@ -43,6 +43,8 @@ export interface Sermon {
   /** Translation shown first (Telugu by default) and the one shown under it. */
   primaryTranslation: string;
   secondaryTranslation: string;
+  /** Set on the built-in sample sermons ("sample-1" … "sample-5"), so the same one isn't added twice */
+  sampleKey?: string;
   /** YouTube live broadcast created for this sermon (see docs/DECISIONS.md D-016) */
   youtube?: YouTubeLink;
   createdAt: number;

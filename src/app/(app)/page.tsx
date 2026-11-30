@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { formatReference } from "@/lib/bible/reference";
 import { createSampleSermon, createSermon, deleteSermon, duplicateSermon } from "@/modules/sermons/repo";
 import { todayISO, type Sermon } from "@/modules/sermons/types";
+import { SAMPLE_COUNT, samplesPresent } from "@/modules/sermons/samples";
 
 export default function Dashboard() {
   const t = useT();
@@ -26,6 +27,9 @@ export default function Dashboard() {
   ];
 
   const create = async () => router.push(`/sermons/${(await createSermon()).id}?mode=edit`);
+  // Samples: the next one not yet added; disabled once all five are there (D-024).
+  const samplesAdded = samplesPresent(sermons).size;
+  const allSamples = samplesAdded >= SAMPLE_COUNT;
   const sample = async () => { await createSampleSermon(); };
 
   return (
@@ -34,11 +38,22 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold">{t("sermons")}</h1>
         {can.edit && (
           <div className="flex gap-2">
-            <button className="btn-secondary" onClick={sample}><Sparkles className="h-4 w-4" />{t("sampleSermon")}</button>
+            {/* The tooltip sits on a wrapper: browsers don't show one on a disabled button. */}
+            <span title={allSamples ? t("samplesAllAdded") : t("samplesHint").replace("{n}", String(SAMPLE_COUNT - samplesAdded))} className="inline-flex">
+              <button className="btn-secondary disabled:cursor-not-allowed disabled:opacity-50" onClick={sample} disabled={allSamples}
+                data-testid="sample-add" data-added={samplesAdded}>
+                <Sparkles className="h-4 w-4" />{t("sampleSermon")}
+                <span className="rounded-full bg-stone-100 px-1.5 text-xs font-semibold tabular-nums text-stone-500">{samplesAdded}/{SAMPLE_COUNT}</span>
+              </button>
+            </span>
             <button className="btn-primary" onClick={create}><Plus className="h-4 w-4" />{t("newSermon")}</button>
           </div>
         )}
       </div>
+
+      {can.edit && allSamples && (
+        <p className="-mt-3 text-right text-xs text-stone-500" data-testid="samples-done">{t("samplesAllAdded")}</p>
+      )}
 
       {sermons.length === 0 && (
         <div className="card p-10 text-center text-stone-500">

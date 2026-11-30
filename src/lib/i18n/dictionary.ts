@@ -169,6 +169,8 @@ export const dictionary = {
   myLanguage: { en: "My app language (this device)", te: "నా యాప్ భాష (ఈ పరికరం)" },
   newSermon: { en: "New sermon", te: "కొత్త ప్రసంగం" },
   sampleSermon: { en: "Add sample sermon", te: "నమూనా ప్రసంగం" },
+  samplesHint: { en: "Adds a different ready-made sermon each time, for trying out the app ({n} left).", te: "ప్రతిసారి వేరే సిద్ధమైన ప్రసంగాన్ని జోడిస్తుంది, యాప్‌ను ప్రయత్నించడానికి ({n} మిగిలాయి)." },
+  samplesAllAdded: { en: "All 5 sample sermons are already added. Delete one to add it again.", te: "5 నమూనా ప్రసంగాలూ ఇప్పటికే జోడించబడ్డాయి. మళ్ళీ జోడించాలంటే ఒకదాన్ని తొలగించండి." },
   today: { en: "Today", te: "ఈ రోజు" },
   upcoming: { en: "Upcoming", te: "రాబోయేవి" },
   past: { en: "Past", te: "గతంలో" },

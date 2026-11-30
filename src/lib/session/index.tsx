@@ -106,7 +106,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
   // Loads can overlap (sign-in events, a save that reloads); only the latest one may update the screen.
   const latest = useRef(0);
+  // While signing out we go to /login ourselves; don't also let the "signed out" state redirect
+  // (two navigations at once cancel each other).
+  const leaving = useRef(false);
   const reload = useCallback(async () => {
+    if (leaving.current) return;
     const id = ++latest.current;
     try {
       const next = await load();
@@ -121,6 +125,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => { clearTimeout(id); sub.subscription.unsubscribe(); };
   }, [reload]);
   const signOut = useCallback(async () => {
+    leaving.current = true;
     await supabase().auth.signOut();
     // Full reload on purpose after an auth change (drops cached pages).
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
