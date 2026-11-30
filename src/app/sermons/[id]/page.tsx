@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AccessGate } from "@/components/AccessGate";
 import { SermonWorkspace, type Mode } from "@/modules/sermons/workspace/SermonWorkspace";
 
 export default function Page({ params, searchParams }: PageProps<"/sermons/[id]">) {
@@ -13,5 +14,5 @@ async function Workspace({ params, searchParams }: Pick<PageProps<"/sermons/[id]
   const { id } = await params;
   const m = (await searchParams).mode;
   const mode: Mode = m === "edit" || m === "live" ? m : "plan";
-  return <SermonWorkspace key={id} id={id} initialMode={mode} />;
+  return <AccessGate><SermonWorkspace key={id} id={id} initialMode={mode} /></AccessGate>;
 }

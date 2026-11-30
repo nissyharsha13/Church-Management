@@ -69,6 +69,16 @@ export interface Notice {
   updatedAt: number;
 }
 
+export interface OutboxEntry {
+  /** "<table>:<id>" */
+  key: string;
+  table: SyncedTable;
+  id: string;
+  op: "put" | "delete";
+  at: number;
+}
+export type SyncedTable = "sermons" | "media" | "notices" | "sessions" | "churches";
+
 /** Local date "YYYY-MM-DD" of a timestamp. */
 export function localDay(ms: number): string {
   const d = new Date(ms);
@@ -155,6 +165,8 @@ class ChurchDB extends Dexie {
   mediaFiles!: EntityTable<MediaFile, "id">;
   sessions!: EntityTable<SermonSession, "id">;
   notices!: EntityTable<Notice, "id">;
+  /** Local changes waiting to be sent to the church database (one entry per record, latest wins). */
+  outbox!: EntityTable<OutboxEntry, "key">;
 
   constructor() {
     super("church-management");
@@ -167,6 +179,9 @@ class ChurchDB extends Dexie {
     });
     this.version(2).stores({
       notices: "id, churchId, when, until, updatedAt",
+    });
+    this.version(3).stores({
+      outbox: "key, at",
     });
   }
 }

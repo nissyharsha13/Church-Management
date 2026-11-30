@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Trash2, Upload, Wifi, WifiOff, MonitorPlay as Youtube } from "lucide-react";
+import { getMediaBlob } from "@/lib/sync/engine";
 import { db, DEFAULT_CHURCH_ID } from "@/lib/db";
+import { useCan } from "@/lib/session";
 import { useT } from "@/lib/i18n";
 import { MediaIcon } from "@/modules/media/components/MediaIcon";
 import { formatTime, parseTime, parseYouTubeId, type MediaItem } from "@/modules/media/types";
@@ -11,6 +13,7 @@ import { newId } from "@/modules/sermons/types";
 
 export default function LibraryPage() {
   const t = useT();
+  const can = useCan();
   const items = useLiveQuery(() => db.media.orderBy("createdAt").reverse().toArray(), []);
   const [yt, setYt] = useState({ url: "", title: "", start: "", end: "" });
   const [busy, setBusy] = useState(false);
@@ -56,7 +59,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("library")}</h1>
-      <div className="grid gap-4 md:grid-cols-2">
+      {can.edit && <div className="grid gap-4 md:grid-cols-2">
         <section className="card space-y-3 p-5">
           <h2 className="flex items-center gap-2 font-semibold"><Upload className="h-4 w-4" />{t("uploadFile")}</h2>
           <p className="text-sm text-stone-500">Stored on this computer — plays without internet.</p>
@@ -76,24 +79,24 @@ export default function LibraryPage() {
           </div>
           {yt.url && !ytId && <p className="text-xs text-red-600">Not a YouTube link</p>}
         </section>
-      </div>
+      </div>}
 
       {items && items.length === 0 && <div className="card p-8 text-center text-stone-500">{t("emptyLibrary")}</div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {items?.map((m) => <MediaCard key={m.id} item={m} onDelete={() => remove(m)} />)}
+        {items?.map((m) => <MediaCard key={m.id} item={m} onDelete={can.edit ? () => remove(m) : undefined} />)}
       </div>
     </div>
   );
 }
 
-function MediaCard({ item: m, onDelete }: { item: MediaItem; onDelete: () => void }) {
+function MediaCard({ item: m, onDelete }: { item: MediaItem; onDelete?: () => void }) {
   const t = useT();
   const [fileThumb, setFileThumb] = useState<string | null>(null);
   const thumb = m.source === "youtube" ? `https://i.ytimg.com/vi/${m.youtubeId}/mqdefault.jpg` : fileThumb;
   useEffect(() => {
     if (m.source !== "file" || m.kind !== "image" || !m.fileId) return;
     let url = "";
-    db.mediaFiles.get(m.fileId).then((f) => { if (f) { url = URL.createObjectURL(f.blob); setFileThumb(url); } });
+    getMediaBlob(m.fileId).then((b) => { if (b) { url = URL.createObjectURL(b); setFileThumb(url); } });
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [m]);
   const trim = m.startSec !== undefined || m.endSec !== undefined ? `${formatTime(m.startSec ?? 0)} – ${formatTime(m.endSec) || "end"}` : "";
@@ -112,7 +115,7 @@ function MediaCard({ item: m, onDelete }: { item: MediaItem; onDelete: () => voi
             {trim && ` · ${trim}`}
           </div>
         </div>
-        <button className="btn-danger px-2" onClick={onDelete} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>
+        {onDelete && <button className="btn-danger px-2" onClick={onDelete} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>}
       </div>
     </div>
   );

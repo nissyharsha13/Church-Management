@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Check, Download, ImageUp, RotateCcw } from "lucide-react";
 import { db, DEFAULT_SETTINGS, getSettings, type ChurchSettings, type PaymentConfig } from "@/lib/db";
-import { useT } from "@/lib/i18n";
+import { setUILang, useT, useUILang } from "@/lib/i18n";
+import { useCan } from "@/lib/session";
 import { useTheme, type ThemePref } from "@/lib/theme";
 import { BOOKS } from "@/lib/bible/canon";
 import { offlineStatus, prepareOffline } from "@/lib/bible/loader";
@@ -33,6 +34,8 @@ async function logoToDataUrl(file: File): Promise<string> {
 
 export default function SettingsPage() {
   const t = useT();
+  const can = useCan();
+  const uiLang = useUILang();
   const [s, setS] = useState<ChurchSettings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -64,6 +67,18 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("settings")}</h1>
 
+      {/* This device: everyone */}
+      <section className="card grid gap-4 p-5 md:grid-cols-2" data-testid="device-settings">
+        <ThemeSetting />
+        <div>
+          <label className="label" htmlFor="my-lang">{t("myLanguage")}</label>
+          <select id="my-lang" className="input" value={uiLang} onChange={(e) => setUILang(e.target.value as "en" | "te")}><option value="en">English</option><option value="te">తెలుగు</option></select>
+          <p className="mt-1 text-xs text-stone-500">{t("themeHint")}</p>
+        </div>
+      </section>
+
+      {!can.admin && <p className="text-sm text-stone-500" data-testid="admin-only-note">{t("adminOnlySettings")}</p>}
+      {can.admin && <>
       {/* Church profile — shown on the screen */}
       <section className="card p-5">
         <h2 className="mb-1 font-semibold">{t("churchProfile")}</h2>
@@ -132,7 +147,6 @@ export default function SettingsPage() {
           <label className="label" htmlFor="lang">{t("uiLanguage")}</label>
           <select id="lang" className="input" {...field("uiLanguage")}><option value="en">English</option><option value="te">తెలుగు</option></select>
         </div>
-        <ThemeSetting />
         <div>
           <label className="label" htmlFor="p">{t("translations")} · {t("primary")}</label>
           <select id="p" className="input" {...field("defaultPrimaryTranslation")}>{TRANSLATIONS.map((x) => <option key={x.id} value={x.id}>{x.abbr} — {x.nativeName}</option>)}</select>
@@ -159,8 +173,9 @@ export default function SettingsPage() {
       <div className="sticky bottom-4 z-10 flex justify-end">
         <button className="btn-primary px-6 shadow-lg" onClick={save} data-testid="settings-save">{saved ? <Check className="h-4 w-4" /> : null}{saved ? t("saved") : t("save")}</button>
       </div>
+      </>}
 
-      <StreamingSettings />
+      {can.live && <StreamingSettings youtube={can.admin} />}
 
       <section className="card p-5">
         <h2 className="mb-1 font-semibold">{t("offlineBibles")}</h2>

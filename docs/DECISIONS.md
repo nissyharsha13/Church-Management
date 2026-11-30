@@ -134,3 +134,24 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - the gold buttons keep dark text on the gold gradient.
 - **Unchanged:** the presentation screens (hall window, OBS page, previews), the dark screens column of the sermon page and the logo tile are marked `.theme-fixed`, which restores the light palette values so they look identical in both modes.
 - **Writing new UI:** use `bg-surface` (not `bg-white`) for panels, and stone/gold shades as usual; avoid `text-white` on stone backgrounds (use `text-stone-50`, which flips with them).
+
+### D-021: Church team: Supabase sign-in, roles, and offline-first sync
+- **Why:** several team members on their own devices need the same sermons, media, notices and settings. Until now all data lived only in the browser that created it.
+- **Backend:** the church's existing Supabase project, which already had a church-wide schema (people, groups, events, prayer, donations, `user_roles` with `app_role`, `invitations`, `accept_invitation`, `create_church`, RLS helpers in `private`). The sermon module **builds on it** (one database for all modules) and adds `sermons`, `sermon_media`, `notices`, `sermon_sessions`, `sermon_settings` plus the private storage bucket `sermon-media` (`<church_id>/<file id>`). Every table is scoped by `church_id` with row-level security.
+- **Roles** (sermon module → existing church roles):
+
+  | Module role | Church role(s) | May |
+  |---|---|---|
+  | Admin | `super_admin` | everything, incl. Team, church settings, payment, YouTube |
+  | Planner / Editor | `pastor`, `office_admin` (granted as `office_admin`) | create/edit sermons, media, notices; invite operators/viewers |
+  | Operator | `media_team` | run live (screens, OBS, YouTube), record sessions |
+  | Viewer | any member | read |
+
+  The database enforces this (`private.can_edit_sermons`, `private.can_run_live`, admin-only settings). The interface hides what a role can't do. A church always keeps at least one admin (existing trigger).
+- **Sign-in:** Supabase Auth with **Google** and **email + password** (reset by email). `proxy.ts` refreshes and verifies the session cookie (`@supabase/ssr`) and keeps signed-out visitors out. Public: `/login`, `/auth/callback`, `/invite/<token>`, privacy/terms, `/obs-screen`.
+- **Invite-only:** the Team page creates an `invitations` row (email + role). The link `/invite/<token>` works only for that email (checked by `accept_invitation`) and expires in 14 days. It's shared by **Copy link**, **WhatsApp**, or the admin's own email app (`mailto:`). Supabase's built-in mailer only reaches the project's own team members until a custom SMTP server is set, so the app doesn't depend on it. Anyone else who signs in sees "not on the church team yet".
+- **First admin:** signs in, then "Set up the church" with the one-time `SETUP_CODE` (server env). `/api/setup` calls `create_church` as that person.
+- **Sync (offline-first):** the UI keeps using IndexedDB (Dexie), so nothing in the screens changed and a service can run with no internet. Dexie hooks queue every local change in `outbox` (one entry per record, latest wins); `src/lib/sync/engine.ts` pushes them when online, pulls changes since the last sync, and applies realtime updates from other devices. The last write wins, and local changes still waiting in the queue are kept. Media files are uploaded to storage and downloaded on first use on another device (`getMediaBlob`). On the first sync of a device, data that exists only locally (sermons planned before sign-in existed) is uploaded. A device switching church starts clean.
+- **Per device, not per church:** theme, app language (the church sets the default), OBS connection, YouTube cookie (for now).
+- **Tests:** the isolated "E2E Test Church" with accounts `e2e-<admin|editor|operator|viewer|outsider|invitee>@example.com` (created directly in the database, so no emails are sent). `tests/e2e/supa.cjs` signs in and resets that church's data; `npm run test:e2e:team` covers invite → accept → roles → live sync → offline → removal.
+- **Next:** move the YouTube connection server-side per church (today it's a per-browser cookie); custom SMTP for invitation emails; per-module audit of who changed what (the `audit_log` table exists).

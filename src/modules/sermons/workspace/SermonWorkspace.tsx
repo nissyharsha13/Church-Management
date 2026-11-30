@@ -7,6 +7,7 @@ import { ArrowLeft, Check, Loader2, Play, Save } from "lucide-react";
 import { db } from "@/lib/db";
 import { useChurch } from "@/lib/church/useChurch";
 import { useT } from "@/lib/i18n";
+import { useCan } from "@/lib/session";
 import { useSermonDraft } from "@/modules/sermons/useSermonDraft";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { EditContent, EditDetails } from "./EditMode";
@@ -23,7 +24,10 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
   const { sermon, update, saved, flush } = useSermonDraft(id);
   const media = useLiveQuery(() => db.media.toArray(), []);
   const settings = useChurch();
-  const [mode, setModeRaw] = useState<Mode>(initialMode);
+  const can = useCan();
+  const [wanted, setModeRaw] = useState<Mode>(initialMode);
+  // Only what this role may do: viewers stay in Plan; operators may go Live but not Edit.
+  const mode: Mode = (wanted === "edit" && !can.edit) || (wanted === "live" && !can.live) ? "plan" : wanted;
   const [flash, setFlash] = useState(false);
 
   // Keep the mode in the address so a reload comes back to it.

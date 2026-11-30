@@ -9,7 +9,8 @@ import { loadObsConnection, saveObsConnection, useObs, type ObsConnection } from
 import { installPresentation, OBS_INPUT, OBS_SCENE } from "./obsRelay";
 
 /** Settings → Live streaming: YouTube channel connection + OBS on this computer. */
-export function StreamingSettings() {
+/** YouTube connection (admin) + OBS on this computer (anyone who runs live). */
+export function StreamingSettings({ youtube = true }: { youtube?: boolean }) {
   return (
     <section className="card p-5" data-testid="streaming-settings">
       <h2 className="mb-1 flex items-center gap-2 font-semibold"><Radio className="h-4 w-4 text-red-600" />Live streaming</h2>
@@ -18,7 +19,7 @@ export function StreamingSettings() {
         Setup guide: <span className="font-medium">docs/STREAMING-SETUP.md</span>.
       </p>
       <div className="grid gap-5 lg:grid-cols-2">
-        <YouTubeCard />
+        {youtube && <YouTubeCard />}
         <ObsCard />
       </div>
     </section>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { db } from "@/lib/db";
+import { getMediaBlob } from "@/lib/sync/engine";
 import type { MediaStatus, Scene } from "./protocol";
 
 type MediaScene = Extract<Scene, { kind: "media" }>;
@@ -28,9 +28,10 @@ function useObjectUrl(fileId?: string) {
   useEffect(() => {
     if (!fileId) return;
     let u = "";
-    db.mediaFiles.get(fileId).then((f) => {
-      if (!f) { setMissing(true); return; }
-      u = URL.createObjectURL(f.blob);
+    // From this device, or downloaded once from the church's storage (uploaded on another computer).
+    getMediaBlob(fileId).then((blob) => {
+      if (!blob) { setMissing(true); return; }
+      u = URL.createObjectURL(blob);
       setUrl(u);
     });
     return () => { if (u) URL.revokeObjectURL(u); };

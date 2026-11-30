@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { BookOpenCheck, Copy, Pencil, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { db } from "@/lib/db";
+import { useCan } from "@/lib/session";
 import { useT } from "@/lib/i18n";
 import { formatReference } from "@/lib/bible/reference";
 import { createSampleSermon, createSermon, deleteSermon, duplicateSermon } from "@/modules/sermons/repo";
@@ -13,6 +14,7 @@ import { todayISO, type Sermon } from "@/modules/sermons/types";
 export default function Dashboard() {
   const t = useT();
   const router = useRouter();
+  const can = useCan();
   const sermons = useLiveQuery(() => db.sermons.orderBy("date").reverse().toArray(), []);
   if (!sermons) return null;
   // Read the clock only after data loads (client-side), never during prerender.
@@ -30,10 +32,12 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("sermons")}</h1>
-        <div className="flex gap-2">
-          <button className="btn-secondary" onClick={sample}><Sparkles className="h-4 w-4" />{t("sampleSermon")}</button>
-          <button className="btn-primary" onClick={create}><Plus className="h-4 w-4" />{t("newSermon")}</button>
-        </div>
+        {can.edit && (
+          <div className="flex gap-2">
+            <button className="btn-secondary" onClick={sample}><Sparkles className="h-4 w-4" />{t("sampleSermon")}</button>
+            <button className="btn-primary" onClick={create}><Plus className="h-4 w-4" />{t("newSermon")}</button>
+          </div>
+        )}
       </div>
 
       {sermons.length === 0 && (
@@ -57,6 +61,7 @@ export default function Dashboard() {
 
 function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }) {
   const t = useT();
+  const can = useCan();
   const router = useRouter();
   const statusColor = { draft: "bg-amber-100 text-amber-800", ready: "bg-emerald-100 text-emerald-800", delivered: "bg-stone-100 text-stone-600" }[s.status];
   return (
@@ -77,10 +82,11 @@ function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }
         {s.verses.slice(0, 4).map((v) => formatReference(v.ref, "te")).join(" · ")}
       </div>
       <div className="mt-3 flex items-center gap-1 border-t border-stone-100 pt-3">
-        <button className="btn-primary" onClick={() => router.push(`/sermons/${s.id}?mode=live`)}><Play className="h-4 w-4" />{t("start")}</button>
-        <Link className="btn-ghost" href={`/sermons/${s.id}?mode=edit`}><Pencil className="h-4 w-4" />{t("edit")}</Link>
-        <button className="btn-ghost" onClick={() => duplicateSermon(s.id)}><Copy className="h-4 w-4" />{t("duplicate")}</button>
-        <button className="btn-danger ml-auto" onClick={() => confirm(t("confirmDelete")) && deleteSermon(s.id)} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>
+        {can.live && <button className="btn-primary" onClick={() => router.push(`/sermons/${s.id}?mode=live`)}><Play className="h-4 w-4" />{t("start")}</button>}
+        {can.edit && <Link className="btn-ghost" href={`/sermons/${s.id}?mode=edit`}><Pencil className="h-4 w-4" />{t("edit")}</Link>}
+        {can.edit && <button className="btn-ghost" onClick={() => duplicateSermon(s.id)}><Copy className="h-4 w-4" />{t("duplicate")}</button>}
+        {can.edit && <button className="btn-danger ml-auto" onClick={() => confirm(t("confirmDelete")) && deleteSermon(s.id)} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>}
+        {!can.live && <Link className="btn-ghost" href={`/sermons/${s.id}`}><BookOpenCheck className="h-4 w-4" />{t("open")}</Link>}
       </div>
     </div>
   );

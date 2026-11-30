@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Pencil, Play, Square } from "lucide-react";
 import type { ChurchSettings } from "@/lib/db";
 import { useT } from "@/lib/i18n";
+import { useCan } from "@/lib/session";
 import type { MediaItem } from "@/modules/media/types";
 import { formatTime } from "@/modules/media/types";
 import { useController, type Controller } from "@/modules/presenter/useController";
@@ -38,6 +39,7 @@ export function LiveSession(props: Props) {
 
 function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan }: Props & { c: Controller; liveBits: LiveBits | null }) {
   const t = useT();
+  const can = useCan();
   const [menu, setMenu] = useState<Menu>(null);
   const [tab, setTab] = useState<ScreenTab>("stream");
   const [keys, setKeys] = useState(false);
@@ -105,8 +107,8 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
         {isLive && liveBits && <StreamButton live={liveBits.live} obs={liveBits.obs} sermonEnded={ended} />}
         {!isLive && (
           <>
-            <button className="btn-secondary" onClick={onEdit} data-testid="mode-edit"><Pencil className="h-4 w-4" />{t("edit")}</button>
-            <button className="btn-primary px-5" onClick={onStart} data-testid="mode-start"><Play className="h-4 w-4" />{t("start")}</button>
+            {can.edit && <button className="btn-secondary" onClick={onEdit} data-testid="mode-edit"><Pencil className="h-4 w-4" />{t("edit")}</button>}
+            {can.live && <button className="btn-primary px-5" onClick={onStart} data-testid="mode-start"><Play className="h-4 w-4" />{t("start")}</button>}
           </>
         )}
         {isLive && !ended && <button className="btn border border-red-300 text-red-700 hover:bg-red-50" onClick={endSermon} data-testid="end-sermon"><Square className="h-4 w-4" />{t("endSession")}</button>}

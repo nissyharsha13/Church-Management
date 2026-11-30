@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Check, ChevronDown, Megaphone, Pencil, Plus, Trash2, X } from "lucide-react";
 import { db, DEFAULT_CHURCH_ID, noticeActive, type Notice } from "@/lib/db";
 import { useT } from "@/lib/i18n";
+import { useCan } from "@/lib/session";
 import { FieldLabel } from "@/components/TeluguConvert";
 import { newId } from "@/modules/sermons/types";
 import { byWhen, noticeWhen } from "./format";
@@ -19,6 +20,7 @@ type Draft = typeof EMPTY & { id?: string };
  */
 export function NoticesPage() {
   const t = useT();
+  const can = useCan();
   const all = useLiveQuery(() => db.notices.where("churchId").equals(DEFAULT_CHURCH_ID).toArray(), []);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { const id = setTimeout(() => setNow(Date.now()), 0); return () => clearTimeout(id); }, []);
@@ -42,7 +44,7 @@ export function NoticesPage() {
     <div className="space-y-5">
       <div className="flex items-center gap-3">
         <h1 className="flex-1 text-2xl font-bold">{t("notices")}</h1>
-        {!draft && <button className="btn-primary" onClick={() => setDraft({ ...EMPTY })} data-testid="notice-new"><Plus className="h-4 w-4" />{t("newNotice")}</button>}
+        {can.edit && !draft && <button className="btn-primary" onClick={() => setDraft({ ...EMPTY })} data-testid="notice-new"><Plus className="h-4 w-4" />{t("newNotice")}</button>}
       </div>
       <p className="text-sm text-stone-500">{t("noticesHint")}</p>
 
@@ -65,7 +67,7 @@ export function NoticesPage() {
       <section className="space-y-2" data-testid="notices-active">
         <h2 className="label">{t("activeNotices")} · {active.length}</h2>
         {now !== null && active.length === 0 && <p className="card p-5 text-sm text-stone-500">{t("noNotices")}</p>}
-        {active.map((n) => <NoticeRow key={n.id} n={n} onEdit={() => setDraft({ ...EMPTY, ...n })} onDelete={() => remove(n)} />)}
+        {active.map((n) => <NoticeRow key={n.id} n={n} canEdit={can.edit} onEdit={() => setDraft({ ...EMPTY, ...n })} onDelete={() => remove(n)} />)}
       </section>
 
       {history.length > 0 && (
@@ -73,14 +75,14 @@ export function NoticesPage() {
           <button className="label flex items-center gap-1" onClick={() => setShowHistory(!showHistory)} data-testid="notices-history-toggle">
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showHistory ? "" : "-rotate-90"}`} />{t("noticeHistory")} · {history.length}
           </button>
-          {showHistory && history.map((n) => <NoticeRow key={n.id} n={n} past onEdit={() => setDraft({ ...EMPTY, ...n })} onDelete={() => remove(n)} />)}
+          {showHistory && history.map((n) => <NoticeRow key={n.id} n={n} past canEdit={can.edit} onEdit={() => setDraft({ ...EMPTY, ...n })} onDelete={() => remove(n)} />)}
         </section>
       )}
     </div>
   );
 }
 
-function NoticeRow({ n, past, onEdit, onDelete }: { n: Notice; past?: boolean; onEdit: () => void; onDelete: () => void }) {
+function NoticeRow({ n, past, canEdit, onEdit, onDelete }: { n: Notice; past?: boolean; canEdit: boolean; onEdit: () => void; onDelete: () => void }) {
   const t = useT();
   return (
     <div className={`card flex items-start gap-3 p-4 ${past ? "opacity-60" : ""}`} data-testid="notice-row">
@@ -90,8 +92,8 @@ function NoticeRow({ n, past, onEdit, onDelete }: { n: Notice; past?: boolean; o
         {(n.when || n.until) && <div className="text-xs text-gold-800">{noticeWhen(n)}{n.until && <span className="text-stone-500"> · {t("noticeShownUntil")} {n.until}</span>}</div>}
         {n.details && <p className="mt-1 whitespace-pre-wrap text-sm text-stone-600">{n.details}</p>}
       </div>
-      <button className="btn-ghost px-2" onClick={onEdit} aria-label={t("edit")}><Pencil className="h-4 w-4" /></button>
-      <button className="btn-danger px-2" onClick={onDelete} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>
+      {canEdit && <button className="btn-ghost px-2" onClick={onEdit} aria-label={t("edit")}><Pencil className="h-4 w-4" /></button>}
+      {canEdit && <button className="btn-danger px-2" onClick={onDelete} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>}
     </div>
   );
 }

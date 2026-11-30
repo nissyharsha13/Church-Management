@@ -16,4 +16,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Presenter changes go through `useController` actions and the protocol in `src/modules/presenter/protocol.ts` — never talk to the display directly.
 - Cache Components is on: don't read `Date.now()`, `Math.random()`, `new Date()` or dynamic params during render outside Suspense (see `src/app/present/[id]/page.tsx`).
 - Bible data is generated: change `scripts/bibles/build.mjs`, never edit `public/bibles` by hand.
-- Before committing: `npx tsc --noEmit && npx eslint src && npm test && npm run build`, and `npm run test:e2e` against `npm start -- -p 3100`.
+- Data lives in the church's Supabase project and syncs to IndexedDB (D-021). Screens keep reading Dexie; new synced tables need a Supabase table (church_id + RLS) and an entry in `src/lib/sync/engine.ts`. Check permissions with `useCan()`; the database enforces them.
+- Before committing: `npx tsc --noEmit && npx eslint src && npm test && npm run build`, then with `E2E_PASSWORD` (the e2e test accounts) and `NODE_USE_ENV_PROXY=1` behind a proxy: `npm run test:e2e` and `npm run test:e2e:team` against `npm start -- -p 3100`, and `npm run test:e2e:stream`.

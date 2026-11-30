@@ -6,6 +6,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
 const { startMocks } = require("./mocks.cjs");
+const { browserProxy, resetTestChurch, signIn } = require("./supa.cjs");
 
 const PORT = 3101;
 const BASE = `http://localhost:${PORT}`;
@@ -16,12 +17,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const PASS = process.env.E2E_PASSWORD;
-  if (!PASS) throw new Error("Set E2E_PASSWORD");
+  if (!PASS) throw new Error("Set E2E_PASSWORD (e2e test accounts)");
   const mocks = startMocks();
   const server = spawn("npx", ["next", "start", "-p", String(PORT)], {
     cwd: path.join(__dirname, "../.."),
     env: {
       ...process.env,
+      // Reach Supabase through the environment's proxy (if any), but the local mocks directly.
+      NODE_USE_ENV_PROXY: process.env.HTTPS_PROXY ? "1" : process.env.NODE_USE_ENV_PROXY,
+      NO_PROXY: ["localhost", "127.0.0.1", process.env.NO_PROXY].filter(Boolean).join(","),
       GOOGLE_CLIENT_ID: "test-client",
       GOOGLE_CLIENT_SECRET: "test-secret",
       GOOGLE_OAUTH_BASE: "http://localhost:3201/auth",
@@ -40,17 +44,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(500);
   }
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ ...browserProxy() });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   try {
-    // Sign in
-    await page.goto(`${BASE}/login?next=/settings`);
-    await page.getByLabel("Username").fill(process.env.E2E_USERNAME || "admin");
-    await page.getByLabel("Password").fill(PASS);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    // Sign in (test church admin) — the test church starts empty
+    await resetTestChurch();
+    await signIn(page, BASE, "admin", "/settings");
     await page.waitForURL(/\/settings/);
 
     // 1. Connect YouTube (mock Google sign-in)

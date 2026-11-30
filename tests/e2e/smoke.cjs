@@ -1,8 +1,9 @@
 // End-to-end smoke test: planner -> console -> display window.
-// Usage: npm run build && npm start -- -p 3100   (in another terminal, with .env.local)
-//        E2E_PASSWORD='<admin password>' npm run test:e2e [screenshot-dir] [deviceScaleFactor]
+// Usage: npm run build && NODE_USE_ENV_PROXY=1 npm start -- -p 3100   (in another terminal, with .env.local)
+//        E2E_PASSWORD='<e2e accounts password>' NODE_USE_ENV_PROXY=1 npm run test:e2e [screenshot-dir] [deviceScaleFactor]
 // Uses fake camera + fixtures; run against a fresh browser profile.
 const { chromium } = require("playwright");
+const { browserProxy, resetTestChurch } = require("./supa.cjs");
 const path = require("node:path");
 const fs = require("node:fs");
 const FIX = path.join(__dirname, "fixtures");
@@ -12,34 +13,32 @@ const scale = Number(process.argv[3] || 1);
 fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
+  const browser = await chromium.launch({ ...browserProxy(), args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"] });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: scale, permissions: ["camera"] });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push("console page: " + e.message));
+  page.on("pageerror", (e) => { console.log("PAGEERROR", JSON.stringify(e.message), JSON.stringify(e.stack ?? "")); errors.push(`console page: ${e.message}`); });
   const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) process.exitCode = 1; };
 
-  // 0. Auth: everything is behind the admin login
-  const USER = process.env.E2E_USERNAME || "admin";
-  const PASS = process.env.E2E_PASSWORD;
-  if (!PASS) throw new Error("Set E2E_PASSWORD (and optionally E2E_USERNAME) to the admin login");
+  // 0. Auth: everything is behind the team sign-in (Supabase); the test church starts empty
+  if (!process.env.E2E_PASSWORD) throw new Error("Set E2E_PASSWORD to the e2e test accounts' password");
+  await resetTestChurch();
   await page.goto(BASE + "/library");
   ok(page.url().includes("/login?next=%2Flibrary"), "signed-out visit redirects to /login");
-  const api = await ctx.request.post(BASE + "/api/auth/logout");
-  ok(api.ok(), "logout API reachable");
   const sermonsPage = await ctx.request.get(BASE + "/sermons/x", { maxRedirects: 0 });
   ok(sermonsPage.status() === 307, "pages are protected (307 to login)");
-  await page.getByLabel("Username").fill(USER);
+  const apiCall = await ctx.request.get(BASE + "/api/youtube/status", { maxRedirects: 0 });
+  ok(apiCall.status() === 401, "APIs refuse signed-out requests (401)");
+  await page.getByLabel("Email").fill("e2e-admin@example.com");
   await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByText("Wrong username or password").waitFor({ timeout: 5000 });
+  await page.getByTestId("email-submit").click();
+  await page.getByText("Wrong email or password").or(page.getByRole("alert")).first().waitFor({ timeout: 10000 });
   ok(true, "wrong password is rejected");
-  await page.getByLabel("Password").fill(PASS);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/library$/);
+  await page.getByLabel("Password").fill(process.env.E2E_PASSWORD);
+  await page.getByTestId("email-submit").click();
+  await page.waitForURL(/\/library$/, { timeout: 20000 });
   ok(true, "admin signs in and returns to the requested page");
-  const cookie = (await ctx.cookies()).find((c) => c.name === "cm_session");
-  ok(cookie && cookie.httpOnly && cookie.sameSite === "Lax", "session cookie is httpOnly + SameSite=Lax");
+  ok((await ctx.cookies()).some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token")), "session is kept in the Supabase auth cookie");
 
   // 1. Dashboard + sample sermon
   await page.goto(BASE + "/");
@@ -341,7 +340,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // 12. Sign out
   await page.goto(BASE + "/");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByTestId("sign-out").click();
   await page.waitForURL(/\/login/);
   const locked = await ctx.request.get(BASE + "/", { maxRedirects: 0 });
   ok(locked.status() === 307, "after sign-out the app is locked again");

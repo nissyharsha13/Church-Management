@@ -12,12 +12,15 @@
     "bibles:fetch": "bash scripts/bibles/fetch-sources.sh .bible-sources",
     "bibles:build": "node scripts/bibles/build.mjs .bible-sources",
     "auth:hash": "node scripts/auth/hash-password.mjs",
-    "test:e2e:stream": "node tests/e2e/streaming.cjs"
+    "test:e2e:stream": "node tests/e2e/streaming.cjs",
+    "test:e2e:team": "node tests/e2e/team.cjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans": "^5.3.0",
     "@fontsource-variable/noto-sans-telugu": "^5.3.0",
     "@fontsource/cinzel": "^5.3.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "ai": "^7.0.172",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

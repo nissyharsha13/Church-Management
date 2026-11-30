@@ -81,3 +81,10 @@ Local-first IndexedDB (see DATA-MODEL.md). Uploaded media is stored as Blobs, so
 - **Live** — `LiveSession`: the real controller (BroadcastChannel + relays to OBS), OBS remote control and the YouTube stream flow.
 
 Shared layout (`Session.tsx`): title bar (indicators, timer, stream button, End sermon) · `Toolbar.tsx` (screens as toggle tools; tapping the active tool pops back to what it replaced) · `Notes.tsx` (points with their verse/media tiles; "next" from `controller.nextUp`) · `Screens.tsx` (tabs: What YouTube sees, Presentation). `/present/[id]` redirects to `?mode=live`.
+
+## Data and sign-in (D-021)
+
+- **Local-first:** screens read and write IndexedDB (Dexie, `src/lib/db.ts`) as before.
+- **Sync** (`src/lib/sync/engine.ts`): Dexie hooks → `outbox` → push to Supabase; pull since the last sync plus realtime → apply locally (without re-queuing). Media files go to Supabase Storage (`sermon-media`). Local records keep `churchId: "default"`; remote rows carry the real `church_id`.
+- **Session** (`src/lib/session`): signed-in user → `user_roles` → church + module role + permissions (`useSession`, `useCan`). `AccessGate` wraps the app pages: it starts the sync, or shows "not on the team" / first-time church setup.
+- **Server:** `proxy.ts` verifies the Supabase session cookie. The database (RLS) decides what each role may read or change.

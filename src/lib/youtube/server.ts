@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { authSecret } from "@/lib/auth/session";
+import { authSecret } from "@/lib/auth/secret";
 import { seal, unseal } from "./crypto";
 
 /**

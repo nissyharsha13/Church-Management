@@ -52,6 +52,15 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ Dark mode: Light / Dark / System per device (D-020)
 - ⬜ Next: tablet, then phone layouts (the pastor uses a phone today)
 
+## Phase 2c: Church team (D-021) ✅
+- ✅ Sign-in with Google or email + password (Supabase); invite-only access
+- ✅ Roles: Admin, Planner/Editor, Operator, Viewer (built on the church-wide roles), enforced by the database
+- ✅ Team page: invite by link (WhatsApp / email app / copy), change roles, remove
+- ✅ Shared church data with offline-first sync (sermons, media + files, notices, settings, sessions); live updates between devices
+- ⬜ YouTube connection stored per church on the server (today per browser)
+- ⬜ Custom SMTP so the app can email invitations itself
+- ⬜ Who changed what (audit) for sermons
+
 ## Phase 3: Cameras & livestream
 - ✅ YouTube connection: schedule broadcasts from sermons, permanent stream key, go live / end, viewers, auto chapters (D-016)
 - ✅ OBS remote control: push key, start/stop, scene (camera) buttons, mic mute + level meters
