@@ -35,3 +35,4 @@ status: "draft" | "ready" | "delivered"                  // set to delivered by 
 | User / Role | Pastor, media person, admin; per church | Accounts |
 | WorshipSet / Song | Songs + lyrics for a service, shown through the same display | Choir |
 | Church (tenant) | Several churches on one cloud deployment | Platform |
+- `church_youtube` (Supabase, D-022): one row per church — `sealed` (encrypted Google refresh token), `channel` (id, title, thumbnail, url), `stream_id` (permanent stream key), `connected_by`. Readable by roles that run live; written by the Admin.

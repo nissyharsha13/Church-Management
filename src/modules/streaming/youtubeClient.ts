@@ -1,10 +1,16 @@
 "use client";
 
-/** Browser-side calls to our /api/youtube routes (all behind the admin login). */
+import { CHURCH_KEY } from "@/lib/sync/engine";
+
+/** Browser-side calls to our /api/youtube routes. The connection belongs to the church (D-022). */
 export interface YouTubeStatus {
   configured: boolean;
   connected: boolean;
   channel: { id: string; title: string; thumbnail: string; url: string } | null;
+  /** Admin: may connect / disconnect the church's channel */
+  canManage?: boolean;
+  /** May stream through it (Admin, Planner/Editor, Operator) */
+  canUse?: boolean;
 }
 export interface BroadcastStatus {
   id: string;
@@ -33,9 +39,11 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  let church = "";
+  try { church = localStorage.getItem(CHURCH_KEY) ?? ""; } catch { /* ignore */ }
   const res = await fetch(`/api/youtube/${path}`, {
     method: init?.method ?? "GET",
-    headers: init?.body ? { "content-type": "application/json" } : undefined,
+    headers: { ...(init?.body ? { "content-type": "application/json" } : {}), ...(church ? { "x-church-id": church } : {}) },
     body: init?.body ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
   });
@@ -60,8 +68,10 @@ export function explain(e: unknown): string {
   const code = e instanceof ApiError ? e.code : "";
   switch (code) {
     case "not_configured": return "YouTube isn't set up on the server yet (Google client ID/secret). See the setup guide.";
-    case "not_connected": return "Connect the church's YouTube channel in Settings first.";
-    case "reconnect": return "YouTube sign-in expired — reconnect the channel in Settings.";
+    case "not_connected": return "The church's YouTube channel isn't connected yet. The Admin connects it once in Settings → Live streaming.";
+    case "reconnect": return "YouTube sign-in expired. The Admin reconnects the channel in Settings → Live streaming.";
+    case "forbidden": return "Your role can't use the church's YouTube connection.";
+    case "admin_only": return "Only the Admin can connect or disconnect YouTube.";
     case "live_not_enabled": return "Live streaming isn't enabled on this YouTube channel yet (YouTube Studio → Go live; it can take 24 hours).";
     case "quota": return "YouTube's daily API limit was reached. Try again tomorrow or manage the stream in YouTube Studio.";
     case "no_signal": return (e as Error).message;

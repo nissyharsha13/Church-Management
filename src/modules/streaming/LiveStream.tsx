@@ -9,6 +9,7 @@ import { buildChapters } from "./chapters";
 import { broadcastDescription, broadcastTitle } from "./description";
 import { loadObsConnection, type Obs } from "./useObs";
 import { diagnosePresentation, OBS_SCENE, presentationUrl, type PresentationDiagnosis, type useObsRelay } from "./obsRelay";
+import { HelpButton } from "./HelpGuide";
 import { ApiError, explain, youtube, type BroadcastStatus, type YouTubeStatus } from "./youtubeClient";
 
 export type LivePhase = "idle" | "starting" | "live" | "ending" | "ended";
@@ -209,8 +210,16 @@ export function ObsSection({ live, obs, sermon, presentation }: { live: LiveStre
   return (
     <div className="space-y-3 text-sm" data-testid="stream-panel">
         {/* YouTube */}
+        <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          YouTube<HelpButton guide="youtube" dark className="-my-1" />
+        </div>
         {!live.yt ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : !live.yt.connected ? (
-          <p className="text-slate-400">YouTube not connected — <Link className="text-gold-300 underline" href="/settings">connect in Settings</Link>. You can still stream from OBS by hand.</p>
+          <p className="text-slate-400" data-testid="stream-yt-missing">
+            {live.yt.canManage
+              ? <>The church&apos;s YouTube channel isn&apos;t connected — <Link className="text-gold-300 underline" href="/settings">connect it in Settings</Link>.</>
+              : <>The church&apos;s YouTube channel isn&apos;t connected yet — ask your Admin to connect it in Settings.</>}
+            {" "}You can still stream from OBS by hand.
+          </p>
         ) : (
           <div className="space-y-1.5" data-testid="stream-youtube">
             <div className="flex items-center justify-between gap-2">
@@ -234,6 +243,7 @@ export function ObsSection({ live, obs, sermon, presentation }: { live: LiveStre
           <div className="flex items-center gap-2 text-xs">
             <span className={`h-2 w-2 rounded-full ${obs.status === "connected" ? "bg-emerald-500" : obs.status === "connecting" ? "bg-amber-400" : "bg-slate-600"}`} />
             <span className="text-slate-300">OBS</span>
+            <HelpButton guide="obs" dark className="-my-1" />
             {obs.status === "connected" ? (
               <span className="text-slate-500">{obs.stream.active ? `streaming · ${obs.stream.kbps} kbps · ${obs.stream.droppedPct.toFixed(1)}% dropped` : "ready"}</span>
             ) : (

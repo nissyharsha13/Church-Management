@@ -10,7 +10,7 @@ Cameras + mics ──► OBS (on the church laptop) ──RTMPS──► YouTube
         └─────────────► YouTube API: creates the broadcast, goes live, ends, adds chapters
 ```
 
-There are three one-time steps. Part A is done once by whoever manages the app's hosting. Parts B and C are done once on each computer that runs OBS.
+There are three one-time steps. Part A is done once by whoever manages the app's hosting, and the Admin then connects the church's channel once (A7). Parts B and C are done once on each computer that runs OBS. In the app, **How to connect** next to the YouTube and OBS options shows these steps for your role.
 
 ---
 
@@ -43,7 +43,7 @@ Do this with the Google account that **owns or manages the church YouTube channe
    - While the app is in **Testing**, Google disconnects it every **7 days**.
    - After publishing, Google shows a one-time **"Google hasn't verified this app"** warning when you connect. Click **Advanced → Go to Divine Church (unsafe)**. That warning only means Google hasn't reviewed *our* app; you are granting access to your own app.
    - A full Google verification (privacy policy, demo video) is only needed if many other churches will use the app.
-7. In the app: **Settings → Live streaming → Connect YouTube**. Sign in with the channel's account. If the account manages several channels (e.g. a Brand Account), pick the church channel.
+7. In the app, **as the Admin**: **Settings → Live streaming → Connect YouTube**. Sign in with the channel's account. If the account manages several channels (e.g. a Brand Account), pick the church channel. This connects the channel for the **whole team** (D-022): Planner/Editors and Operators can go live from their own computers without the channel's password. Tap **How to connect** next to it for the same steps inside the app.
 
 > The channel must have live streaming enabled: YouTube Studio → **Create → Go live**. The first time, YouTube can take up to 24 hours after phone verification.
 
@@ -121,7 +121,8 @@ Same as B, with these differences:
 | "No video reached YouTube in 2 minutes" | Check OBS shows *LIVE* at the bottom; check the internet; press **Send YouTube key to OBS** again |
 | "Live streaming isn't enabled" | YouTube Studio → Create → Go live (wait up to 24 h the first time) |
 | YouTube shows a **black picture** but audio works | OBS is sending an empty or blocked picture. Check the console's **"What YouTube sees · OBS"** preview, then see *Black picture on YouTube* below |
-| "YouTube sign-in expired" | Settings → Live streaming → Disconnect → Connect YouTube. Make sure step A6 (publish) was done |
+| "YouTube sign-in expired" | The Admin: Settings → Live streaming → Disconnect → Connect YouTube. Make sure step A6 (publish) was done |
+| "The church's YouTube channel isn't connected yet" | The Admin connects it once (A7); it then works for everyone who runs a service |
 
 ### Black picture on YouTube (audio works)
 

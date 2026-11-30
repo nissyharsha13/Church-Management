@@ -1,5 +1,5 @@
 import "server-only";
-import { writeSession, yt, type YouTubeSession } from "./server";
+import { saveStreamId, yt, type ChurchContext, type YouTubeSession } from "./server";
 
 export interface IngestInfo {
   streamId: string;
@@ -20,7 +20,7 @@ type StreamList = {
  * One reusable stream per channel = a permanent stream key. OBS is set up
  * once and every weekly broadcast binds to the same stream.
  */
-export async function ensureStream(s: YouTubeSession): Promise<IngestInfo> {
+export async function ensureStream(s: YouTubeSession & { ctx: ChurchContext }): Promise<IngestInfo> {
   if (s.streamId) {
     const found = await yt<StreamList>(s, "liveStreams", { query: { part: "cdn,status", id: s.streamId } });
     const item = found.items?.[0];
@@ -36,7 +36,7 @@ export async function ensureStream(s: YouTubeSession): Promise<IngestInfo> {
     },
   });
   s.streamId = created.id;
-  await writeSession(s);
+  await saveStreamId(s.ctx, created.id);
   return toInfo(created);
 }
 

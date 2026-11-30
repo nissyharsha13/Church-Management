@@ -7,19 +7,19 @@ import { useT } from "@/lib/i18n";
 import { explain, youtube, type Ingest, type YouTubeStatus } from "./youtubeClient";
 import { loadObsConnection, saveObsConnection, useObs, type ObsConnection } from "./useObs";
 import { installPresentation, OBS_INPUT, OBS_SCENE } from "./obsRelay";
+import { HelpButton } from "./HelpGuide";
 
-/** Settings → Live streaming: YouTube channel connection + OBS on this computer. */
-/** YouTube connection (admin) + OBS on this computer (anyone who runs live). */
-export function StreamingSettings({ youtube = true }: { youtube?: boolean }) {
+/** Settings → Live streaming: the church's YouTube channel (Admin connects, D-022) + OBS on this computer. */
+export function StreamingSettings() {
   return (
     <section className="card p-5" data-testid="streaming-settings">
       <h2 className="mb-1 flex items-center gap-2 font-semibold"><Radio className="h-4 w-4 text-red-600" />Live streaming</h2>
       <p className="mb-4 text-sm text-stone-500">
         OBS on the church computer sends the video; this app creates the YouTube broadcast, loads the stream key into OBS and lets the console go live.
-        Setup guide: <span className="font-medium">docs/STREAMING-SETUP.md</span>.
+        The YouTube channel is connected once for the whole team; OBS is set up on each computer that streams. Tap <span className="font-medium">How to connect</span> for step-by-step help.
       </p>
       <div className="grid gap-5 lg:grid-cols-2">
-        {youtube && <YouTubeCard />}
+        <YouTubeCard />
         <ObsCard />
       </div>
     </section>
@@ -48,7 +48,7 @@ function YouTubeCard() {
     youtube.status().then(async (s) => {
       const cur = await getSettings();
       // Fill the channel link/name used for the QR code on the welcome screen.
-      if (s.connected && s.channel && !cur.youtubeUrl) {
+      if (s.canManage && s.connected && s.channel && !cur.youtubeUrl) {
         const next = { ...cur, youtubeUrl: s.channel.url, youtubeName: cur.youtubeName || s.channel.title };
         await db.churches.put(next);
         setSettings(next);
@@ -71,12 +71,14 @@ function YouTubeCard() {
 
   return (
     <div className="rounded-lg border border-stone-200 p-4" data-testid="youtube-card">
-      <div className="mb-3 flex items-center gap-2 font-medium"><YouTubeLogo />YouTube channel</div>
+      <div className="mb-3 flex items-center gap-2 font-medium"><YouTubeLogo />YouTube channel <span className="text-xs font-normal text-stone-500">· shared by the church team</span><HelpButton guide="youtube" label className="ml-auto" /></div>
       {notice && <p className={`mb-3 rounded-md px-3 py-2 text-sm ${notice.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`} role="status">{notice.text}</p>}
       {!st ? (
         <Loader2 className="h-4 w-4 animate-spin text-stone-400" />
       ) : !st.configured ? (
         <p className="text-sm text-stone-600">Not available yet: the server needs a Google client (one-time setup by the admin — see the setup guide).</p>
+      ) : !st.connected && !st.canManage ? (
+        <p className="text-sm text-stone-600" data-testid="youtube-ask-admin">Not connected yet. The church Admin connects the channel once here, and then everyone who runs a service can go live.</p>
       ) : !st.connected ? (
         <div className="space-y-2">
           <p className="text-sm text-stone-600">Sign in with the Google account that owns or manages the church channel.</p>
@@ -92,11 +94,17 @@ function YouTubeCard() {
               <div className="truncate font-semibold" data-testid="youtube-channel">{st.channel?.title}</div>
               <a href={st.channel?.url} target="_blank" rel="noreferrer" className="truncate text-xs text-gold-700 underline">{st.channel?.url}</a>
             </div>
-            <button className="btn-ghost" onClick={async () => { await youtube.disconnect(); setSt({ ...st, connected: false, channel: null }); setIngest(null); }}>
-              <LogOut className="h-4 w-4" />Disconnect
-            </button>
+            {st.canManage && (
+              <button className="btn-ghost" data-testid="youtube-disconnect" onClick={async () => {
+                if (!confirm("Disconnect the church's YouTube channel for everyone on the team?")) return;
+                await youtube.disconnect(); setSt({ ...st, connected: false, channel: null }); setIngest(null);
+              }}>
+                <LogOut className="h-4 w-4" />Disconnect
+              </button>
+            )}
           </div>
-          {settings && (
+          <p className="text-xs text-emerald-700" data-testid="youtube-shared">Connected for the whole team — anyone who runs a service can go live on this channel.</p>
+          {settings && st.canManage && (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm">
                 <span className="label">New broadcasts are</span>
@@ -120,7 +128,7 @@ function YouTubeCard() {
               </div>
             )}
           </div>
-          <p className="text-xs text-stone-500">{t("autoSaveHint")}</p>
+          {st.canManage && <p className="text-xs text-stone-500">{t("autoSaveHint")}</p>}
         </div>
       )}
     </div>
@@ -158,7 +166,7 @@ function ObsCard() {
 
   return (
     <div className="rounded-lg border border-stone-200 p-4" data-testid="obs-card">
-      <div className="mb-3 flex items-center gap-2 font-medium"><Plug className="h-4 w-4" />OBS on this computer</div>
+      <div className="mb-3 flex items-center gap-2 font-medium"><Plug className="h-4 w-4" />OBS on this computer<HelpButton guide="obs" label className="ml-auto" /></div>
       <p className="mb-3 text-xs text-stone-500">In OBS: Tools → WebSocket Server Settings → Enable, then copy the password here. Saved on this computer only.</p>
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <input className="input" value={conn.url} onChange={(e) => setConn({ ...conn, url: e.target.value })} aria-label="OBS address" />

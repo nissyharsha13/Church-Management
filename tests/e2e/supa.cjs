@@ -34,7 +34,14 @@ async function resetTestChurch() {
   for (const t of ["sermons", "sermon_media", "notices", "sermon_sessions"]) await c.from(t).delete().eq("church_id", church.id);
   await c.from("sermon_settings").upsert({ church_id: church.id, data: {} }); // settings have no delete (admin edits only)
   await c.from("invitations").delete().eq("church_id", church.id);
+  await c.from("church_youtube").delete().eq("church_id", church.id);
   return { c, churchId: church.id };
 }
+/** The test church and its admin client, without resetting anything. */
+resetTestChurch.state = async () => {
+  const c = await client("admin");
+  const { data: church } = await c.from("churches").select("id").eq("slug", "e2e-test-church").single();
+  return { c, churchId: church.id };
+};
 
 module.exports = { URL, KEY, browserProxy, signIn, client, resetTestChurch };

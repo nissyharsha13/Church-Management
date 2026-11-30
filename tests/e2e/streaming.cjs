@@ -6,7 +6,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
 const { startMocks } = require("./mocks.cjs");
-const { browserProxy, resetTestChurch, signIn } = require("./supa.cjs");
+const { browserProxy, client, resetTestChurch, signIn } = require("./supa.cjs");
 
 const PORT = 3101;
 const BASE = `http://localhost:${PORT}`;
@@ -64,8 +64,38 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.reload();
     await page.locator("#ytUrl").waitFor();
     ok((await page.locator("#ytUrl").inputValue()) === "https://www.youtube.com/@divinetest", "channel link auto-filled for the welcome-screen QR code");
-    const cookie = (await ctx.cookies()).find((c) => c.name === "cm_youtube");
-    ok(cookie && cookie.httpOnly && !cookie.value.includes("rt-1"), "YouTube tokens stored encrypted in an httpOnly cookie");
+    const { c: adminApi, churchId } = await resetTestChurch.state();
+    const { data: ytRow } = await adminApi.from("church_youtube").select("sealed, channel").eq("church_id", churchId).single();
+    ok(ytRow && !ytRow.sealed.includes("rt-1") && ytRow.channel.title === "Divine Church Test", "the connection is saved for the church, with the Google token encrypted");
+    ok(!(await ctx.cookies()).some((c) => c.name === "cm_youtube"), "no YouTube token kept in this browser");
+
+    // 1b. The connection is shared: an Operator on another device uses it, but can't change it; a Viewer can't use it.
+    {
+      const opCtx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      const op = await opCtx.newPage();
+      op.on("pageerror", (e) => errors.push(e.message));
+      await signIn(op, BASE, "operator", "/settings");
+      await op.getByTestId("youtube-channel").waitFor({ timeout: 15000 });
+      ok((await op.getByTestId("youtube-channel").innerText()) === "Divine Church Test" && await op.getByTestId("youtube-shared").count() === 1, "Operator sees the church's channel, connected for the whole team");
+      ok(await op.getByTestId("youtube-disconnect").count() === 0 && await op.getByTestId("youtube-connect").count() === 0, "Operator can't connect or disconnect it");
+      const r = await op.evaluate(async () => (await fetch("/api/youtube/disconnect", { method: "POST" })).status);
+      ok(r === 403, "the server refuses a disconnect from an Operator");
+      await op.getByTestId("help-youtube").click();
+      await op.getByTestId("help-dialog").waitFor();
+      ok(/Admin connects the channel once/.test(await op.getByTestId("help-dialog").innerText()), "YouTube help is written for the Operator's role");
+      await op.screenshot({ path: `${OUT}/s0-help-youtube-operator.png` });
+      await op.keyboard.press("Escape");
+      await op.getByTestId("help-obs").click();
+      ok(await op.getByTestId("help-dialog").getByTestId("help-step").count() >= 6, "OBS help has step-by-step instructions");
+      await opCtx.close();
+      const viewer = await client("viewer");
+      const { data: hidden } = await viewer.from("church_youtube").select("church_id").eq("church_id", churchId);
+      ok(hidden.length === 0, "Viewers can't read the church's YouTube connection");
+    }
+    await page.getByTestId("help-youtube").click();
+    ok(/You do this once, as the Admin/.test(await page.getByTestId("help-dialog").innerText()), "YouTube help for the Admin explains connecting the channel");
+    await page.screenshot({ path: `${OUT}/s0-help-youtube-admin.png` });
+    await page.keyboard.press("Escape");
 
     // 2. Permanent stream key
     await page.getByTestId("youtube-key").click();

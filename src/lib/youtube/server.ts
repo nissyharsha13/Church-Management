@@ -1,6 +1,8 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { authSecret } from "@/lib/auth/secret";
+import { permissionsFor } from "@/lib/session/roles";
+import { serverSupabase } from "@/lib/supabase/server";
 import { seal, unseal } from "./crypto";
 
 /**
@@ -22,10 +24,11 @@ export function googleClient() {
   return id && secret ? { id, secret } : null;
 }
 
-export const YT_COOKIE = "cm_youtube";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+/** Before D-022 the connection lived in this cookie (one browser). Read once to move it to the church. */
+export const LEGACY_COOKIE = "cm_youtube";
 
 export interface YouTubeSession {
+  churchId: string;
   refreshToken: string;
   accessToken?: string;
   /** ms epoch */
@@ -41,28 +44,72 @@ export class YouTubeError extends Error {
   }
 }
 
-export async function readSession(): Promise<YouTubeSession | null> {
-  const secret = authSecret();
-  if (!secret) return null;
-  const jar = await cookies();
-  return unseal<YouTubeSession>(jar.get(YT_COOKIE)?.value, secret);
+/** Who is calling and for which church (the signed-in member, RLS applies to every read/write). */
+export interface ChurchContext { sb: Awaited<ReturnType<typeof serverSupabase>>; userId: string; churchId: string; roles: string[]; admin: boolean; live: boolean }
+
+export async function churchContext(): Promise<ChurchContext> {
+  const sb = await serverSupabase();
+  const { data } = await sb.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) throw new YouTubeError("Sign in first", 401, "signed_out");
+  const { data: rows } = await sb.from("user_roles").select("church_id, role").eq("user_id", userId);
+  if (!rows?.length) throw new YouTubeError("You're not on a church team", 403, "forbidden");
+  const wanted = (await headers()).get("x-church-id");
+  const churchId = rows.some((r) => r.church_id === wanted) ? wanted! : (rows[0].church_id as string);
+  const roles = rows.filter((r) => r.church_id === churchId).map((r) => r.role as string);
+  const p = permissionsFor(roles);
+  return { sb, userId, churchId, roles, admin: p.admin, live: p.live };
 }
 
-export async function writeSession(s: YouTubeSession | null) {
-  const jar = await cookies();
+/** Access tokens are kept in memory per server instance (refreshed from the stored refresh token). */
+const tokenCache = new Map<string, { refreshToken: string; accessToken: string; expiresAt: number }>();
+
+/** The church's YouTube connection, or null when none (or when this member may not use it). */
+export async function readSession(ctx: ChurchContext): Promise<YouTubeSession | null> {
+  const secret = authSecret();
+  if (!secret) return null;
+  const { data: row } = await ctx.sb.from("church_youtube").select("sealed, channel, stream_id").eq("church_id", ctx.churchId).maybeSingle();
+  if (!row) return null;
+  const sealed = await unseal<{ refreshToken: string }>(row.sealed as string, secret);
+  if (!sealed?.refreshToken) return null;
+  const cached = tokenCache.get(ctx.churchId);
+  const fresh = cached?.refreshToken === sealed.refreshToken ? cached : undefined;
+  return {
+    churchId: ctx.churchId,
+    refreshToken: sealed.refreshToken,
+    accessToken: fresh?.accessToken,
+    expiresAt: fresh?.expiresAt,
+    channel: row.channel as YouTubeSession["channel"],
+    streamId: (row.stream_id as string | null) ?? undefined,
+  };
+}
+
+/** Admin: save (or with null, remove) the church's connection. */
+export async function writeSession(ctx: ChurchContext, s: YouTubeSession | null) {
+  if (!ctx.admin) throw new YouTubeError("Only the Admin can connect or disconnect YouTube", 403, "admin_only");
+  tokenCache.delete(ctx.churchId);
   if (!s) {
-    jar.delete(YT_COOKIE);
+    const { error } = await ctx.sb.from("church_youtube").delete().eq("church_id", ctx.churchId);
+    if (error) throw new YouTubeError(error.message, 500);
     return;
   }
   const secret = authSecret();
   if (!secret) throw new YouTubeError("AUTH_SECRET missing", 503, "not_configured");
-  jar.set(YT_COOKIE, await seal(s, secret), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/api/youtube",
-    maxAge: COOKIE_MAX_AGE,
+  const { error } = await ctx.sb.from("church_youtube").upsert({
+    church_id: ctx.churchId,
+    sealed: await seal({ refreshToken: s.refreshToken }, secret),
+    channel: s.channel,
+    stream_id: s.streamId ?? null,
+    connected_by: ctx.userId,
+    updated_at: new Date().toISOString(),
   });
+  if (error) throw new YouTubeError(error.message, 500);
+}
+
+/** Remember the permanent stream (anyone who runs live may create it). */
+export async function saveStreamId(ctx: ChurchContext, streamId: string) {
+  const { error } = await ctx.sb.rpc("set_youtube_stream", { p_church: ctx.churchId, p_stream_id: streamId });
+  if (error) console.error("set_youtube_stream failed:", error.message);
 }
 
 /** Exchange an auth code or refresh token at Google's token endpoint. */
@@ -83,13 +130,13 @@ export async function tokenRequest(params: Record<string, string>) {
   return data as { access_token: string; expires_in: number; refresh_token?: string };
 }
 
-/** A valid access token, refreshing (and re-saving the cookie) when needed. */
+/** A valid access token, refreshing when needed. */
 async function accessToken(s: YouTubeSession): Promise<string> {
   if (s.accessToken && s.expiresAt && s.expiresAt - Date.now() > 60_000) return s.accessToken;
   const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: s.refreshToken });
   s.accessToken = t.access_token;
   s.expiresAt = Date.now() + t.expires_in * 1000;
-  await writeSession(s);
+  if (s.churchId) tokenCache.set(s.churchId, { refreshToken: s.refreshToken, accessToken: s.accessToken, expiresAt: s.expiresAt });
   return s.accessToken;
 }
 
@@ -129,10 +176,13 @@ export function cleanDescription(s: string) {
   return s.replace(/[<>]/g, "").slice(0, 4900);
 }
 
-export async function requireSession(): Promise<YouTubeSession> {
-  const s = await readSession();
-  if (!s) throw new YouTubeError("YouTube is not connected", 401, "not_connected");
-  return s;
+/** The church's connection for a member who may run a live service. */
+export async function requireSession(): Promise<YouTubeSession & { ctx: ChurchContext }> {
+  const ctx = await churchContext();
+  if (!ctx.live) throw new YouTubeError("Your role can't use the YouTube connection", 403, "forbidden");
+  const s = await readSession(ctx);
+  if (!s) throw new YouTubeError("YouTube is not connected", 409, "not_connected");
+  return Object.assign(s, { ctx });
 }
 
 export function errorResponse(e: unknown) {

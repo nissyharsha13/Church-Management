@@ -43,5 +43,6 @@ Header → **Team** → enter the person's email and pick a role → **Invite** 
 
 ## Good to know
 - **Offline:** the app works without internet on a device that has opened it before. Changes wait on the device (cloud icon with a number) and sync when back online.
-- **Per device:** theme, app language, the OBS connection and (for now) the YouTube connection are set on each computer.
+- **Per device:** theme, app language and the OBS connection are set on each computer.
+- **Per church:** the YouTube channel. The Admin connects it once (Settings → Live streaming); everyone who runs a service then uses it, without the channel's password.
 - **Invitation emails from the app itself** need a custom email server: Supabase → Authentication → **Emails → SMTP Settings**. Until then, use WhatsApp, Email it or Copy link.

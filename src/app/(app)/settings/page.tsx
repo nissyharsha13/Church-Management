@@ -175,7 +175,7 @@ export default function SettingsPage() {
       </div>
       </>}
 
-      {can.live && <StreamingSettings youtube={can.admin} />}
+      {can.live && <StreamingSettings />}
 
       <section className="card p-5">
         <h2 className="mb-1 font-semibold">{t("offlineBibles")}</h2>

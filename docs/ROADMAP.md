@@ -50,19 +50,27 @@ Legend: ✅ done · 🟡 partial · ⬜ not started
 - ✅ Offering screen + Settings → Payment (UPI QR, mobile, UPI ID, bank details, choose what shows)
 - ✅ Notices module (active until their date, history) + Notices screen
 - ✅ Dark mode: Light / Dark / System per device (D-020)
-- ⬜ Next: tablet, then phone layouts (the pastor uses a phone today)
+- ⬜ Next: tablet, then phone layouts (the pastor uses a phone today). Decided so far:
+  - The phone is mostly held **upright (portrait)**; support **landscape** too (e.g. resting on the pulpit).
+  - **End sermon** sits on the screen when there's room, otherwise in the ⋮ menu.
+  - Wireframe idea: a bottom dock (◀ / NEXT ▶), a tools row, and Screens / OBS / YouTube in bottom sheets.
 
 ## Phase 2c: Church team (D-021) ✅
 - ✅ Sign-in with Google or email + password (Supabase); invite-only access
 - ✅ Roles: Admin, Planner/Editor, Operator, Viewer (built on the church-wide roles), enforced by the database
 - ✅ Team page: invite by link (WhatsApp / email app / copy), change roles, remove
 - ✅ Shared church data with offline-first sync (sermons, media + files, notices, settings, sessions); live updates between devices
-- ⬜ YouTube connection stored per church on the server (today per browser)
-- ⬜ Custom SMTP so the app can email invitations itself
+- ✅ YouTube connection stored per church on the server; the Admin connects once, the team uses it (D-022)
+- ✅ "How to connect" step-by-step guides for YouTube and OBS, by role (D-022)
+- ⬜ **Next: email through Brevo** (or similar) as Supabase's custom SMTP, so sign-up confirmations, password resets and invitations are sent reliably (Supabase's built-in mailer is limited to a few emails an hour); then "Send invitation by email" from the Team page
 - ⬜ Who changed what (audit) for sermons
 
 ## Phase 3: Cameras & livestream
 - ✅ YouTube connection: schedule broadcasts from sermons, permanent stream key, go live / end, viewers, auto chapters (D-016)
+- ⬜ **Next: stream to several platforms at once** (Facebook, Instagram, …). Options to decide between:
+  - OBS sends one stream to a relay service (e.g. Restream) that fans it out; simplest, monthly fee, one upload from church.
+  - OBS's multiple-outputs plugin (or OBS's own multitrack features) sends a separate stream to each platform; free, but each platform uses its own upload bandwidth.
+  - Facebook: the Live Video API can create the broadcast and go live from the app, like YouTube. Instagram has no public go-live API; it takes a stream key from Instagram's Live Producer (desktop), so it's always a manual key or a relay service.
 - ✅ OBS remote control: push key, start/stop, scene (camera) buttons, mic mute + level meters
 - ⬜ Map console actions to OBS scenes automatically (e.g. verse → "Screen + Pulpit")
 - ✅ Stream presentation rendered inside OBS (Browser Source): clean 1080p, never grey, verses as a lower third over the OBS camera (D-017)
