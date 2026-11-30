@@ -41,7 +41,7 @@ export function SignInForm({ next, allowSignUp = false, email: presetEmail = "" 
         setInfo(t("checkEmailConfirm"));
       }
       if (mode === "reset") {
-        const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: callback("/account?reset=1") });
+        const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: callback("/profile?reset=1") });
         if (error) throw error;
         setInfo(t("checkEmailReset"));
       }

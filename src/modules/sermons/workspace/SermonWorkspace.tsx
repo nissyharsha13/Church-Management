@@ -9,7 +9,7 @@ import { useChurch } from "@/lib/church/useChurch";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/session";
 import { useSermonDraft } from "@/modules/sermons/useSermonDraft";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { UserMenu } from "@/components/UserMenu";
 import { EditContent, EditDetails } from "./EditMode";
 import { LiveSession, PlanSession } from "./Session";
 
@@ -56,7 +56,7 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
           </div>
           <div className="text-xs text-stone-500">{sermon.date} · {sermon.serviceName}</div>
         </div>
-        <ThemeToggle />
+        <UserMenu compact />
         <span className="flex items-center gap-1.5 text-sm" title={t("autoSaveHint")} data-testid="save-status">
           {saved ? (
             <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 ${flash ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700"}`}><Check className="h-3.5 w-3.5" />{t("allSaved")}</span>

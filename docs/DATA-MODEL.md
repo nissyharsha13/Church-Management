@@ -36,3 +36,4 @@ status: "draft" | "ready" | "delivered"                  // set to delivered by 
 | WorshipSet / Song | Songs + lyrics for a service, shown through the same display | Choir |
 | Church (tenant) | Several churches on one cloud deployment | Platform |
 - `church_youtube` (Supabase, D-022): one row per church — `sealed` (encrypted Google refresh token), `channel` (id, title, thumbnail, url), `stream_id` (permanent stream key), `connected_by`. Readable by roles that run live; written by the Admin.
+- `people` (church-wide table, D-023): a member's profile — `first_name`, `last_name`, `preferred_name` (display name), `phone` (not yet verified), `photo_path` (private `avatars` bucket), `email` (mirrors their sign-in email). Written by the member via `save_my_profile`; read by the team via `team_profiles` (email and mobile for the Admin only).

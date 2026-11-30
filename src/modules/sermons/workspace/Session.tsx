@@ -13,7 +13,7 @@ import type { Sermon } from "@/modules/sermons/types";
 import { StreamButton, useLiveStream } from "@/modules/streaming/LiveStream";
 import { useObsRelay } from "@/modules/streaming/obsRelay";
 import { useObs } from "@/modules/streaming/useObs";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { UserMenu } from "@/components/UserMenu";
 import { Notes } from "./Notes";
 import { Screens, type LiveBits, type ScreenTab } from "./Screens";
 import { Toolbar, type Menu, type PrayerChoice } from "./Toolbar";
@@ -101,7 +101,7 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
           </div>
           <div className="text-xs text-stone-500">{sermon.date} · {sermon.serviceName}{sermon.speaker ? ` · ${sermon.speaker}` : ""}</div>
         </div>
-        <ThemeToggle />
+        <UserMenu compact />
         {isLive && liveBits && <Indicators c={c} bits={liveBits} onTab={setTab} />}
         {isLive && <Timer c={c} targetMin={settings.sermonTargetMin} />}
         {isLive && liveBits && <StreamButton live={liveBits.live} obs={liveBits.obs} sermonEnded={ended} />}

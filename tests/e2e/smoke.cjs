@@ -325,21 +325,27 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(true, "custom logo upload is saved");
   await page.getByRole("button", { name: "Use default logo" }).click();
 
-  // 11d. Dark mode: Settings → Theme, remembered after reload; presentation screens keep their look
-  await page.getByTestId("theme-select").selectOption("dark");
-  ok(await page.evaluate(() => document.documentElement.classList.contains("dark")), "Theme: Dark switches the app to dark mode");
+  // 11d. Dark mode: name menu (top right) → Theme → Dark, remembered after reload; presentation screens keep their look
+  const pickTheme = async (p) => {
+    await page.getByTestId("user-menu").click();
+    await page.getByTestId("menu-theme").click();
+    await page.getByTestId(`theme-${p}`).click();
+    await page.keyboard.press("Escape");
+  };
+  await pickTheme("dark");
+  ok(await page.evaluate(() => document.documentElement.classList.contains("dark")), "Theme: Dark (from the name menu) switches the app to dark mode");
   await page.reload();
   await page.getByTestId("settings-preview").waitFor();
   const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const cardBg = await page.evaluate(() => getComputedStyle(document.querySelector(".card")).backgroundColor);
   ok(await page.evaluate(() => document.documentElement.classList.contains("dark")) && !/255, 255, 255/.test(cardBg), `dark mode is remembered after reload, cards turn dark (${darkBg} / ${cardBg})`);
   await page.screenshot({ path: `${OUT}/10b-settings-dark.png` });
-  await page.getByTestId("theme-toggle").click(); // dark -> system
-  await page.getByTestId("theme-select").selectOption("light");
+  await pickTheme("light");
   ok(!(await page.evaluate(() => document.documentElement.classList.contains("dark"))), "Theme: Light switches back");
 
   // 12. Sign out
   await page.goto(BASE + "/");
+  await page.getByTestId("user-menu").click();
   await page.getByTestId("sign-out").click();
   await page.waitForURL(/\/login/);
   const locked = await ctx.request.get(BASE + "/", { maxRedirects: 0 });

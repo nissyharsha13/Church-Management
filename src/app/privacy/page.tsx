@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy Policy · Divine Church" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="28 November 2026">
+    <LegalPage title="Privacy Policy" updated="30 November 2026">
       <p>
         This app is used by Divine Church (Manikonda, Hyderabad) to plan sermons, present them on the church screen
         and manage the church&apos;s own YouTube live streams. It is operated by the church for its own use and is not
@@ -13,12 +13,16 @@ export default function PrivacyPage() {
       </p>
 
       <h2>Who uses it</h2>
-      <p>Only church administrators who sign in with an admin account. Members of the public do not create accounts.</p>
+      <p>
+        Members of the church team (pastors, planners, the media team) whom the church administrator invites. Each person
+        signs in with their own account (Google or email and password). Members of the public cannot create accounts.
+      </p>
 
       <h2>Information the app stores</h2>
       <ul>
-        <li>Sermon plans, notes, Bible references, uploaded media and church details. These are stored in the browser of the church computer that uses the app.</li>
-        <li>A sign-in session cookie for the administrator.</li>
+        <li>Sermon plans, notes, Bible references, uploaded media, notices and church details. These are stored in the church&apos;s own database (Supabase, hosted in Mumbai, India) and kept on team members&apos; devices so the app works without internet.</li>
+        <li>Each team member&apos;s profile: name, display name, profile photo (optional), email address and mobile number (optional). The team sees names and photos; only the church administrator also sees email addresses and mobile numbers.</li>
+        <li>Each member&apos;s role on the team, and a sign-in session cookie.</li>
       </ul>
 
       <h2>Google and YouTube data</h2>
@@ -34,8 +38,9 @@ export default function PrivacyPage() {
         <li>add chapter timestamps to the description of the church&apos;s own live videos.</li>
       </ul>
       <p>
-        Google sign-in tokens are stored encrypted in a secure, http-only cookie on the administrator&apos;s browser.
-        They are not stored in any database, not shared with anyone, not sold, and not used for advertising.
+        The YouTube access token is encrypted by the app&apos;s server before it is stored in the church&apos;s database, so it
+        can&apos;t be read there; only team members who run services can use it, through the app. It is not shared with anyone,
+        not sold, and not used for advertising.
         The app&apos;s use of information received from Google APIs adheres to the
         {" "}<a className="text-gold-700 underline" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.
         The app uses YouTube API Services; see also the

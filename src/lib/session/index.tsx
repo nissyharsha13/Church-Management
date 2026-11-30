@@ -1,10 +1,26 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { moduleRole, permissionsFor, type ModuleRole, type Permissions } from "./roles";
 
-export interface SessionUser { id: string; email: string; name: string; hasPassword: boolean }
+export interface SessionUser {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  /** Shown in the header and to the team: display name, else first + last name, else from the email. */
+  name: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  /** Saved on the profile; SMS verification comes later (D-023). */
+  phone: string;
+  phoneVerified: boolean;
+  /** Storage path in the private "avatars" bucket, and a signed URL to show it */
+  photoPath: string;
+  photoUrl: string | null;
+  hasPassword: boolean;
+}
 export interface SessionChurch { id: string; name: string }
 
 export type SessionState =
@@ -23,11 +39,20 @@ async function load(): Promise<SessionState> {
   const sb = supabase();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { status: "signed-out" };
+  const meta = user.user_metadata ?? {};
   const u: SessionUser = {
     id: user.id,
     email: user.email ?? "",
-    name: (user.user_metadata?.full_name as string | undefined) ?? (user.email ?? "").split("@")[0],
-    hasPassword: (user.identities ?? []).some((i) => i.provider === "email") && !!user.user_metadata?.password_set,
+    emailVerified: !!user.email_confirmed_at,
+    name: "",
+    firstName: (meta.full_name as string | undefined)?.split(" ")[0] ?? "",
+    lastName: (meta.full_name as string | undefined)?.split(" ").slice(1).join(" ") ?? "",
+    displayName: "",
+    phone: "",
+    phoneVerified: !!user.phone_confirmed_at,
+    photoPath: "",
+    photoUrl: null, // initials until a photo is uploaded
+    hasPassword: (user.identities ?? []).some((i) => i.provider === "email") && !!meta.password_set,
   };
   const { data: rows, error } = await sb.from("user_roles").select("church_id, role").eq("user_id", user.id);
   if (error) throw error;
@@ -36,16 +61,45 @@ async function load(): Promise<SessionState> {
   let preferred: string | null = null;
   try { preferred = localStorage.getItem(CHURCH_KEY); } catch { /* ignore */ }
   const churchId = churchIds.includes(preferred ?? "") ? preferred! : churchIds[0];
-  const { data: church } = await sb.from("churches").select("id, name").eq("id", churchId).maybeSingle();
+  const [{ data: church }, { data: me }] = await Promise.all([
+    sb.from("churches").select("id, name").eq("id", churchId).maybeSingle(),
+    sb.from("people").select("first_name, last_name, preferred_name, phone, photo_path").eq("church_id", churchId).eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (me) {
+    u.firstName = me.first_name ?? u.firstName;
+    u.lastName = me.last_name ?? "";
+    u.displayName = me.preferred_name ?? "";
+    u.phone = me.phone ?? "";
+    u.photoPath = me.photo_path ?? "";
+    if (u.photoPath) u.photoUrl = await photoUrl(u.photoPath);
+  }
+  u.name = personName(u) || u.email.split("@")[0];
   const roles = rows.filter((r) => r.church_id === churchId).map((r) => r.role as string);
   return { status: "ready", user: u, church: { id: churchId, name: church?.name ?? "" }, roles, role: moduleRole(roles), can: permissionsFor(roles) };
+}
+
+/** Display name, else first + last name. */
+export function personName(p: { displayName?: string | null; firstName?: string | null; lastName?: string | null }) {
+  return (p.displayName || [p.firstName, p.lastName].filter(Boolean).join(" ")).trim();
+}
+
+/** A short-lived link to a profile photo in the private "avatars" bucket. */
+export async function photoUrl(path: string): Promise<string | null> {
+  const { data } = await supabase().storage.from("avatars").createSignedUrl(path, 60 * 60 * 12);
+  return data?.signedUrl ?? null;
 }
 
 /** Who is signed in, which church, and what they may do. */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
+  // Loads can overlap (sign-in events, a save that reloads); only the latest one may update the screen.
+  const latest = useRef(0);
   const reload = useCallback(async () => {
-    try { setSession(await load()); } catch { /* offline: keep the last known session */ }
+    const id = ++latest.current;
+    try {
+      const next = await load();
+      if (id === latest.current) setSession(next);
+    } catch { /* offline: keep the last known session */ }
   }, []);
   useEffect(() => {
     const id = setTimeout(() => { void reload(); }, 0);

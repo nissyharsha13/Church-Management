@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Loader2, Mail, MessageCircle, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { useSession } from "@/lib/session";
+import { personName, useSession } from "@/lib/session";
+import { Avatar } from "@/components/Avatar";
 import { GRANT_FOR, MANAGED_ROLES, moduleRole, MODULE_ROLES, type ModuleRole } from "@/lib/session/roles";
 import { supabase } from "@/lib/supabase/client";
 
-interface Member { userId: string; name: string; email: string; roles: string[] }
+interface Member { userId: string; name: string; email: string; phone: string; photoUrl: string | null; roles: string[] }
 interface Invite { id: string; email: string; roles: string[]; token: string; expires_at: string }
 
 const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
@@ -36,14 +37,20 @@ export function TeamPage() {
     const byUser = new Map<string, string[]>();
     for (const r of roleRows ?? []) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.role]);
     const ids = [...byUser.keys()];
-    const { data: people } = ids.length
-      ? await sb.from("people").select("user_id, first_name, last_name, preferred_name, email").eq("church_id", churchId).in("user_id", ids)
-      : { data: [] };
-    const person = new Map((people ?? []).map((p) => [p.user_id as string, p]));
+    // Names + photos for everyone; email and mobile only come back for the Admin (and yourself) — D-023.
+    const { data: profiles } = await sb.rpc("team_profiles", { p_church: churchId });
+    type Row = { user_id: string; first_name: string | null; last_name: string | null; display_name: string | null; photo_path: string | null; email: string | null; phone: string | null };
+    const person = new Map(((profiles ?? []) as Row[]).map((p) => [p.user_id, p]));
+    const paths = [...person.values()].map((p) => p.photo_path).filter((x): x is string => !!x);
+    const { data: signed } = paths.length ? await sb.storage.from("avatars").createSignedUrls(paths, 60 * 60 * 12) : { data: [] };
+    const urlFor = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]));
     setMembers(ids.map((id) => {
       const p = person.get(id);
-      const name = p ? [p.preferred_name || p.first_name, p.last_name].filter(Boolean).join(" ") : "";
-      return { userId: id, name: name || (p?.email ?? "").split("@")[0] || "—", email: p?.email ?? "", roles: byUser.get(id) ?? [] };
+      const name = p ? personName({ displayName: p.display_name, firstName: p.first_name, lastName: p.last_name }) : "";
+      return {
+        userId: id, name: name || (p?.email ?? "").split("@")[0], email: p?.email ?? "", phone: p?.phone ?? "",
+        photoUrl: p?.photo_path ? urlFor.get(p.photo_path) ?? null : null, roles: byUser.get(id) ?? [],
+      };
     }).sort((a, b) => MODULE_ROLES.indexOf(moduleRole(a.roles)) - MODULE_ROLES.indexOf(moduleRole(b.roles)) || a.name.localeCompare(b.name)));
     setInvites((inv ?? []) as Invite[]);
   }, [ready]);
@@ -116,9 +123,10 @@ export function TeamPage() {
           const me = m.userId === ready.user.id;
           return (
             <div key={m.userId} className="card flex flex-wrap items-center gap-3 p-3" data-testid="member-row" data-email={m.email}>
+              <Avatar name={m.name} email={m.email} url={m.photoUrl} size={40} />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{m.name}{me && <span className="ml-1 text-xs text-stone-500">({t("you")})</span>}</div>
-                <div className="truncate text-xs text-stone-500">{m.email}{others.length > 0 && <> · {t("otherRoles")}: {others.join(", ")}</>}</div>
+                <div className="truncate font-medium" data-testid="member-name">{m.name || t("teamMember")}{me && <span className="ml-1 text-xs text-stone-500">({t("you")})</span>}</div>
+                <div className="truncate text-xs text-stone-500" data-testid="member-contact">{[m.email, m.phone].filter(Boolean).join(" · ")}{others.length > 0 && <> · {t("otherRoles")}: {others.join(", ")}</>}</div>
               </div>
               {isAdmin && !me ? (
                 <select className="rounded-lg border border-stone-300 bg-surface px-2 py-1.5 text-sm" value={role} onChange={(e) => setRole(m, e.target.value as ModuleRole)} aria-label={`${t("role")}: ${m.name}`} data-testid="member-role">

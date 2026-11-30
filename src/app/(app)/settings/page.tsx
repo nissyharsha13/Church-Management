@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 import { Check, Download, ImageUp, RotateCcw } from "lucide-react";
 import { db, DEFAULT_SETTINGS, getSettings, type ChurchSettings, type PaymentConfig } from "@/lib/db";
-import { setUILang, useT, useUILang } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/session";
-import { useTheme, type ThemePref } from "@/lib/theme";
 import { BOOKS } from "@/lib/bible/canon";
 import { offlineStatus, prepareOffline } from "@/lib/bible/loader";
 import { TRANSLATIONS } from "@/lib/bible/translations";
@@ -35,7 +34,6 @@ async function logoToDataUrl(file: File): Promise<string> {
 export default function SettingsPage() {
   const t = useT();
   const can = useCan();
-  const uiLang = useUILang();
   const [s, setS] = useState<ChurchSettings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -67,15 +65,6 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("settings")}</h1>
 
-      {/* This device: everyone */}
-      <section className="card grid gap-4 p-5 md:grid-cols-2" data-testid="device-settings">
-        <ThemeSetting />
-        <div>
-          <label className="label" htmlFor="my-lang">{t("myLanguage")}</label>
-          <select id="my-lang" className="input" value={uiLang} onChange={(e) => setUILang(e.target.value as "en" | "te")}><option value="en">English</option><option value="te">తెలుగు</option></select>
-          <p className="mt-1 text-xs text-stone-500">{t("themeHint")}</p>
-        </div>
-      </section>
 
       {!can.admin && <p className="text-sm text-stone-500" data-testid="admin-only-note">{t("adminOnlySettings")}</p>}
       {can.admin && <>
@@ -188,19 +177,6 @@ export default function SettingsPage() {
   );
 }
 
-function ThemeSetting() {
-  const t = useT();
-  const { pref, set } = useTheme();
-  return (
-    <div>
-      <label className="label" htmlFor="theme">{t("theme")}</label>
-      <select id="theme" className="input" value={pref} onChange={(e) => set(e.target.value as ThemePref)} data-testid="theme-select">
-        {(["system", "light", "dark"] as const).map((p) => <option key={p} value={p}>{t(`theme_${p}`)}</option>)}
-      </select>
-      <p className="mt-1 text-xs text-stone-500">{t("themeHint")}</p>
-    </div>
-  );
-}
 
 function PaymentSettings({ value: p, onChange, preview }: { value: PaymentConfig; onChange: (p: PaymentConfig) => void; preview: DisplayState }) {
   const t = useT();

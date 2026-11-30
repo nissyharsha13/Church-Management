@@ -27,9 +27,17 @@ src/
   lib/
     bible/                canon, reference parser, loader, slide builder, translations
     i18n/                 UI dictionary (en, te) + hooks
+    session/              who is signed in, church, role, profile (initials, mobile helpers)
+    supabase/             browser + server clients
+    sync/                 IndexedDB ⇄ Supabase sync engine
+    theme/                Light / Dark / System per device
     db.ts                 IndexedDB schema (Dexie)
+  components/             shared UI: AppHeader, UserMenu (name menu), Avatar, AccessGate, auth forms
   modules/
-    sermons/              types, repo, editor components, autosave hook
+    sermons/              types, repo, editor components, autosave hook, workspace (Plan / Edit / Live)
+    streaming/            YouTube + OBS, setup guides (HelpGuide)
+    team/                 Team page (invite, roles)
+    notices/              notices module
     media/                media types, helpers, icons
     presenter/            protocol, transport, Stage, MediaPlayer, controller, camera
 scripts/bibles/           fetch + build pipeline for Bible data

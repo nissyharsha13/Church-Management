@@ -20,6 +20,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const invitee = await client("invitee");
   const { data: me } = await invitee.auth.getUser();
   await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", me.user.id);
+  await adminApi.from("people").delete().eq("church_id", churchId).eq("user_id", me.user.id); // fresh profile each run
 
   const browser = await chromium.launch({ ...browserProxy() });
   const errors = [];
@@ -79,8 +80,58 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(true, "the new member sees the church's sermons (pulled from the database)");
     ok(await inv.getByRole("button", { name: "Start" }).count() === 1 && await inv.getByRole("link", { name: "Edit" }).count() === 0 && await inv.getByRole("button", { name: /New sermon/ }).count() === 0,
       "Operator: can Start a sermon, can't edit or create");
-    await inv.goto(`${BASE}/account`);
-    ok(/Operator/.test(await inv.getByTestId("my-role").innerText()), "Account page shows the role");
+    await inv.goto(`${BASE}/account`); // old address → profile page
+    await inv.waitForURL(/\/profile/);
+    ok(/Operator/.test(await inv.getByTestId("my-role").innerText()), "Profile page shows the role (old /account link still works)");
+
+    // 3b. Name menu + profile (D-023)
+    await inv.goto(`${BASE}/`);
+    await inv.getByTestId("user-menu").click();
+    const menuText = await inv.getByTestId("user-menu-panel").innerText();
+    ok(["Profile", "Theme", "Language", "Sign out"].every((w) => menuText.includes(w)), "the name menu has Profile, Theme, Language and Sign out");
+    await inv.getByTestId("menu-language").click();
+    await inv.getByTestId("lang-te").click();
+    ok(/భాష/.test(await inv.getByTestId("user-menu-panel").innerText()), "Language → తెలుగు switches the app right in the menu");
+    await inv.getByTestId("lang-en").click();
+    await inv.getByTestId("menu-theme").click();
+    await inv.getByTestId("theme-dark").click();
+    ok(await inv.evaluate(() => document.documentElement.classList.contains("dark")), "Theme → Dark switches right in the menu");
+    await inv.getByTestId("theme-light").click();
+    await inv.getByTestId("menu-profile").click();
+    await inv.getByTestId("profile-form").waitFor();
+    ok((await inv.getByTestId("profile-form").getByTestId("avatar-initials").innerText()).length >= 1 && await inv.getByTestId("email-verified").count() === 1, "profile shows initials (no photo yet) and the verified email");
+    await inv.getByLabel("First name *").fill("Daniel");
+    await inv.getByLabel("Last name").fill("Raju");
+    await inv.getByLabel("Display name").fill("Brother Daniel");
+    await inv.getByLabel("Mobile number").fill("98765 43210");
+    await inv.getByTestId("profile-save").click();
+    await inv.getByTestId("profile-msg").waitFor({ timeout: 15000 });
+    await inv.getByTestId("profile-msg").getByText(/saved/i).waitFor({ timeout: 15000 });
+    ok((await inv.getByTestId("user-menu").innerText()).includes("Brother Daniel") && (await inv.getByTestId("user-menu").getByTestId("avatar-initials").innerText()) === "BD", "display name and initials (BD) show at the top right");
+    ok(await inv.getByLabel("Mobile number").inputValue() === "+919876543210" && await inv.getByTestId("phone-unverified").count() === 1, "mobile saved in +91 form, marked not verified yet");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4sUADK2IYWhIAOxFkARm1rOgAAAAASUVORK5CYII=", "base64");
+    await inv.getByTestId("photo-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: png });
+    await inv.getByTestId("user-menu").getByTestId("avatar-photo").waitFor({ timeout: 15000 });
+    ok(true, "a new photo replaces the initials straight away");
+    await inv.screenshot({ path: `${OUT}/t3b-profile.png`, fullPage: true });
+
+    // 3c. Who sees what: the Admin sees the new member's name, photo, email and mobile; an Editor only name + photo.
+    await admin.goto(`${BASE}/team`);
+    const invRow = admin.locator('[data-testid=member-row][data-email="e2e-invitee@example.com"]');
+    await invRow.waitFor({ timeout: 15000 });
+    ok((await invRow.getByTestId("member-name").innerText()).includes("Brother Daniel") && (await invRow.getByTestId("member-contact").innerText()).includes("+919876543210") && await invRow.getByTestId("avatar-photo").count() === 1,
+      "Team page (Admin): display name, photo, email and mobile");
+    const editor = await person();
+    await signIn(editor, BASE, "editor", "/team");
+    await editor.getByText("Brother Daniel").first().waitFor({ timeout: 15000 });
+    const edRow = editor.locator("[data-testid=member-row]", { hasText: "Brother Daniel" });
+    ok(!(await edRow.getByTestId("member-contact").innerText()).includes("+91") && !(await edRow.getByTestId("member-contact").innerText()).includes("@") && await edRow.getByTestId("avatar-photo").count() === 1,
+      "Team page (Editor): name and photo, but not email or mobile");
+    await editor.context().close();
+    await inv.goto(`${BASE}/profile`);
+    await inv.getByTestId("photo-remove").click();
+    await inv.getByTestId("user-menu").getByTestId("avatar-initials").waitFor({ timeout: 15000 });
+    ok(true, "removing the photo goes back to initials");
 
     // 4. Viewer: read-only; a live link falls back to the plan.
     const viewer = await person();
