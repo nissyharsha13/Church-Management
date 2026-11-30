@@ -10,12 +10,10 @@ import { useCan } from "@/lib/session";
  * written for the reader's role: the Admin connects the church's channel, everyone
  * who runs a service sets up OBS on their computer and goes live (D-022).
  */
-type Guide = "youtube" | "obs" | "google";
+type Guide = "youtube" | "obs";
 type L = { en: string; te: string };
 interface Step { title: L; body?: L; points?: L[] }
-/** A trouble entry: the message people see, what to do, and optionally a guide that shows the steps. */
-type Trouble = [L, L] | [L, L, Guide];
-interface Content { title: L; intro: L; steps: Step[]; trouble?: Trouble[] }
+interface Content { title: L; intro: L; steps: Step[]; trouble?: [L, L][] }
 
 const YOUTUBE_ADMIN: Content = {
   title: { en: "Connect the church's YouTube channel", te: "చర్చి YouTube ఛానెల్‌ను కనెక్ట్ చేయండి" },
@@ -70,8 +68,8 @@ const YOUTUBE_ADMIN: Content = {
     },
   ],
   trouble: [
-    [{ en: "\"Not available yet\"", te: "\"Not available yet\"" }, { en: "The one-time Google setup (which lets the app talk to YouTube) hasn't been done yet. It takes about 15 minutes.", te: "యాప్ YouTube తో మాట్లాడటానికి కావలసిన ఒక్కసారి Google సెటప్ ఇంకా పూర్తి కాలేదు. సుమారు 15 నిమిషాలు పడుతుంది." }, "google"],
-    [{ en: "\"YouTube sign-in expired\"", te: "\"YouTube sign-in expired\"" }, { en: "Disconnect, then Connect YouTube again. If it keeps happening every 7 days, the Google app is still in \"Testing\": publish it (last step of the Google setup).", te: "Disconnect చేసి మళ్ళీ Connect YouTube నొక్కండి. ప్రతి 7 రోజులకు ఇలా జరుగుతుంటే, Google యాప్ ఇంకా \"Testing\" లో ఉంది: దాన్ని Publish చేయండి (Google సెటప్ చివరి దశ)." }, "google"],
+    [{ en: "\"Not available yet\"", te: "\"Not available yet\"" }, { en: "YouTube isn't switched on for this app yet. Please contact the person who looks after the app.", te: "ఈ యాప్‌కి YouTube ఇంకా ఆన్ కాలేదు. యాప్‌ను చూసుకునే వ్యక్తిని సంప్రదించండి." }],
+    [{ en: "\"YouTube sign-in expired\"", te: "\"YouTube sign-in expired\"" }, { en: "Disconnect, then Connect YouTube again. If it keeps happening, tell the person who looks after the app.", te: "Disconnect చేసి మళ్ళీ Connect YouTube నొక్కండి. ఇలా మళ్ళీ మళ్ళీ జరుగుతుంటే, యాప్‌ను చూసుకునే వ్యక్తికి చెప్పండి." }],
     [{ en: "\"Live streaming isn't enabled\"", te: "\"Live streaming isn't enabled\"" }, { en: "Do step 1 and wait up to 24 hours.", te: "1వ దశ చేసి 24 గంటల వరకు వేచి ఉండండి." }],
   ],
 };
@@ -118,7 +116,7 @@ const YOUTUBE_TEAM: Content = {
     },
   ],
   trouble: [
-    [{ en: "\"Not available yet\"", te: "\"Not available yet\"" }, { en: "The app's one-time Google setup for YouTube hasn't been done. Ask your Admin; it takes them about 15 minutes.", te: "YouTube కోసం యాప్ యొక్క ఒక్కసారి Google సెటప్ ఇంకా పూర్తి కాలేదు. మీ Admin ని అడగండి; వారికి సుమారు 15 నిమిషాలు పడుతుంది." }],
+    [{ en: "\"Not available yet\"", te: "\"Not available yet\"" }, { en: "YouTube isn't switched on for this app yet. Ask your Admin.", te: "ఈ యాప్‌కి YouTube ఇంకా ఆన్ కాలేదు. మీ Admin ని అడగండి." }],
     [{ en: "\"YouTube sign-in expired\"", te: "\"YouTube sign-in expired\"" }, { en: "Ask the Admin to reconnect the channel in Settings. You can still stream from OBS by hand meanwhile.", te: "Settings లో ఛానెల్‌ను మళ్ళీ కనెక్ట్ చేయమని Admin ని అడగండి. అప్పటివరకు OBS నుండి నేరుగా స్ట్రీమ్ చేయవచ్చు." }],
     [{ en: "\"No video reached YouTube\"", te: "\"No video reached YouTube\"" }, { en: "Check OBS shows LIVE at the bottom and the internet works; press Send YouTube key to OBS again.", te: "OBS కింద LIVE చూపిస్తుందో, ఇంటర్నెట్ పనిచేస్తుందో చూడండి; Send YouTube key to OBS మళ్ళీ నొక్కండి." }],
   ],
@@ -186,76 +184,15 @@ const OBS: Content = {
   ],
 };
 
-const GOOGLE: Content = {
-  title: { en: "One-time Google setup for YouTube", te: "YouTube కోసం ఒక్కసారి Google సెటప్" },
-  intro: {
-    en: "This lets the app create and run live broadcasts on the church channel. The Admin does it once, in about 15 minutes, on a computer, signed in to Google with the account that owns or manages the church YouTube channel. Afterwards, connect the channel in Settings → Live streaming.",
-    te: "దీనివల్ల యాప్ చర్చి ఛానెల్‌లో లైవ్ ప్రసారాలు సృష్టించి నడపగలదు. చర్చి YouTube ఛానెల్‌ను కలిగి ఉన్న లేదా నిర్వహించే Google అకౌంట్‌తో, కంప్యూటర్‌లో, Admin దీన్ని ఒక్కసారి (సుమారు 15 నిమిషాలు) చేస్తారు. తర్వాత Settings → Live streaming లో ఛానెల్‌ను కనెక్ట్ చేయండి.",
-  },
-  steps: [
-    {
-      title: { en: "Create a Google Cloud project", te: "Google Cloud ప్రాజెక్ట్ సృష్టించండి" },
-      body: { en: "Open console.cloud.google.com → project menu (top left) → New project → name it \"Divine Church App\" → Create, and select it.", te: "console.cloud.google.com తెరవండి → పైన ఎడమవైపు ప్రాజెక్ట్ మెనూ → New project → పేరు \"Divine Church App\" → Create, తర్వాత దాన్ని ఎంచుకోండి." },
-    },
-    {
-      title: { en: "Turn on the YouTube API", te: "YouTube API ఆన్ చేయండి" },
-      body: { en: "APIs & Services → Library → search \"YouTube Data API v3\" → Enable.", te: "APIs & Services → Library → \"YouTube Data API v3\" వెతకండి → Enable." },
-    },
-    {
-      title: { en: "Fill in the consent screen", te: "Consent screen వివరాలు నింపండి" },
-      points: [
-        { en: "APIs & Services → OAuth consent screen (also called \"Google Auth Platform\") → User type External → Create.", te: "APIs & Services → OAuth consent screen (\"Google Auth Platform\" అని కూడా ఉంటుంది) → User type External → Create." },
-        { en: "Branding: app name \"Divine Church\"; your email as support and developer contact; home page {origin}; privacy policy {origin}/privacy; terms {origin}/terms; authorised domain {host}.", te: "Branding: యాప్ పేరు \"Divine Church\"; support మరియు developer contact గా మీ ఈమెయిల్; home page {origin}; privacy policy {origin}/privacy; terms {origin}/terms; authorised domain {host}." },
-        { en: "Leave the logo empty: a logo makes Google review the app, which takes weeks.", te: "లోగో ఖాళీగా ఉంచండి: లోగో పెడితే Google సమీక్ష చేస్తుంది, దానికి వారాలు పడుతుంది." },
-        { en: "Scopes / Data access → Add → https://www.googleapis.com/auth/youtube → Save.", te: "Scopes / Data access → Add → https://www.googleapis.com/auth/youtube → Save." },
-      ],
-    },
-    {
-      title: { en: "Create the sign-in key (OAuth client)", te: "సైన్-ఇన్ కీ (OAuth client) సృష్టించండి" },
-      points: [
-        { en: "APIs & Services → Credentials → Create credentials → OAuth client ID → Application type: Web application.", te: "APIs & Services → Credentials → Create credentials → OAuth client ID → Application type: Web application." },
-        { en: "Authorised redirect URI: {origin}/api/youtube/callback", te: "Authorised redirect URI: {origin}/api/youtube/callback" },
-        { en: "Create → copy the Client ID and the Client secret (keep the secret private; don't send it by chat or email).", te: "Create → Client ID మరియు Client secret కాపీ చేయండి (secret ను రహస్యంగా ఉంచండి; చాట్ లేదా ఈమెయిల్‌లో పంపవద్దు)." },
-      ],
-    },
-    {
-      title: { en: "Give the keys to the app (Vercel)", te: "కీలను యాప్‌కి ఇవ్వండి (Vercel)" },
-      points: [
-        { en: "vercel.com → project church-management → Settings → Environment Variables.", te: "vercel.com → church-management ప్రాజెక్ట్ → Settings → Environment Variables." },
-        { en: "Add GOOGLE_CLIENT_ID = the Client ID, and GOOGLE_CLIENT_SECRET = the Client secret (Environment: Production; tick Sensitive).", te: "GOOGLE_CLIENT_ID = Client ID, GOOGLE_CLIENT_SECRET = Client secret జోడించండి (Environment: Production; Sensitive టిక్ చేయండి)." },
-        { en: "Deployments → ⋯ next to the latest → Redeploy, and wait until it's Ready.", te: "Deployments → తాజా దాని పక్కన ⋯ → Redeploy, Ready అయ్యే వరకు వేచి ఉండండి." },
-      ],
-    },
-    {
-      title: { en: "Publish the Google app", te: "Google యాప్‌ను Publish చేయండి" },
-      body: {
-        en: "Back on the consent screen (Audience): Publish app → In production. While it's in Testing, Google disconnects YouTube every 7 days. When you connect, Google may warn \"Google hasn't verified this app\": choose Advanced → Go to Divine Church. That's expected for the church's own app.",
-        te: "Consent screen (Audience) కి తిరిగి వెళ్లి: Publish app → In production. Testing లో ఉన్నంతకాలం Google ప్రతి 7 రోజులకు YouTube ను డిస్‌కనెక్ట్ చేస్తుంది. కనెక్ట్ చేసేటప్పుడు \"Google hasn't verified this app\" అని రావచ్చు: Advanced → Go to Divine Church ఎంచుకోండి. చర్చి సొంత యాప్‌కి ఇది సాధారణమే.",
-      },
-    },
-    {
-      title: { en: "Connect the channel", te: "ఛానెల్‌ను కనెక్ట్ చేయండి" },
-      body: { en: "Reload this app → Settings → Live streaming → Connect YouTube, and follow \"How to connect\" there.", te: "ఈ యాప్‌ను రీలోడ్ చేయండి → Settings → Live streaming → Connect YouTube, అక్కడ \"ఎలా కనెక్ట్ చేయాలి\" లోని దశలు పాటించండి." },
-    },
-  ],
-  trouble: [
-    [{ en: "Google says \"redirect_uri_mismatch\"", te: "Google \"redirect_uri_mismatch\" అని చెబితే" }, { en: "The redirect URI in step 4 must be exactly {origin}/api/youtube/callback (no extra slash or space). Fix it under Credentials → your client, wait a minute, try again.", te: "4వ దశలోని redirect URI సరిగ్గా {origin}/api/youtube/callback అయి ఉండాలి (అదనపు / లేదా ఖాళీ లేకుండా). Credentials → మీ client లో సరిచేసి, ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి." }],
-    [{ en: "Still \"Not available yet\"", te: "ఇంకా \"Not available yet\" అని ఉంటే" }, { en: "Check both keys are in Vercel for Production with exactly these names, then redeploy again and reload the app.", te: "రెండు కీలు Vercel లో Production కోసం సరిగ్గా ఈ పేర్లతో ఉన్నాయో చూసి, మళ్ళీ Redeploy చేసి యాప్‌ను రీలోడ్ చేయండి." }],
-    [{ en: "\"Access blocked\" / \"app is being tested\"", te: "\"Access blocked\" / \"app is being tested\"" }, { en: "Publish the app (step 6), or add your Google account under Audience → Test users.", te: "యాప్‌ను Publish చేయండి (6వ దశ), లేదా Audience → Test users లో మీ Google అకౌంట్ జోడించండి." }],
-  ],
-};
 
 const UI = {
   help: { en: "Step-by-step help", te: "దశల వారీ సహాయం" },
   trouble: { en: "If something goes wrong", te: "ఏదైనా సమస్య వస్తే" },
   close: { en: "Close", te: "మూసివేయి" },
-  showSteps: { en: "Show the steps", te: "దశలు చూపించు" },
-  back: { en: "Back", te: "వెనక్కి" },
 };
 
 const LABEL = { en: "How to connect", te: "ఎలా కనెక్ట్ చేయాలి" };
-const SETUP_LABEL = { en: "How to set it up", te: "ఎలా సెటప్ చేయాలి" };
-const GUIDE_NAME: Record<Guide, string> = { obs: "OBS", youtube: "YouTube", google: "Google setup" };
+const GUIDE_NAME: Record<Guide, string> = { obs: "OBS", youtube: "YouTube" };
 
 export function HelpButton({ guide, className = "", dark = false, label = false }: { guide: Guide; className?: string; dark?: boolean; label?: boolean }) {
   const lang = useUILang();
@@ -264,23 +201,18 @@ export function HelpButton({ guide, className = "", dark = false, label = false 
     <>
       <button type="button" onClick={() => setOpen(true)} data-testid={`help-${guide}`} title={UI.help[lang]} aria-label={`${UI.help[lang]}: ${GUIDE_NAME[guide]}`}
         className={`inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-full text-xs font-medium ${label ? "px-2" : "w-6"} ${dark ? "text-slate-400 hover:bg-slate-800 hover:text-white" : label ? "text-gold-700 hover:bg-gold-50" : "text-stone-400 hover:bg-stone-100 hover:text-gold-700"} ${className}`}>
-        <CircleHelp className="h-4 w-4" />{label && (guide === "google" ? SETUP_LABEL : LABEL)[lang]}
+        <CircleHelp className="h-4 w-4" />{label && LABEL[lang]}
       </button>
       {open && <HelpDialog guide={guide} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function HelpDialog({ guide: first, onClose }: { guide: Guide; onClose: () => void }) {
+function HelpDialog({ guide, onClose }: { guide: Guide; onClose: () => void }) {
   const lang = useUILang();
   const can = useCan();
-  // A trouble entry can open another guide (e.g. YouTube → Google setup) inside the same popup; Back returns.
-  const [stack, setStack] = useState<Guide[]>([first]);
-  const guide = stack[stack.length - 1];
-  const c = guide === "obs" ? OBS : guide === "google" ? GOOGLE : can.admin ? YOUTUBE_ADMIN : YOUTUBE_TEAM;
-  // This app's own address, so the steps show the exact links to paste (works for any deployment).
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
-  const fill = (x: L) => x[lang].replaceAll("{origin}", origin).replaceAll("{host}", origin.replace(/^https?:\/\//, ""));
+  const c = guide === "obs" ? OBS : can.admin ? YOUTUBE_ADMIN : YOUTUBE_TEAM;
+  const fill = (x: L) => x[lang];
   useEffect(() => {
     // Capture phase: while the guide is open, keys (arrows, B, Esc…) must not reach the live console's shortcuts.
     const onKey = (e: KeyboardEvent) => { e.stopPropagation(); if (e.key === "Escape") onClose(); };
@@ -289,10 +221,9 @@ function HelpDialog({ guide: first, onClose }: { guide: Guide; onClose: () => vo
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="help-title" data-testid="help-dialog" data-guide={guide} key={guide}
+      <div role="dialog" aria-modal="true" aria-labelledby="help-title" data-testid="help-dialog" data-guide={guide}
         className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-t-2xl bg-surface text-left text-stone-900 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 border-b border-stone-200 px-5 py-4">
-          {stack.length > 1 && <button type="button" className="btn-ghost -ml-2 px-2 text-sm" onClick={() => setStack(stack.slice(0, -1))} data-testid="help-back">{UI.back[lang]}</button>}
           <h2 id="help-title" className="flex-1 text-lg font-semibold">{fill(c.title)}</h2>
           <button type="button" className="btn-ghost -mr-2 px-2" onClick={onClose} aria-label={UI.close[lang]} autoFocus><X className="h-4 w-4" /></button>
         </div>
@@ -314,15 +245,7 @@ function HelpDialog({ guide: first, onClose }: { guide: Guide; onClose: () => vo
             <div className="rounded-lg bg-stone-50 p-3 ring-1 ring-stone-200">
               <div className="mb-1.5 font-semibold">{UI.trouble[lang]}</div>
               <dl className="space-y-1.5">
-                {c.trouble.map(([q, a, link], i) => (
-                  <div key={i}>
-                    <dt className="font-medium">{fill(q)}</dt>
-                    <dd className="text-stone-600">
-                      {fill(a)}
-                      {link && <> <button type="button" className="font-medium text-gold-700 underline" onClick={() => setStack([...stack, link])} data-testid={`help-open-${link}`}>{UI.showSteps[lang]}</button></>}
-                    </dd>
-                  </div>
-                ))}
+                {c.trouble.map(([q, a], i) => <div key={i}><dt className="font-medium">{fill(q)}</dt><dd className="text-stone-600">{fill(a)}</dd></div>)}
               </dl>
             </div>
           )}

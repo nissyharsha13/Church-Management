@@ -96,14 +96,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.getByTestId("help-youtube").click();
     ok(/You do this once, as the Admin/.test(await page.getByTestId("help-dialog").innerText()), "YouTube help for the Admin explains connecting the channel");
     await page.screenshot({ path: `${OUT}/s0-help-youtube-admin.png` });
-    const noDocs = (txt) => !/\.md\b|docs\//i.test(txt);
+    const noDocs = (txt) => !/\.md\b|docs\/|environment variable|redeploy/i.test(txt);
     ok(noDocs(await page.getByTestId("help-dialog").innerText()), "YouTube help doesn't send people to developer docs");
-    await page.getByTestId("help-open-google").first().click();
-    const g = await page.getByTestId("help-dialog").innerText();
-    ok(/One-time Google setup/.test(g) && g.includes(`${BASE}/api/youtube/callback`) && noDocs(g), "\"Not available yet\" opens the Google setup steps in the popup, with this app's own callback address");
-    await page.screenshot({ path: `${OUT}/s0-help-google.png` });
-    await page.getByTestId("help-back").click();
-    ok(/You do this once, as the Admin/.test(await page.getByTestId("help-dialog").innerText()), "Back returns to the YouTube guide");
+    const adminHelp = await page.getByTestId("help-dialog").innerText();
+    ok(/contact the person who looks after the app/.test(adminHelp) && !/Google Cloud|GOOGLE_CLIENT|Vercel/.test(adminHelp) && await page.getByTestId("help-open-google").count() === 0,
+      "\"Not available yet\" just says to contact whoever looks after the app (no developer setup steps)");
     await page.keyboard.press("Escape");
     await page.getByTestId("help-obs").click();
     ok(noDocs(await page.getByTestId("help-dialog").innerText()), "OBS help doesn't send people to developer docs");
