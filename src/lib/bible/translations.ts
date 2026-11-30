@@ -18,7 +18,7 @@ export interface Translation {
  */
 export const TRANSLATIONS: (Pick<Translation, "id" | "abbr" | "name" | "nativeName" | "language" | "license"> & { attribution?: string })[] = [
   { id: "te-irv", abbr: "IRV", name: "Indian Revised Version (Telugu)", nativeName: "ఇండియన్ రివైజ్డ్ వెర్షన్", language: "te", license: "CC BY-SA 4.0", attribution: "Original work available at http://www.freebiblesindia.in" },
-  { id: "te-ov", abbr: "OV", name: "Telugu Old Version (BSI)", nativeName: "పరిశుద్ధ గ్రంథము (పాత అనువాదము)", language: "te", license: "See docs/BIBLES.md" },
+  { id: "te-ov", abbr: "OV", name: "Telugu Old Version (BSI)", nativeName: "పరిశుద్ధ గ్రంథము (పాత అనువాదము)", language: "te", license: "1880s text, generally public domain (current Bible Society of India editions are copyrighted)" },
   { id: "en-kjv", abbr: "KJV", name: "King James Version", nativeName: "King James Version", language: "en", license: "Public Domain" },
   { id: "en-bsb", abbr: "BSB", name: "Berean Standard Bible", nativeName: "Berean Standard Bible", language: "en", license: "Public Domain" },
   { id: "en-web", abbr: "WEB", name: "World English Bible", nativeName: "World English Bible", language: "en", license: "Public Domain" },

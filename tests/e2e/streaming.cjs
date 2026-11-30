@@ -83,6 +83,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       await op.getByTestId("help-youtube").click();
       await op.getByTestId("help-dialog").waitFor();
       ok(/Admin connects the channel once/.test(await op.getByTestId("help-dialog").innerText()), "YouTube help is written for the Operator's role");
+      ok(!/\.md\b|docs\//i.test(await op.getByTestId("help-dialog").innerText()) && /Ask your Admin/.test(await op.getByTestId("help-dialog").innerText()), "Operator's help: no developer docs; \"Not available yet\" says to ask the Admin");
       await op.screenshot({ path: `${OUT}/s0-help-youtube-operator.png` });
       await op.keyboard.press("Escape");
       await op.getByTestId("help-obs").click();
@@ -95,6 +96,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.getByTestId("help-youtube").click();
     ok(/You do this once, as the Admin/.test(await page.getByTestId("help-dialog").innerText()), "YouTube help for the Admin explains connecting the channel");
     await page.screenshot({ path: `${OUT}/s0-help-youtube-admin.png` });
+    const noDocs = (txt) => !/\.md\b|docs\//i.test(txt);
+    ok(noDocs(await page.getByTestId("help-dialog").innerText()), "YouTube help doesn't send people to developer docs");
+    await page.getByTestId("help-open-google").first().click();
+    const g = await page.getByTestId("help-dialog").innerText();
+    ok(/One-time Google setup/.test(g) && g.includes(`${BASE}/api/youtube/callback`) && noDocs(g), "\"Not available yet\" opens the Google setup steps in the popup, with this app's own callback address");
+    await page.screenshot({ path: `${OUT}/s0-help-google.png` });
+    await page.getByTestId("help-back").click();
+    ok(/You do this once, as the Admin/.test(await page.getByTestId("help-dialog").innerText()), "Back returns to the YouTube guide");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("help-obs").click();
+    ok(noDocs(await page.getByTestId("help-dialog").innerText()), "OBS help doesn't send people to developer docs");
     await page.keyboard.press("Escape");
 
     // 2. Permanent stream key

@@ -41,7 +41,7 @@ function YouTubeCard() {
     const r = q.get("youtube");
     const reason = q.get("reason");
     const n = r === "connected" ? { ok: true, text: "YouTube channel connected." }
-      : r === "not_configured" ? { ok: false, text: "The server isn't set up for YouTube yet (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)." }
+      : r === "not_configured" ? { ok: false, text: "The app's one-time Google setup for YouTube isn't done yet. Tap \"How to set it up\" below." }
       : r === "error" ? { ok: false, text: `Couldn't connect YouTube (${reason ?? "unknown"}).${reason === "access_denied" ? " Sign-in was cancelled." : ""}` }
       : null;
     if (r) window.history.replaceState(null, "", window.location.pathname);
@@ -76,7 +76,14 @@ function YouTubeCard() {
       {!st ? (
         <Loader2 className="h-4 w-4 animate-spin text-stone-400" />
       ) : !st.configured ? (
-        <p className="text-sm text-stone-600">Not available yet: the server needs a Google client (one-time setup by the admin — see the setup guide).</p>
+        st.canManage ? (
+          <div className="space-y-2" data-testid="youtube-not-configured">
+            <p className="text-sm text-stone-600">Not available yet: the app needs a one-time Google setup (about 15 minutes) before it can talk to YouTube.</p>
+            <HelpButton guide="google" label />
+          </div>
+        ) : (
+          <p className="text-sm text-stone-600" data-testid="youtube-not-configured">Not available yet: the app&apos;s one-time Google setup for YouTube hasn&apos;t been done. Ask your Admin.</p>
+        )
       ) : !st.connected && !st.canManage ? (
         <p className="text-sm text-stone-600" data-testid="youtube-ask-admin">Not connected yet. The church Admin connects the channel once here, and then everyone who runs a service can go live.</p>
       ) : !st.connected ? (

@@ -8,7 +8,7 @@ import { seal, unseal } from "./crypto";
 /**
  * YouTube Data API v3 access for the church channel.
  * Google endpoints are overridable so tests can run against a local mock.
- * See docs/YOUTUBE-SETUP.md and docs/DECISIONS.md D-016.
+ * See docs/STREAMING-SETUP.md and docs/DECISIONS.md D-016, D-022.
  */
 export const GOOGLE = {
   authUrl: process.env.GOOGLE_OAUTH_BASE || "https://accounts.google.com/o/oauth2/v2/auth",

@@ -67,7 +67,7 @@ export const youtube = {
 export function explain(e: unknown): string {
   const code = e instanceof ApiError ? e.code : "";
   switch (code) {
-    case "not_configured": return "YouTube isn't set up on the server yet (Google client ID/secret). See the setup guide.";
+    case "not_configured": return "YouTube isn't set up yet. The Admin does a one-time Google setup: Settings → Live streaming → How to set it up.";
     case "not_connected": return "The church's YouTube channel isn't connected yet. The Admin connects it once in Settings → Live streaming.";
     case "reconnect": return "YouTube sign-in expired. The Admin reconnects the channel in Settings → Live streaming.";
     case "forbidden": return "Your role can't use the church's YouTube connection.";
