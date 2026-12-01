@@ -220,3 +220,19 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - `accept_invitation` skips the email check for open links, refuses current members, and starts the new member's profile with the label as their name (they can change it on their Profile).
 - **Invite page:** before signing in, it shows which church, role and person the link is for, through `invitation_preview(token)`. Only someone holding the link can call it, and it reveals nothing else. For open links it says "sign in with Google or any email". A used, expired or cancelled link gets a clear message instead of a sign-in form.
 - **QR code:** made in the browser from the link (no outside service). It can be downloaded as a PNG to print or send.
+
+## D-027 — Version 1.0.0 saved, and how to go back (2026-12-01)
+- **Code:** commit `735a3d0` is pinned by the branch `release/v1.0.0`. This session couldn't create tags or releases on GitHub, so the official `v1.0.0` tag and release are a one-time manual step (docs/RESTORE-V1.md, part G).
+- **Live build:** Vercel deployment `dpl_79rLgnbcEBB9xataTd8QXsdJVtur`. Rolling back to it (Promote / Instant Rollback) is the fastest fix for a bad update.
+- **Database structure:**
+  - All 11 migrations are now in `supabase/migrations/`, including the six church-wide ones that existed only inside Supabase.
+  - Each file is byte-identical to what was applied (md5 checked against `supabase_migrations.schema_migrations`).
+  - Every function, table, access rule and bucket in the live database is defined in those files.
+  - Rule from now on: migration files are kept exactly as applied; explanations live here, not as comments.
+- **Data:**
+  - A snapshot file of Divine Church's data was taken directly from the database and verified against database checksums, then given to the Admin.
+  - It is never committed: the repository is **public** and the data holds personal details. `.gitignore` blocks `backups/` and `*-data-*.json`.
+  - `scripts/backup/restore.mjs` puts a snapshot back. It checks first and writes only with `--apply`; it adds or updates rows and never deletes. It skips team roles whose accounts don't exist in the target project.
+  - `scripts/backup/export.mjs` takes a new snapshot.
+  - Both read the Supabase secret key from the environment only.
+- **Not covered automatically:** uploaded files (Storage) and secret settings (Vercel and Supabase). The guide explains how to keep and restore them.

@@ -1,6 +1,4 @@
--- Open invitation links (D-026): a single-use link / QR for one person, accepted by whatever account they sign in with.
 alter table public.invitations add column if not exists open boolean not null default false;
--- Who the link is for (the admin's note, e.g. "Brother Daniel"); also the new member's starting name.
 alter table public.invitations add column if not exists label text;
 alter table public.invitations drop constraint if exists invitations_check;
 alter table public.invitations add constraint invitations_check check (open or email is not null or phone is not null);
@@ -27,7 +25,6 @@ begin
 
   select lower(u.email), u.phone into v_email, v_phone from auth.users u where u.id = v_uid;
   if v_inv.open then
-    -- Any account may accept an open link, once. Someone already on the team doesn't use it up.
     if exists (select 1 from public.user_roles where church_id = v_inv.church_id and user_id = v_uid) then
       raise exception 'You are already on this church team. This link is still unused, for the person it was meant for.';
     end if;
@@ -62,8 +59,6 @@ begin
 end;
 $function$;
 
--- What the invite page shows before signing in: church, role, who it's for, and whether it's still usable.
--- Only for someone holding the (secret, 48-character) link; nothing else about the church is revealed.
 create or replace function public.invitation_preview(p_token text)
 returns table (church_name text, roles public.app_role[], label text, open boolean, expires_at timestamptz, status text, accepted_by_me boolean)
 language sql stable security definer set search_path to '' as $$

@@ -4,6 +4,8 @@ The single place to see what's built, what's next and in which order. Decisions 
 
 Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided to do later)
 
+**Saved versions:** v1.0.0 (1 Dec 2026), the code on branch `release/v1.0.0`. How to go back: `docs/RESTORE-V1.md`.
+
 ---
 
 ## At a glance
@@ -11,7 +13,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided t
 | # | Next up (in this order) | Status | Depends on | Size |
 |---|---|---|---|---|
 | 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ✅ (D-025) | — | M |
-| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⬜ | (1) for the phone console | L |
+| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⬜ (next) | (1) for the phone console | L |
 | 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | ⬜ | 5a (per-church set-up) recommended first | XL |
 | 4 | [Seasonal themes (Christmas, New Year, Good Friday, Easter…)](#4-seasonal-themes) | ⬜ | (3) for the website part | M |
 | 5 | [A product for any church (multi-church, easy set-up, pricing)](#5-a-product-for-any-church) | ⬜ | — | XL |
@@ -87,7 +89,7 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 - Copying lyrics from websites usually breaks their terms of use.
 - So the app records each song's **source and licence**, prefers public-domain and permitted sources, lets the church enter its own lyrics, and shows the credits on screen.
 
-**Open question:** which songbooks does the choir use today? Starting with those gives the most value.
+**Songbooks to start with (decided):** Andhra Kraisthava Keerthanalu, the church's own song sheets, and songs from public sources added over time.
 
 ---
 

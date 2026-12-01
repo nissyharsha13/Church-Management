@@ -42,3 +42,7 @@ next-env.d.ts
 tests/e2e/screenshots/
 .bible-sources/
 !.env.example
+
+# Church data backups contain personal details: never commit them (the repository is public)
+backups/
+*-data-*.json

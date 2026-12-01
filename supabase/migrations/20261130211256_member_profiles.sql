@@ -1,7 +1,3 @@
--- Member profiles (D-023): name, display name, photo, mobile — on the church's existing `people` row.
--- Email and (later) mobile verification live in Supabase Auth; `people` mirrors them for the directory.
-
--- Do two people share a church? (who may see each other's photo)
 create or replace function private.shares_church(p_other text) returns boolean
 language sql stable security definer set search_path to '' as $$
   select exists (
@@ -10,8 +6,6 @@ language sql stable security definer set search_path to '' as $$
   );
 $$;
 
--- Create or update my own `people` row in a church I belong to (members who joined by invitation have none yet,
--- and only staff may insert people directly).
 create or replace function public.save_my_profile(p_church uuid, p_first text, p_last text, p_display text, p_phone text, p_photo text)
 returns void language plpgsql security definer set search_path to '' as $$
 declare
@@ -34,7 +28,6 @@ end $$;
 revoke all on function public.save_my_profile(uuid, text, text, text, text, text) from public, anon;
 grant execute on function public.save_my_profile(uuid, text, text, text, text, text) to authenticated;
 
--- The church team as each member may see it: everyone sees names + photos; email and mobile only for Admins (and yourself).
 create or replace function public.team_profiles(p_church uuid)
 returns table (user_id uuid, first_name text, last_name text, display_name text, photo_path text, email text, phone text)
 language sql stable security definer set search_path to '' as $$
@@ -51,7 +44,6 @@ $$;
 revoke all on function public.team_profiles(uuid) from public, anon;
 grant execute on function public.team_profiles(uuid) to authenticated;
 
--- Profile photos: private bucket, one folder per person (<user_id>/...). You manage your own; teammates can view.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('avatars', 'avatars', false, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;

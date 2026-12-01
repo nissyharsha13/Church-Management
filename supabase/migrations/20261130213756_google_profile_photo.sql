@@ -1,5 +1,3 @@
--- Google profile picture as the default photo (D-023): taken from the Google sign-in identity
--- (filled by Supabase from Google, not editable by the member), used when no photo was uploaded.
 drop function if exists public.team_profiles(uuid);
 create function public.team_profiles(p_church uuid)
 returns table (user_id uuid, first_name text, last_name text, display_name text, photo_path text, google_photo text, email text, phone text)
