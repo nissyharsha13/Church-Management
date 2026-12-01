@@ -243,3 +243,8 @@ html.dark .theme-fixed {
 /* Gold buttons keep dark text on the gold gradient. */
 html.dark .btn-primary { color: #2e200a; }
 html.dark ::placeholder { color: oklch(52% 0.006 56); }
+
+/* Touch screens (D-025): checkboxes and radios big enough to tap. */
+@media (pointer: coarse) {
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+}

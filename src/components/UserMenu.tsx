@@ -46,7 +46,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
       <button onClick={toggle} aria-haspopup="menu" aria-expanded={open} title={`${u.email} · ${t(`role_${session.role}`)}`} aria-label={t("openMenu")} data-testid="user-menu"
         className={`flex items-center gap-2 rounded-full py-1 pl-1 hover:bg-stone-100 ${compact ? "pr-1" : "pr-2.5"}`}>
         <Avatar name={u.name} email={u.email} url={u.photoUrl} size={30} />
-        {!compact && <span className="hidden max-w-36 truncate text-sm font-medium text-stone-700 md:inline" data-testid="user-menu-name">{u.name}</span>}
+        {!compact && <span className="hidden max-w-36 truncate text-sm font-medium text-stone-700 lg:inline" data-testid="user-menu-name">{u.name}</span>}
       </button>
       {open && (
         <div role="menu" data-testid="user-menu-panel"

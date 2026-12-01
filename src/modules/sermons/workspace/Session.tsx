@@ -6,8 +6,8 @@ import { ArrowLeft, Pencil, Play, Square } from "lucide-react";
 import type { ChurchSettings } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { useCan } from "@/lib/session";
+import { useCompact, useWakeLock } from "@/lib/useMedia";
 import type { MediaItem } from "@/modules/media/types";
-import { formatTime } from "@/modules/media/types";
 import { useController, type Controller } from "@/modules/presenter/useController";
 import type { Sermon } from "@/modules/sermons/types";
 import { StreamButton, useLiveStream } from "@/modules/streaming/LiveStream";
@@ -16,6 +16,8 @@ import { useObs } from "@/modules/streaming/useObs";
 import { UserMenu } from "@/components/UserMenu";
 import { Notes } from "./Notes";
 import { Screens, type LiveBits, type ScreenTab } from "./Screens";
+import { CompactSession } from "./CompactSession";
+import { Indicators, Timer } from "./StatusBits";
 import { Toolbar, type Menu, type PrayerChoice } from "./Toolbar";
 
 interface Props { sermon: Sermon; settings: ChurchSettings; media: MediaItem[]; onEdit: () => void; onStart: () => void; onPlan: () => void }
@@ -34,12 +36,15 @@ export function LiveSession(props: Props) {
   const obs = useObs({ autoConnect: obsAuto });
   const live = useLiveStream(props.sermon, c.getEvents, obs);
   const presentation = useObsRelay(obs, props.settings, c.mediaStatus);
+  // Phones dim and lock after a minute; keep the screen on while the service runs (D-025).
+  useWakeLock(c.phase !== "ended");
   return <SessionLayout {...props} c={c} liveBits={{ obs, live, presentation }} />;
 }
 
 function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan }: Props & { c: Controller; liveBits: LiveBits | null }) {
   const t = useT();
   const can = useCan();
+  const compact = useCompact();
   const [menu, setMenu] = useState<Menu>(null);
   const [tab, setTab] = useState<ScreenTab>("stream");
   const [keys, setKeys] = useState(false);
@@ -88,18 +93,23 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
     if (isLive && !ended && !confirm(t("leaveLive"))) e.preventDefault();
   };
 
+  if (compact) {
+    return <CompactSession sermon={sermon} settings={settings} c={c} liveBits={liveBits} onEdit={onEdit} onStart={onStart} onPlan={onPlan}
+      menu={menu} setMenu={setMenu} prayer={prayer} setPrayer={setPrayer} tab={tab} setTab={setTab} endSermon={endSermon} leave={leave} />;
+  }
+
   return (
-    <div className="flex h-screen flex-col bg-stone-100 text-stone-900" data-mode={isLive ? "live" : "plan"}>
+    <div className="flex h-dvh flex-col bg-stone-100 text-stone-900" data-mode={isLive ? "live" : "plan"} data-layout="wide">
       {/* Title bar */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 py-2">
         <Link href="/" onClick={leave} className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[14rem] flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-lg font-semibold" data-testid="sermon-title">{sermon.title || "Untitled"}</span>
             {!isLive && <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-500">{t("planMode")}</span>}
             {ended && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700" data-testid="sermon-ended">{t("sermonEnded")}</span>}
           </div>
-          <div className="text-xs text-stone-500">{sermon.date} · {sermon.serviceName}{sermon.speaker ? ` · ${sermon.speaker}` : ""}</div>
+          <div className="truncate text-xs text-stone-500">{sermon.date} · {sermon.serviceName}{sermon.speaker ? ` · ${sermon.speaker}` : ""}</div>
         </div>
         <UserMenu compact />
         {isLive && liveBits && <Indicators c={c} bits={liveBits} onTab={setTab} />}
@@ -118,45 +128,12 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
       <Toolbar c={c} sermon={sermon} settings={settings} menu={menu} setMenu={setMenu} prayer={prayer} setPrayer={setPrayer} showKeys={() => setKeys(!keys)} />
       {keys && <ShortcutHelp onClose={() => setKeys(false)} />}
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(300px,40%)] lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
         <div className="min-h-0 overflow-y-auto p-4"><Notes sermon={sermon} c={c} /></div>
-        <aside className="theme-fixed min-h-0 overflow-hidden bg-slate-900 text-slate-100 lg:flex lg:flex-col">
+        <aside className="theme-fixed flex min-h-0 flex-col overflow-hidden bg-slate-900 text-slate-100">
           <Screens c={c} sermon={sermon} liveBits={liveBits} tab={tab} setTab={setTab} />
         </aside>
       </div>
-    </div>
-  );
-}
-
-/** Title-bar lights: hall screen window, OBS, YouTube (all off at the start). */
-function Indicators({ c, bits, onTab }: { c: Controller; bits: LiveBits; onTab: (t: ScreenTab) => void }) {
-  const t = useT();
-  const { obs, live } = bits;
-  const pill = (tone: "off" | "on" | "warn" | "live", label: string, onClick: () => void, testId: string) => (
-    <button onClick={onClick} data-testid={testId} data-state={tone}
-      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${tone === "live" ? "border-red-400 bg-red-50 text-red-700" : tone === "on" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-stone-200 bg-surface text-stone-400"}`}>
-      <span className={`h-2 w-2 rounded-full ${tone === "live" ? "animate-pulse bg-red-500" : tone === "on" ? "bg-emerald-500" : tone === "warn" ? "bg-amber-400" : "bg-stone-300"}`} />{label}
-    </button>
-  );
-  const viewers = live.status?.viewers;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {pill(c.screenConnected ? "on" : "off", t("presentationInd"), () => onTab("presentation"), "ind-presentation")}
-      {pill(obs.stream.active ? "on" : obs.status === "connected" ? "warn" : "off", obs.stream.active ? `${t("obsInd")} · streaming` : obs.status === "connected" ? `${t("obsInd")} · ready` : t("obsInd"), () => onTab("stream"), "ind-obs")}
-      {pill(live.ytLive ? "live" : "off", live.ytLive ? `LIVE${viewers != null ? ` · ${viewers}` : ""}` : t("youtubeInd"), () => onTab("stream"), "ind-youtube")}
-    </div>
-  );
-}
-
-/** Sermon time: starts when the screen first leaves the Welcome board; optional target from Settings. */
-function Timer({ c, targetMin }: { c: Controller; targetMin: number }) {
-  const t = useT();
-  const target = targetMin > 0 ? targetMin * 60 : 0;
-  const over = target > 0 && c.elapsedSec > target;
-  return (
-    <div className={`rounded-lg px-3 py-1 font-mono text-lg tabular-nums ${over ? "bg-red-100 text-red-800" : c.phase === "pre" ? "bg-stone-100 text-stone-400" : "bg-stone-100"}`}
-      title={c.phase === "pre" ? t("notStarted") : t("elapsed")} data-testid="timer">
-      {formatTime(c.elapsedSec)}{target > 0 && <span className="text-sm text-stone-500"> / {formatTime(target)}</span>}
     </div>
   );
 }
@@ -176,7 +153,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
   ];
   return (
     <div className="shrink-0 border-b border-stone-200 bg-surface px-4 py-3 text-sm" onClick={onClose}>
-      <div className="grid gap-x-8 gap-y-1 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-3">
         {rows.map(([k, v]) => <div key={k}><kbd className="rounded bg-stone-100 px-1.5 py-0.5 text-xs">{k}</kbd> <span className="text-stone-500">{v}</span></div>)}
       </div>
     </div>

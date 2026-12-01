@@ -36,13 +36,13 @@ export function Notes({ sermon, c }: { sermon: Sermon; c: Controller }) {
         return (
           <section key={p.id} ref={(el) => { pointRefs.current[p.id] = el; }}
             className={`rounded-xl border bg-surface transition ${open ? "border-gold-400 shadow-sm ring-1 ring-gold-200" : "border-stone-200"}`} data-testid="console-point">
-            <div className="flex w-full items-center gap-3 px-4 py-3 text-left">
-              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => c.setPointIndex(i)} aria-expanded={open}>
+            <div className="flex w-full items-center gap-3 px-4 text-left">
+              <button className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2.5 text-left" onClick={() => c.setPointIndex(i)} aria-expanded={open}>
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${open ? "bg-gold-500 text-white" : i < c.pointIndex ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-600"}`}>{i + 1}</span>
                 <span className={`min-w-0 flex-1 font-semibold ${open ? "text-xl" : "truncate text-stone-700"}`}>{p.title || "…"}</span>
               </button>
               {!open && (
-                <span className="hidden max-w-[55%] flex-wrap justify-end gap-1 md:flex">
+                <span className="hidden max-w-[55%] flex-wrap justify-end gap-1 xl:flex">
                   {verses.map((v) => <VerseChip key={v.id} v={v} sermon={sermon} c={c} />)}
                   {media.map((m) => <MediaChip key={m.id} cue={m} c={c} />)}
                 </span>
@@ -51,10 +51,10 @@ export function Notes({ sermon, c }: { sermon: Sermon; c: Controller }) {
               <ChevronDown className={`h-4 w-4 shrink-0 text-stone-400 transition-transform ${open ? "" : "-rotate-90"}`} />
             </div>
             {open && (
-              <div className="space-y-3 px-4 pb-4 pl-14">
+              <div className="space-y-3 px-4 pb-4 sm:pl-14">
                 {p.notes && <div className="whitespace-pre-wrap text-[1.15rem] leading-relaxed text-stone-800" data-testid="point-notes">{p.notes}</div>}
                 {(verses.length > 0 || media.length > 0) && (
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
                     {verses.map((v, vi) => <VerseTile key={v.id} v={v} n={vi + 1} sermon={sermon} c={c} />)}
                     {media.map((m) => <MediaTile key={m.id} cue={m} c={c} />)}
                   </div>
@@ -188,7 +188,7 @@ function GeneralSection({ sermon, c, verses, media }: { sermon: Sermon; c: Contr
         </button>
       </div>
       {(verses.length > 0 || media.length > 0) && (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
           {verses.map((v, i) => <VerseTile key={v.id} v={v} n={i + 1} sermon={sermon} c={c} />)}
           {media.map((m) => <MediaTile key={m.id} cue={m} c={c} />)}
         </div>

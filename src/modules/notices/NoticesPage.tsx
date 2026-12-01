@@ -50,7 +50,7 @@ export function NoticesPage() {
 
       {draft && (
         <section className="card space-y-4 p-5" data-testid="notice-form">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div><label className="label" htmlFor="nt">{t("noticeTitle")}</label><input id="nt" className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Youth retreat" autoFocus /></div>
             <div><FieldLabel htmlFor="ntTe" value={draft.titleTe} onChange={(v) => setDraft({ ...draft, titleTe: v })}>{t("noticeTitleTe")}</FieldLabel><input id="ntTe" className="input" value={draft.titleTe} onChange={(e) => setDraft({ ...draft, titleTe: e.target.value })} /></div>
             <div className="sm:col-span-2"><label className="label" htmlFor="nd">{t("noticeDetails")}</label><textarea id="nd" className="input min-h-16" value={draft.details} onChange={(e) => setDraft({ ...draft, details: e.target.value })} placeholder="Venue, timing, who to contact…" /></div>

@@ -22,11 +22,13 @@ export interface PrayerChoice { topic: { te: string; en: string }; leader: strin
  * Screens as tools. Tap = show it; tap the active tool again = back to what
  * was on before. Tools with ▾ also open a sub-menu row (collapsible).
  */
-export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer, showKeys }: {
+export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer, showKeys, compact = false }: {
   c: Controller; sermon: Sermon; settings: ChurchSettings;
   menu: Menu; setMenu: (m: Menu) => void;
   prayer: PrayerChoice; setPrayer: (p: PrayerChoice) => void;
   showKeys: () => void;
+  /** Phone (D-025): one row that scrolls sideways, larger touch targets, no keyboard help. */
+  compact?: boolean;
 }) {
   const t = useT();
   const { actions, state } = c;
@@ -44,7 +46,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
   const showNotices = (items = chosen) => { if (items.length) actions.notices(items); };
 
   const btn = (active: boolean, open = false) =>
-    `flex min-w-[4.6rem] flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 text-sm font-semibold leading-tight transition ${
+    `flex ${compact ? "min-h-12 min-w-[4.4rem] shrink-0 snap-start text-[13px] [@media(max-height:500px)]:min-h-10 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-1.5" : "min-w-[4.6rem] text-sm"} flex-col items-center justify-center rounded-lg border px-2.5 py-1.5 font-semibold leading-tight transition ${
       open ? "border-stone-800 bg-stone-800 text-stone-50" : active ? "border-gold-500 bg-gold-100 text-gold-900" : "border-stone-200 bg-surface text-stone-700 hover:border-gold-400"
     }`;
   const small = (s: string) => <span className="text-[10px] font-medium opacity-70">{s}</span>;
@@ -54,7 +56,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
 
   return (
     <div className="shrink-0 border-b border-stone-200 bg-stone-50" data-testid="toolbar">
-      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
+      <div className={compact ? "flex snap-x items-center gap-1.5 overflow-x-auto px-3 py-2 [scrollbar-width:none]" : "flex flex-wrap items-center gap-1.5 px-3 py-2"} data-testid="tools-row">
         <button className={btn(k === "welcome")} onClick={tool("welcome", actions.welcome)} data-testid="btn-welcome"><Sparkles className="h-4 w-4" />{t("welcomeScreen")}</button>
         <button className={btn(k === "prayer", menu === "prayer")} onClick={tool("prayer", () => showPrayer(), { menu: "prayer" })} data-testid="btn-prayer" title="R"><Flame className="h-4 w-4" />{t("prayer")} ▾</button>
         <button className={btn(k === "offering")} onClick={tool("offering", () => actions.offering(settings.payment))} data-testid="btn-offering"><HandCoins className="h-4 w-4" />{t("offering")}</button>
@@ -70,18 +72,20 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
         <button className={btn(k === "camera")} onClick={tool("camera", actions.camera)} data-testid="btn-camera" title="C"><Camera className="h-4 w-4" />{t("camera")}</button>
         <button className={btn(k === "logo")} onClick={tool("logo", actions.logo)} title="L"><span className="text-base leading-4">✝</span>{t("logo")}</button>
         <button className={btn(k === "blank")} onClick={tool("blank", actions.blank)} data-testid="btn-blank" title="B"><Circle className="h-4 w-4 fill-current" />{t("blank")}</button>
-        <span className="mx-1 h-9 w-px bg-stone-200" />
+        <span className="mx-1 h-9 w-px shrink-0 bg-stone-200" />
         <button className={btn(false, menu === "bible")} onClick={() => setMenu(menu === "bible" ? null : "bible")} data-testid="btn-bible"><Languages className="h-4 w-4" />{t("bible")} ▾{small(langLabel)}</button>
         <div className={`${btn(false)} flex-row gap-1`} title={t("textSize")}>
-          <button className="rounded px-1.5 hover:bg-stone-100" onClick={() => actions.setFontScale(state.fontScale - 0.1)} aria-label="Smaller text">A−</button>
+          <button className="min-h-8 rounded px-2 hover:bg-stone-100" onClick={() => actions.setFontScale(state.fontScale - 0.1)} aria-label="Smaller text">A−</button>
           <span className="w-9 text-center text-xs tabular-nums">{Math.round(state.fontScale * 100)}%</span>
-          <button className="rounded px-1.5 hover:bg-stone-100" onClick={() => actions.setFontScale(state.fontScale + 0.1)} aria-label="Larger text">A+</button>
+          <button className="min-h-8 rounded px-2 hover:bg-stone-100" onClick={() => actions.setFontScale(state.fontScale + 0.1)} aria-label="Larger text">A+</button>
         </div>
         <button className={btn(state.overlayOnCamera)} onClick={() => actions.setOverlay(!state.overlayOnCamera)} title={t("overlayOnCamera")} data-testid="btn-overlay">
           <Layers className="h-4 w-4" />{t("overlay")}{small(state.overlayOnCamera ? t("onCamera") : t("fullScreen"))}
         </button>
-        <span className="flex-1" />
-        <button className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" onClick={showKeys} title={t("shortcuts")}><Keyboard className="h-5 w-5" /></button>
+        {!compact && <>
+          <span className="flex-1" />
+          <button className="rounded-lg p-2 text-stone-500 hover:bg-stone-100" onClick={showKeys} title={t("shortcuts")}><Keyboard className="h-5 w-5" /></button>
+        </>}
       </div>
 
       {menu === "prayer" && (
@@ -149,7 +153,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
 function SubMenu({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-amber-50/60 px-4 py-2" data-testid="tool-submenu">
+    <div className="flex max-h-[40dvh] flex-wrap items-center gap-2 overflow-y-auto border-t border-stone-200 bg-amber-50/60 px-4 py-2" data-testid="tool-submenu">
       {children}
       <span className="flex-1" />
       <button className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-stone-500 hover:bg-stone-100" onClick={onClose}><ChevronUp className="h-3.5 w-3.5" />{t("collapse")}</button>

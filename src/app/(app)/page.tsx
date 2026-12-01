@@ -65,7 +65,7 @@ export default function Dashboard() {
       {groups.map(([label, list]) => list.length > 0 && (
         <section key={label}>
           <h2 className="label mb-2">{label}</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {list.map((s) => <SermonCard key={s.id} sermon={s} isToday={s.date === today} />)}
           </div>
         </section>
@@ -86,7 +86,7 @@ function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }
           <div className="text-xs text-stone-500">
             {new Date(s.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {s.serviceName}
           </div>
-          <Link href={`/sermons/${s.id}`} className="mt-0.5 block truncate text-lg font-semibold hover:text-gold-700">
+          <Link href={`/sermons/${s.id}`} className="mt-0.5 block truncate py-1 text-lg font-semibold hover:text-gold-700">
             {s.title || <span className="italic text-stone-400">Untitled</span>}
           </Link>
           {s.speaker && <div className="text-sm text-stone-500">{s.speaker}</div>}

@@ -168,7 +168,7 @@ function InviteForm({ churchId, userId, churchName, roles, onCreated }: { church
   return (
     <section className="card space-y-3 p-5" data-testid="invite-form">
       <h2 className="flex items-center gap-2 font-semibold"><UserPlus className="h-4 w-4" />{t("inviteMember")}</h2>
-      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
         <div><label className="label" htmlFor="invite-email">{t("email")}</label><input id="invite-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" required /></div>
         <div>
           <label className="label" htmlFor="invite-role">{t("role")}</label>

@@ -59,7 +59,7 @@ export default function LibraryPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("library")}</h1>
-      {can.edit && <div className="grid gap-4 md:grid-cols-2">
+      {can.edit && <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="card space-y-3 p-5">
           <h2 className="flex items-center gap-2 font-semibold"><Upload className="h-4 w-4" />{t("uploadFile")}</h2>
           <p className="text-sm text-stone-500">Stored on this computer — plays without internet.</p>
@@ -82,7 +82,7 @@ export default function LibraryPage() {
       </div>}
 
       {items && items.length === 0 && <div className="card p-8 text-center text-stone-500">{t("emptyLibrary")}</div>}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items?.map((m) => <MediaCard key={m.id} item={m} onDelete={can.edit ? () => remove(m) : undefined} />)}
       </div>
     </div>

@@ -46,15 +46,15 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
 
   const save = async () => { await flush(); setFlash(true); setTimeout(() => setFlash(false), 1800); };
   return (
-    <div className="flex h-screen flex-col bg-stone-100 text-stone-900" data-mode="edit">
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 py-2">
+    <div className="flex h-dvh flex-col bg-stone-100 text-stone-900" data-mode="edit">
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link href="/" className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-lg font-semibold">{sermon.title || "Untitled"}</span>
             <span className="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-800">{t("edit")}</span>
           </div>
-          <div className="text-xs text-stone-500">{sermon.date} · {sermon.serviceName}</div>
+          <div className="truncate text-xs text-stone-500">{sermon.date} · {sermon.serviceName}</div>
         </div>
         <UserMenu compact />
         <span className="flex items-center gap-1.5 text-sm" title={t("autoSaveHint")} data-testid="save-status">
@@ -64,13 +64,17 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
             <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-700"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("saving")}</span>
           )}
         </span>
-        <button className="btn-secondary" onClick={save}><Save className="h-4 w-4" />{t("save")}</button>
-        <button className="btn-secondary" onClick={() => setMode("plan")} data-testid="mode-done"><Check className="h-4 w-4" />{t("done")}</button>
-        <button className="btn-primary" onClick={() => setMode("live")} data-testid="save-and-start"><Play className="h-4 w-4" />{t("saveAndStart")}</button>
+        {/* Phones: the three actions get their own full-width row. */}
+        <div className="flex basis-full gap-2 sm:basis-auto">
+          <button className="btn-secondary flex-1 sm:flex-none" onClick={save}><Save className="h-4 w-4" />{t("save")}</button>
+          <button className="btn-secondary flex-1 sm:flex-none" onClick={() => setMode("plan")} data-testid="mode-done"><Check className="h-4 w-4" />{t("done")}</button>
+          {can.live && <button className="btn-primary flex-[1.6] sm:flex-none" onClick={() => setMode("live")} data-testid="save-and-start"><Play className="h-4 w-4" />{t("saveAndStart")}</button>}
+        </div>
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
-        <div className="min-h-0 overflow-y-auto p-4"><EditContent sermon={sermon} update={update} /></div>
-        <aside className="min-h-0 overflow-y-auto border-l border-stone-200 p-4"><EditDetails sermon={sermon} update={update} /></aside>
+      {/* Phones: one scrolling column (content, then details). Wider: side by side. */}
+      <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,1fr)_minmax(300px,38%)] md:overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(380px,34%)]">
+        <div className="p-3 sm:p-4 md:min-h-0 md:overflow-y-auto"><EditContent sermon={sermon} update={update} /></div>
+        <aside className="border-t border-stone-200 p-3 sm:p-4 md:min-h-0 md:overflow-y-auto md:border-l md:border-t-0"><EditDetails sermon={sermon} update={update} /></aside>
       </div>
     </div>
   );

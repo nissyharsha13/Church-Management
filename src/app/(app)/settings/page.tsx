@@ -72,8 +72,8 @@ export default function SettingsPage() {
       <section className="card p-5">
         <h2 className="mb-1 font-semibold">{t("churchProfile")}</h2>
         <p className="mb-4 text-sm text-stone-500">{t("churchProfileHint")}</p>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2 flex items-center gap-4 rounded-lg border border-gold-200 bg-gold-50/40 p-3">
               <div className="theme-fixed flex h-20 w-20 items-center justify-center rounded-lg bg-stone-900"><ChurchLogo className="h-16 w-16" shine /></div>
               <div className="space-y-2">
@@ -117,7 +117,7 @@ export default function SettingsPage() {
               <span className="label mb-0">{t("screenPreview")}</span>
               <div className="flex overflow-hidden rounded-lg border border-stone-200 text-xs">
                 {(["welcome", "ended"] as const).map((v) => (
-                  <button key={v} onClick={() => setPreview(v)} className={`px-2.5 py-1 ${preview === v ? "bg-gold-100 font-semibold text-gold-900" : "text-stone-600"}`}>
+                  <button key={v} onClick={() => setPreview(v)} className={`px-2.5 py-1 pointer-coarse:py-2 ${preview === v ? "bg-gold-100 font-semibold text-gold-900" : "text-stone-600"}`}>
                     {v === "welcome" ? t("previewBefore") : t("previewAfter")}
                   </button>
                 ))}
@@ -191,8 +191,8 @@ function PaymentSettings({ value: p, onChange, preview }: { value: PaymentConfig
     <section className="card p-5" data-testid="payment-settings">
       <h2 className="mb-1 font-semibold">{t("paymentConfig")}</h2>
       <p className="mb-4 text-sm text-stone-500">{t("paymentHint")}</p>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div><FieldLabel htmlFor="pay-messageTe" value={p.messageTe} onChange={(v) => set("messageTe", v)}>{t("offeringMessageTe")}</FieldLabel><input id="pay-messageTe" className="input" value={p.messageTe} onChange={(e) => set("messageTe", e.target.value)} /></div>
           {input("messageEn", t("offeringMessageEn"))}
           {input("upiId", t("upiId"), "divinechurch@okaxis")}

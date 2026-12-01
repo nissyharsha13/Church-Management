@@ -122,7 +122,7 @@ function Details({ user, churchId }: { user: SessionUser; churchId: string }) {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div><label className="label" htmlFor="first-name">{t("firstName")} *</label><input id="first-name" className="input" value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" required /></div>
         <div><label className="label" htmlFor="last-name">{t("lastName")}</label><input id="last-name" className="input" value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></div>
         <div className="sm:col-span-2">

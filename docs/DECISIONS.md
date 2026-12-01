@@ -185,3 +185,21 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
 - **No double adds:** checking and adding happen in one IndexedDB transaction, so a quick double click can't add a sample twice.
 - **Dates:** sample 1 is today (ready to try at once); the others fall on real Sundays around today (next Sunday, last Sunday, two Sundays ago), and the Christmas sermon on the coming 25 December. So Today, Upcoming and Past all show something, and past ones are marked Delivered.
 - **When all five are there:** the button shows `5/5` and is disabled. A tooltip (on a wrapper, because browsers don't show tooltips on disabled buttons) and a short line under it say all five are added and that deleting one lets it be added again.
+
+## D-025 — Phones and tablets (2026-12-01)
+- **Sermon page on a phone** (narrower than 768 px, or shorter than 500 px when held sideways): its own compact layout, `CompactSession`.
+  - **Header:** one line (back · title · timer · you · Start / Edit or ⋮).
+  - **Status strip (live):** the three lights as one button, the stream button, and **End sermon** when the screen is at least 380 px wide. Narrower phones put End sermon in ⋮. In landscape the strip sits inside the header to save height.
+  - **Tools:** one row that scrolls sideways.
+  - **Notes:** most of the screen.
+  - **Bottom bar:** ◀ · a live thumbnail and the name of what's on screen (tap it to open **Screens · OBS · YouTube** as a panel from the bottom) · **NEXT ▶** showing what it will show next.
+  - **Preview question settled:** a small live thumbnail is always visible in the bottom bar, and the full screens open on tap. The notes keep the space and the pastor still sees what the congregation sees.
+- **Tablet** (768–1023 px): the desktop layout, with notes and screens **side by side** (not stacked); the header wraps instead of squeezing the title; verse tiles size to the space.
+- **Other pages on phones:** a **bottom tab bar** with labels (Sermons, Library, Notices, Team, Settings). It lives outside the header on purpose: the header's blur would otherwise pin a fixed bar to the header. The top bar keeps the logo, sync status and the name menu. Tablets show the links in the header (icons, with labels from 1024 px).
+- **No page may be wider than the screen.** A phone then zooms the whole page out (which hid the tab bar below the screen). The cause was grids whose single column sized itself to its content (a long title cut off with "…" made the card 480 px wide). All such grids now use `grid-cols-1` (a column that follows the screen width). The mobile test checks that the layout width equals the screen width on every page.
+- **Comfort:**
+  - **Full screen height:** pages use the *visible* height (`100dvh`), so the bottom bar isn't hidden behind the phone browser's address bar.
+  - **The notch and home bar:** content is padded with the safe-area insets (`viewport-fit=cover`).
+  - **Bigger touch targets:** on touch screens, checkboxes and small buttons get bigger.
+  - **Screen stays awake:** during a live service the screen doesn't dim or lock (Wake Lock, taken again when the tab comes back into view).
+- **Tests:** `npm run test:e2e:mobile` — phone portrait and landscape, a narrow phone and a tablet, with screenshots.

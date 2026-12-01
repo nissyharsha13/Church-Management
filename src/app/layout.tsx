@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/noto-sans";
 import "@fontsource-variable/noto-sans-telugu";
 import "@fontsource/cinzel/500.css";
@@ -11,6 +11,14 @@ import { SessionProvider } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Divine Church",
   description: "Sermon planning and live presentation for churches",
+};
+
+/** Phones (D-025): use the whole screen incl. around the notch; pages pad themselves with the safe-area insets. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0c0a09" }],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

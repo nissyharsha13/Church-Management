@@ -80,11 +80,11 @@ function PresentationTab({ c }: { c: Controller }) {
 }
 
 /** What a screen shows now (same renderer as the real screens). */
-function Monitor({ c, audience }: { c: Controller; audience: "hall" | "stream" }) {
+export function Monitor({ c, audience, className = "" }: { c: Controller; audience: "hall" | "stream"; className?: string }) {
   const wantsCamera = audience === "hall" && !!c.state.hallCamera && c.state.cameraOn;
   const { stream } = useCameraStream(wantsCamera, c.state.cameraDeviceId);
   return (
-    <div className="aspect-video overflow-hidden rounded-lg ring-1 ring-slate-700" data-testid="monitor">
+    <div className={`aspect-video overflow-hidden rounded-lg ring-1 ring-slate-700 ${className}`} data-testid="monitor">
       <Stage state={c.state} audience={audience} cameraStream={stream} renderMedia={(scene) => <MediaPreview c={c} scene={scene} />} />
     </div>
   );

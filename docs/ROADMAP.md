@@ -10,7 +10,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided t
 
 | # | Next up (in this order) | Status | Depends on | Size |
 |---|---|---|---|---|
-| 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ⬜ | — | M |
+| 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ✅ (D-025) | — | M |
 | 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⬜ | (1) for the phone console | L |
 | 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | ⬜ | 5a (per-church set-up) recommended first | XL |
 | 4 | [Seasonal themes (Christmas, New Year, Good Friday, Easter…)](#4-seasonal-themes) | ⬜ | (3) for the website part | M |
@@ -50,7 +50,9 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
   - large, clear buttons for dim church lighting.
 - **Tests:** phone and tablet sizes, portrait and landscape, with screenshots, in the automated tests.
 
-**Open question:** on a phone, should the preview of the screens stay visible (small), or open only when tapped?
+**Done (D-025).**
+- The screens preview: a small live thumbnail is always in the bottom bar, and the full Screens · OBS · YouTube panel opens on tap.
+- **Next for this item:** try it on the pastor's own phone during a rehearsal and adjust: text sizes, what the bottom bar shows, and whether the tools row needs reordering.
 
 ---
 
@@ -291,6 +293,13 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 - Media library: videos, pictures, YouTube with start and end times.
 - Telugu transliteration (D-011); autosave; duplicate.
 - **Five different sample sermons for demos and testing:** each click adds the next one, never a repeat; the button is disabled once all five are there (D-024).
+
+**Phones and tablets (D-025)**
+- **Sermon page on a phone:** a one-line header and status strip, a tools row that scrolls sideways, the notes, and a bottom bar (◀ · on screen now · NEXT ▶). Screens, OBS and YouTube open in a panel from the bottom. Works in portrait and landscape.
+- **End sermon:** on the screen when there's room, otherwise in ⋮.
+- **Screen stays awake** during a live service.
+- **Tablets:** notes and screens side by side.
+- **Other pages:** a bottom tab bar on phones; no page wider than the screen; bigger touch targets.
 
 **Live service**
 - One sermon page with Plan, Edit and Live (D-019):

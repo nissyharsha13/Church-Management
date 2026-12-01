@@ -18,7 +18,7 @@ export function StreamingSettings() {
         OBS on the church computer sends the video; this app creates the YouTube broadcast, loads the stream key into OBS and lets the console go live.
         The YouTube channel is connected once for the whole team; OBS is set up on each computer that streams. Tap <span className="font-medium">How to connect</span> for step-by-step help.
       </p>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <YouTubeCard />
         <ObsCard />
       </div>
@@ -107,7 +107,7 @@ function YouTubeCard() {
           </div>
           <p className="text-xs text-emerald-700" data-testid="youtube-shared">Connected for the whole team — anyone who runs a service can go live on this channel.</p>
           {settings && st.canManage && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-sm">
                 <span className="label">New broadcasts are</span>
                 <select className="input" value={settings.streamPrivacy} onChange={(e) => saveDefault({ streamPrivacy: e.target.value as ChurchSettings["streamPrivacy"] })}>
@@ -170,7 +170,7 @@ function ObsCard() {
     <div className="rounded-lg border border-stone-200 p-4" data-testid="obs-card">
       <div className="mb-3 flex items-center gap-2 font-medium"><Plug className="h-4 w-4" />OBS on this computer<HelpButton guide="obs" label className="ml-auto" /></div>
       <p className="mb-3 text-xs text-stone-500">In OBS: Tools → WebSocket Server Settings → Enable, then copy the password here. Saved on this computer only.</p>
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <input className="input" value={conn.url} onChange={(e) => setConn({ ...conn, url: e.target.value })} aria-label="OBS address" />
         <input className="input" type="password" placeholder="Password" value={conn.password} onChange={(e) => setConn({ ...conn, password: e.target.value })} aria-label="OBS password" />
         <button className="btn-primary" onClick={test} disabled={obs.status === "connecting"} data-testid="obs-test">

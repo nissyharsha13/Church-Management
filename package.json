@@ -13,7 +13,8 @@
     "bibles:build": "node scripts/bibles/build.mjs .bible-sources",
     "auth:hash": "node scripts/auth/hash-password.mjs",
     "test:e2e:stream": "node tests/e2e/streaming.cjs",
-    "test:e2e:team": "node tests/e2e/team.cjs"
+    "test:e2e:team": "node tests/e2e/team.cjs",
+    "test:e2e:mobile": "node tests/e2e/mobile.cjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans": "^5.3.0",
