@@ -43,6 +43,12 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     const [first, second] = [await verse.nth(0).innerText(), await verse.nth(1).innerText()];
     ok(/[\u0C00-\u0C7F]/.test(first) && /^[\x00-\x7F’]+$/.test(second), "Bible verses: Telugu first, English underneath");
     ok(await visitor.getByTestId("site-lang").count() === 0, "there is no language switch");
+    ok(await visitor.getByTestId("site-social").getByRole("link", { name: "YouTube" }).count() === 1, "the footer links to the church's YouTube channel");
+    await visitor.goto(BASE + "/about");
+    const bitext = visitor.getByTestId("site-bitext").first();
+    ok(/[\u0C00-\u0C7F]/.test(await bitext.innerText()) && /God's Word|Holy Spirit/.test(await bitext.innerText()), "About: English with the Telugu beside it");
+    ok(await visitor.getByTestId("site-pillars").locator("> div").count() === 7, "About: the seven marks of the Acts 2 church");
+    await visitor.screenshot({ path: `${OUT}/w1b-about.png`, fullPage: true });
     await visitor.screenshot({ path: `${OUT}/w1-home.png`, fullPage: true });
     await visitor.getByTestId("site-account").click();
     await visitor.waitForURL(/\/login/);
@@ -137,6 +143,36 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     ok(true, "published versions are listed");
     await admin.screenshot({ path: `${OUT}/w4-editor.png` });
 
+    // 5b. Photos and social links (D-030).
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGNwav2CFTEMLQkAGc1uwRO7N3AAAAAASUVORK5CYII=", "base64");
+    await admin.getByTestId("site-page-about").click();
+    await admin.locator("[data-testid=site-fields][data-ready]").waitFor();
+    const photo = admin.getByTestId("photo-about-photo");
+    await photo.getByTestId("photo-input").setInputFiles({ name: "church.png", mimeType: "image/png", buffer: PNG });
+    await photo.getByTestId("photo-preview").waitFor({ timeout: 20000 });
+    const src = await photo.getByTestId("photo-preview").getAttribute("src");
+    ok(/\/storage\/v1\/object\/public\/site-media\/[0-9a-f-]{36}\/about-photo-/.test(src), "a photo uploads to the church's public website folder");
+    ok((await admin.request.get(src)).ok(), "the uploaded photo can be opened by anyone");
+    await admin.getByTestId("site-save").click();
+    await admin.getByTestId("site-message").filter({ hasText: /saved/i }).waitFor();
+    const [aboutPreview] = await Promise.all([admin.context().waitForEvent("page"), admin.getByTestId("site-preview").click()]);
+    await aboutPreview.getByTestId("site-about-photo").waitFor();
+    ok((await aboutPreview.getByTestId("site-about-photo").getAttribute("src")) === src, "the About page shows the photo");
+    await aboutPreview.close();
+    const anonUpload = await anon.storage.from("site-media").upload(`${churchId}/hack.jpg`, PNG, { contentType: "image/png" });
+    ok(!!anonUpload.error, "visitors can't upload website photos");
+    await admin.getByTestId("site-page-site").click();
+    await admin.locator("[data-testid=site-fields][data-ready]").waitFor();
+    await admin.getByTestId("site-field-facebook").locator("input").fill("https://www.facebook.com/e2e-test-church");
+    await admin.getByTestId("site-field-shortsMode").locator("select").selectOption("popular");
+    await admin.getByTestId("site-publish").click();
+    await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
+    const { data: pub2 } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
+    ok(pub2?.pages?.site?.facebook?.en === "https://www.facebook.com/e2e-test-church" && pub2?.pages?.site?.shortsMode?.en === "popular", "social links and the Shorts setting are published");
+    // Clean up the test photos.
+    const { data: files } = await adminApi.storage.from("site-media").list(churchId);
+    if (files?.length) await adminApi.storage.from("site-media").remove(files.map((f) => `${churchId}/${f.name}`));
+
     // 6. Show a sermon and a notice on the website.
     await admin.goto(BASE + "/app");
     await admin.getByRole("button", { name: /sample sermon/i }).click();
@@ -166,6 +202,7 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     await viewer.getByTestId("website-editor").waitFor();
     ok(await viewer.getByTestId("site-publish").count() === 0, "a website editor has Save draft but no Publish");
     await viewer.getByTestId("site-page-about").click();
+    await viewer.locator("[data-testid=site-fields][data-ready]").waitFor();
     await viewer.getByTestId("site-field-intro").locator('[data-lang="en"]').fill("Draft by the website editor");
     await viewer.getByTestId("site-save").click();
     await viewer.getByTestId("site-message").filter({ hasText: /saved/i }).waitFor();

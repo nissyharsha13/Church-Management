@@ -6,7 +6,8 @@ import { L } from "./labels";
 import type { SiteData } from "./types";
 import { AccountLink } from "./client";
 import { Verse } from "./text";
-export { Lines, Paras, Verse } from "./text";
+import { SocialLinks } from "./social";
+export { BiHeading, BiLines, BiText, Lines, pairLines, Paras, Verse } from "./text";
 
 /*
  * Website look (D-029): navy and ivory with one solid brass accent; Playfair Display headings; flat, solid
@@ -36,7 +37,7 @@ export function pageText(site: SiteData, key: SitePageKey): { text: (field: stri
   const f = facts(site);
   const bi = (field: string): Bi => {
     const v = content[field] ?? { en: "", te: "" };
-    return { en: fill(v.en, f), te: v.te };
+    return { en: fill(v.en, f), te: fill(v.te, f, "te") };
   };
   return { text: (field) => bi(field).en, bi };
 }
@@ -107,6 +108,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
               <span className="font-[family-name:var(--font-serif-display)] text-xl font-semibold text-ivory">{c.name}</span>
             </div>
             {c.nameTe && <p lang="te" className="text-sm text-brass-300">{c.nameTe}</p>}
+            <SocialLinks site={site} className="pt-3" />
           </div>
           <div className="space-y-3 text-sm">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{L.joinUs}</h2>
@@ -116,7 +118,6 @@ export function SiteFooter({ site }: { site: SiteData }) {
           </div>
           <nav className="grid grid-cols-2 content-start gap-x-6 gap-y-2 text-sm" aria-label="Footer">
             {NAV.map((n) => <Link key={n.href} href={n.href} className="hover:text-ivory">{n.label}</Link>)}
-            {c.youtubeUrl && <a href={c.youtubeUrl} className="hover:text-ivory" rel="noopener">YouTube</a>}
           </nav>
         </div>
         <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-navy-800 pt-6 pb-[env(safe-area-inset-bottom)] text-xs text-navy-300">

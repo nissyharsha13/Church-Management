@@ -274,3 +274,32 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - Buttons are rounded and flat: brass with navy text (main action), outlined (second action).
   - The website is always light, whatever theme a team member uses in the app.
 - `<html lang>` is now `en` (the website's language).
+
+## D-030 — Website photos, bilingual About, social links and the YouTube channel (2026-12-01)
+- **Photos:** the Website tab uploads photos for the Home banner, the About page (church photo, pastor's portrait) and the Visit page (the venue).
+  - They are shrunk in the browser (longest side 2000 px, JPEG) and stored in a **public** storage bucket, `site-media/<church id>/…`. Only that church's website editors can upload, replace or delete them; anyone can view them, as for any website image.
+  - The Home banner sits behind the main heading with a solid navy layer over it, so the text stays readable.
+- **About page in English and Telugu:** rewritten around why the church began: to be true to God's Word, and a community built the way the Holy Spirit built the first church in Acts 2. It covers:
+  - why the church began;
+  - God's Word, with Psalm 119:105;
+  - community like the first church, with Acts 2:42;
+  - the seven marks of Acts 2:42-47: the Word, fellowship, breaking of bread, prayer, generosity, worship and welcome;
+  - what we believe, our story and the pastor.
+  - **Layout:** the Telugu sits beside the English in two columns on computers and tablets, so readers of either language can follow the same section. On phones the Telugu follows in a tinted panel. Lists pair each English line with its Telugu line.
+  - The Telugu is a first draft and needs a native speaker's review. Verses are taken from the app's Telugu OV and English BSB Bibles.
+- **Social links:** YouTube, Facebook, Instagram, WhatsApp and X links are set in the Website tab (Whole website) and shown as icons in the footer. YouTube defaults to the channel connected in Settings. Icons come from `simple-icons` (CC0).
+- **YouTube channel on the website:**
+  - **Source:** the channel the Admin connected in Settings → Live streaming (D-022). The website server reads that connection with the Supabase secret key, which Vercel already holds, so no new API key is needed. Without it, for example on a developer's computer, the pages fall back to the sermons in the app.
+  - **Sermons:** every recorded live stream from the channel, newest first, up to the latest 200 uploads. Each card opens the video on YouTube. Ordinary long videos are shown when the channel has no streams.
+  - **Home:**
+    - The live stream, else the next scheduled stream, else the latest sermon, as a large card.
+    - A **Shorts** row: the latest Shorts or the most watched, 4 to 12 of them, or switched off (Website tab → Whole website).
+    - The YouTube API doesn't mark Shorts, so videos of 3 minutes or less (YouTube's limit for Shorts) that aren't streams count as Shorts.
+  - **Live:**
+    - While a stream is live, or scheduled next, its player is embedded with that service's day, date and start time in Indian time.
+    - When the broadcast was created from a sermon in the app, the page also shows that sermon's title, speaker, service and verses (Telugu first) and summary.
+    - Otherwise it says "not live right now" and shows the latest sermon.
+    - The page checks again every minute while it is open.
+  - **Freshness and cost:** the 50 newest uploads are refreshed every 2 minutes (2 API units) and the archive every hour (8 units). This stays well under YouTube's 10,000 units a day.
+  - **Sermon details on the website:** `public_site` now also returns the details of sermons streamed **publicly** on YouTube (title, speaker, service, verses, summary), whether or not they are ticked "on the website", because their broadcasts are already public. Unlisted and private broadcasts are not included.
+- **Editor:** a page's fields stay locked until that page's saved text has loaded, so typing is never overwritten.

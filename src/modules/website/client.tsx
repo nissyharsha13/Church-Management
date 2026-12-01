@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { L } from "./labels";
 import { sendPrayerRequest } from "./actions";
@@ -71,4 +72,14 @@ export function PrayerForm({ thanks }: { thanks: string }) {
       </button>
     </form>
   );
+}
+
+/** Re-reads the page from the server every few seconds while it is open and visible (Live page). */
+export function AutoRefresh({ seconds }: { seconds: number }) {
+  const router = useRouter();
+  useEffect(() => {
+    const id = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, seconds * 1000);
+    return () => clearInterval(id);
+  }, [router, seconds]);
+  return null;
 }

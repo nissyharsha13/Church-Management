@@ -45,3 +45,53 @@ export function Verse({ verse, reference, tone = "light", align = "center", size
     </figure>
   );
 }
+
+/**
+ * English paragraphs with the Telugu beside them (About page, D-030): two columns on wide screens; on phones the
+ * Telugu follows in a tinted panel. Without Telugu, just the English.
+ */
+export function BiText({ v, className = "" }: { v: Bi; className?: string }) {
+  const en = v.en.trim(), te = v.te.trim();
+  if (!en && !te) return null;
+  const enBlock = en && <Paras text={en} className="space-y-4 text-[17px] leading-relaxed text-ink/80" />;
+  if (!te) return <div className={className}>{enBlock}</div>;
+  return (
+    <div className={`grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-12 ${className}`} data-testid="site-bitext">
+      {enBlock}
+      <div lang="te" className="rounded-2xl bg-parchment p-5 lg:rounded-none lg:border-l lg:border-brass-200 lg:bg-transparent lg:py-0 lg:pl-10 lg:pr-0">
+        <Paras text={te} className="space-y-4 font-[family-name:var(--font-telugu-serif)] text-[16px] leading-loose text-navy-900" />
+      </div>
+    </div>
+  );
+}
+
+/** A heading in English with its Telugu underneath. */
+export function BiHeading({ v, className = "" }: { v: Bi; className?: string }) {
+  return (
+    <div className={className}>
+      <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold leading-tight text-navy-950 sm:text-4xl">{v.en}</h2>
+      {v.te.trim() && <p lang="te" className="mt-2 font-[family-name:var(--font-telugu-serif)] text-lg text-brass-700">{v.te}</p>}
+    </div>
+  );
+}
+
+/** Pairs the English and Telugu lines of a list (same order). */
+export function pairLines(v: Bi): { en: string; te: string }[] {
+  const en = v.en.split("\n").map((l) => l.trim()).filter(Boolean);
+  const te = v.te.split("\n").map((l) => l.trim()).filter(Boolean);
+  return en.map((line, i) => ({ en: line, te: te[i] ?? "" }));
+}
+
+/** A list with each English line followed by its Telugu line. */
+export function BiLines({ v, className = "" }: { v: Bi; className?: string }) {
+  return (
+    <ul className={`space-y-4 ${className}`}>
+      {pairLines(v).map((l, i) => (
+        <li key={i} className="relative pl-6 before:absolute before:left-0 before:top-[0.65em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-brass-400">
+          <span className="block text-[17px] leading-relaxed text-ink/85">{l.en}</span>
+          {l.te && <span lang="te" className="mt-1 block font-[family-name:var(--font-telugu-serif)] text-[15px] leading-loose text-navy-700">{l.te}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}

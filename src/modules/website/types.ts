@@ -29,6 +29,8 @@ export interface SiteChurch {
   /** Uploaded logo (data URL) or "" for the bundled emblem */
   logo: string;
   logoGold: boolean;
+  /** The channel connected in Settings → Live streaming (D-030), when there is one */
+  youtube?: { id: string; title: string; url: string } | null;
   payment?: SitePayment;
 }
 
@@ -50,6 +52,8 @@ export interface SiteData {
   church: SiteChurch;
   pages: Partial<Record<SitePageKey, PageContent>>;
   sermons: SiteSermon[];
+  /** Sermons streamed publicly on YouTube: their details label the channel's videos and the live stream (D-030) */
+  streamed?: SiteSermon[];
   notices: SiteNotice[];
   /** True when showing unpublished drafts (preview in the app) */
   preview?: boolean;

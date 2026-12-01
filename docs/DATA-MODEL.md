@@ -41,3 +41,5 @@ status: "draft" | "ready" | "delivered"                  // set to delivered by 
 - Sermons and notices gain `onWebsite` (inside their `data`): listed on the website when true.
 - `prayer_requests` (church-wide table): the website form adds requests through `submit_prayer_request()` with `visibility = prayer_team`; Admin, Pastor and the prayer team read and update them in the app (`/app/prayer`).
 - Roles: `app_role` gains `website_editor` and `website_publisher` (D-028); `prayer_team` is now assignable on the Team page.
+- Storage bucket `site-media` (public, D-030): website photos at `<church id>/<page>-<field>-<random>.jpg`; written only by that church's website editors. Page fields hold the photo's public address.
+- `public_site()` also returns `church.youtube` (the connected channel's id, title and address) and `streamed` (sermons streamed publicly on YouTube, with their broadcast id) (D-030).

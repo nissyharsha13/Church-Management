@@ -124,7 +124,9 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 **Phase 1 done (D-028, D-029):** public pages in English with Telugu-first Bible verses, navy & gold design (Home, About, Visit, Sermons, Live, Notices, Give, Prayer), the Website tab (draft → preview → publish, history), Website editor / publisher roles, sermons and notices "on the website", the prayer form and the Prayer requests screen with a Prayer team role.
 - **Next for this item:**
   - the church reviews and publishes each page;
-  - photos on the website (Home banner, About, pastor) through the media library;
+  - ~~photos on the website~~ (done, D-030);
+  - ~~YouTube sermons, Shorts and the live stream on the website~~ (done, D-030);
+  - Facebook / Instagram feeds on the website (YouTube is in; these need their own connections);
   - a custom domain, then the app on `app.<domain>`;
   - phase 2 above.
 

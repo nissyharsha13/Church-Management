@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, Eye, ExternalLink, History, Loader2, RotateCcw, Save, Send } from "lucide-react";
+import { Check, Eye, ExternalLink, History, ImagePlus, Loader2, RotateCcw, Save, Send, X } from "lucide-react";
 import { db, DEFAULT_CHURCH_ID, noticeActive } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -28,6 +28,8 @@ export function WebsiteEditor() {
   const [page, setPage] = useState<SitePageKey>("home");
   const [form, setForm] = useState<PageContent>(() => withDefaults("home", null));
   const [dirty, setDirty] = useState(false);
+  /** The page whose text is in the form; fields stay locked while another page's text loads. */
+  const [loadedPage, setLoadedPage] = useState<SitePageKey | null>(null);
   const [busy, setBusy] = useState<"" | "save" | "publish" | "preview">("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [history, setHistory] = useState<Revision[] | null>(null);
@@ -45,7 +47,7 @@ export function WebsiteEditor() {
   useEffect(() => {
     if (!rows) return;
     const r = rows[page];
-    const id = setTimeout(() => { setForm(withDefaults(page, r?.draft ?? r?.published)); setDirty(false); setHistory(null); }, 0);
+    const id = setTimeout(() => { setForm(withDefaults(page, r?.draft ?? r?.published)); setDirty(false); setHistory(null); setLoadedPage(page); }, 0);
     return () => clearTimeout(id);
   }, [rows, page]);
 
@@ -153,15 +155,22 @@ export function WebsiteEditor() {
           <p className="text-xs text-stone-500">{t("siteTokens")}</p>
         </div>
 
-        <fieldset disabled={!rows} className="space-y-5">
+        <fieldset disabled={!rows || loadedPage !== page} className="space-y-5" data-testid="site-fields" data-ready={rows && loadedPage === page ? "" : undefined}>
         {def.fields.map((f) => (
           <div key={f.key} className="space-y-1.5" data-testid={`site-field-${f.key}`}>
             <div className="label">{f.label}</div>
             {f.help && <p className="-mt-1 text-xs text-stone-500">{f.help}</p>}
-            {(() => {
-              // English for page text; Telugu first, then English, for Bible verses (D-029).
-              const langs: ("en" | "te")[] = isBilingual(f.kind) ? ["te", "en"] : ["en"];
-              const single = f.kind === "line" || f.kind === "plain" || f.kind === "verseRef";
+            {f.kind === "image" ? (
+              <PhotoField churchId={ready.church.id} name={`${page}-${f.key}`} label={f.label} value={form[f.key]?.en ?? ""}
+                onChange={(url) => setField(f.key, "en", url)} onError={(text) => setMessage({ ok: false, text })} />
+            ) : f.kind === "select" ? (
+              <select className="input w-full sm:w-auto" value={form[f.key]?.en ?? ""} aria-label={f.label} onChange={(e) => setField(f.key, "en", e.target.value)} data-lang="en">
+                {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            ) : (() => {
+              // English for page text; Telugu first for Bible verses (D-029); English with Telugu beside it on About (D-030).
+              const langs: ("en" | "te")[] = f.kind === "verse" || f.kind === "verseRef" ? ["te", "en"] : isBilingual(f.kind) ? ["en", "te"] : ["en"];
+              const single = ["line", "plain", "url", "verseRef", "biline"].includes(f.kind);
               return (
                 <div className={`grid grid-cols-1 gap-2 ${langs.length > 1 ? "md:grid-cols-2" : ""}`}>
                   {langs.map((l) => {
@@ -170,12 +179,12 @@ export function WebsiteEditor() {
                       value: form[f.key]?.[l] ?? "",
                       lang: l,
                       "aria-label": langs.length > 1 ? `${f.label} (${t(l === "en" ? "inEnglish" : "inTelugu")})` : f.label,
-                      placeholder: langs.length > 1 ? t(l === "en" ? "inEnglish" : "inTelugu") : undefined,
+                      placeholder: langs.length > 1 ? t(l === "en" ? "inEnglish" : "inTelugu") : f.kind === "url" ? "https://" : undefined,
                       "data-lang": l,
                     };
                     return single
-                      ? <input key={l} {...props} onChange={(e) => setField(f.key, l, e.target.value)} />
-                      : <textarea key={l} {...props} rows={Math.min(10, Math.max(3, (form[f.key]?.[l] ?? "").split("\n").length + 1))} onChange={(e) => setField(f.key, l, e.target.value)} />;
+                      ? <input key={l} {...props} type={f.kind === "url" ? "url" : "text"} onChange={(e) => setField(f.key, l, e.target.value)} />
+                      : <textarea key={l} {...props} rows={Math.min(12, Math.max(3, (form[f.key]?.[l] ?? "").split("\n").length + 1))} onChange={(e) => setField(f.key, l, e.target.value)} />;
                   })}
                 </div>
               );
@@ -188,9 +197,9 @@ export function WebsiteEditor() {
         {!can.publish && <p className="text-xs text-stone-500">{t("publishOnlyPublishers")}</p>}
 
         <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-4">
-          <button className="btn-secondary" onClick={onSave} disabled={!!busy || !rows} data-testid="site-save">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{t("saveDraft")}</button>
-          {page !== "site" && <button className="btn-secondary" onClick={onPreview} disabled={!!busy || !rows} data-testid="site-preview"><Eye className="h-4 w-4" />{t("preview")}</button>}
-          {can.publish && <button className="btn-primary" onClick={onPublish} disabled={!!busy || !rows} data-testid="site-publish">{busy === "publish" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{t("publish")}</button>}
+          <button className="btn-secondary" onClick={onSave} disabled={!!busy || !rows || loadedPage !== page} data-testid="site-save">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{t("saveDraft")}</button>
+          {page !== "site" && <button className="btn-secondary" onClick={onPreview} disabled={!!busy || !rows || loadedPage !== page} data-testid="site-preview"><Eye className="h-4 w-4" />{t("preview")}</button>}
+          {can.publish && <button className="btn-primary" onClick={onPublish} disabled={!!busy || !rows || loadedPage !== page} data-testid="site-publish">{busy === "publish" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{t("publish")}</button>}
           <span className="flex-1" />
           <button className="btn-ghost" onClick={showHistory} data-testid="site-history"><History className="h-4 w-4" />{t("siteHistory")}</button>
           <button className="btn-ghost" onClick={onReset}><RotateCcw className="h-4 w-4" />{t("resetToStarting")}</button>
@@ -257,6 +266,54 @@ function OnWebsiteLists({ canEdit }: { canEdit: boolean }) {
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Shrinks a photo to at most `max` pixels on its longer side and saves it as JPEG (keeps uploads small). */
+async function shrink(file: File, max = 2000): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo"))), "image/jpeg", 0.85));
+}
+
+/** A website photo (D-030): upload (stored publicly in "site-media/<church>/"), preview, remove. */
+function PhotoField({ churchId, name, label, value, onChange, onError }: {
+  churchId: string; name: string; label: string; value: string; onChange: (url: string) => void; onError: (message: string) => void;
+}) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const blob = await shrink(file);
+      const path = `${churchId}/${name}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+      const sb = supabase();
+      const { error } = await sb.storage.from("site-media").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+      if (error) throw error;
+      onChange(sb.storage.from("site-media").getPublicUrl(path).data.publicUrl);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid={`photo-${name}`}>
+      {value ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt={label} className="h-24 w-36 rounded-lg border border-stone-200 object-cover" data-testid="photo-preview" />
+      ) : <div className="flex h-24 w-36 items-center justify-center rounded-lg border border-dashed border-stone-300 text-xs text-stone-400">{t("noPhoto")}</div>}
+      <label className={`btn-secondary cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{value ? t("replacePhoto") : t("uploadPhoto")}
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} data-testid="photo-input" />
+      </label>
+      {value && <button type="button" className="btn-ghost text-red-600" onClick={() => onChange("")}><X className="h-4 w-4" />{t("removePhoto")}</button>}
     </div>
   );
 }

@@ -111,8 +111,12 @@ team ──► /app/website (WebsiteEditor) ── site_pages.draft (RLS: websit
             Preview ──► /site-preview/… (signed in, uncached, drafts)
             Publish ──► publish_site_page() (publishers) ──► refreshSite() server action ──► updateTag("site")
 visitor ──► Prayer form ──► sendPrayerRequest() server action ──► submit_prayer_request() ──► /app/prayer
+website ──► getRecentVideos() / getArchiveVideos()  ("use cache", 2 min / 1 h; modules/website/youtube.ts)
+               ──► church_youtube (Supabase secret key) ──► Google token ──► YouTube Data API (uploads playlist + videos)
 ```
 
 - **English, with Telugu-first verses (D-029).** Page text is English; `Verse` (`modules/website/text.tsx`) shows a verse in Telugu with the English underneath. The site's fixed words live in `modules/website/labels.ts`, not the app dictionary (which follows a team member's app language). Look: navy/ivory/brass tokens (`--color-navy-*`, `--color-brass-*`, `ivory`, `parchment`, `ink`) and the `ui` class set in `modules/website/ui.tsx`.
 - **Content model** (`modules/website/content.ts`): each page has fields (`te` is used only by verse fields) and starting text that uses `{church}`, `{pastor}`, `{times}`, `{address}`, filled in from Settings. A page that was never published shows its starting text.
+- **YouTube (D-030):** `youtubeFeed.ts` sorts the channel's videos into live / upcoming / recorded streams / Shorts / videos (pure, unit-tested); `videoViews.tsx` draws Sermons, Live and the Home sections, matching each broadcast to its sermon in the app.
+- **Photos (D-030):** public bucket `site-media`, folder per church; the editor shrinks photos before upload.
 - **Addresses:** the proxy only guards `/app`, `/present`, `/display`, `/site-preview` and `/api`. Later, `app.<domain>` is mapped onto `/app` in the proxy.

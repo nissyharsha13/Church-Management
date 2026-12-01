@@ -8,7 +8,9 @@ import { PrayerForm } from "./client";
 import { PAGES } from "./content";
 import { formatDate, L, youTubeId } from "./labels";
 import type { SiteData, SiteNotice, SiteSermon } from "./types";
-import { Lines, PageHero, pageText, Paras, SiteFooter, SiteHeader, SiteLogo, ui, Verse } from "./ui";
+import { BiHeading, BiLines, BiText, PageHero, pageText, pairLines, Paras, SiteFooter, SiteHeader, SiteLogo, ui, Verse } from "./ui";
+import { liveNow, pastSermons, pickShorts, type YtVideo } from "./youtubeFeed";
+import { FeaturedVideo, ShortsSection } from "./videoViews";
 
 /** Header, page and footer. The website is always light (D-029). */
 export function SiteShell({ site, children }: { site: SiteData; children: ReactNode }) {
@@ -27,7 +29,7 @@ export function SiteUnavailable() {
 
 const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
-function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title: string; more?: { href: string; label: string } }) {
+export function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title: string; more?: { href: string; label: string } }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -41,17 +43,28 @@ function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title: string
 
 // ---------- Home ----------
 
-export function HomeView({ site }: { site: SiteData }) {
+export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] | null }) {
   const t = pageText(site, "home");
   const c = site.church;
+  const hero = t.text("heroImage").trim();
+  const settings = pageText(site, "site");
+  const shorts = videos ? pickShorts(videos, settings.text("shortsMode") || "latest", Number(settings.text("shortsCount")) || 6) : [];
+  const latest = videos ? (liveNow(videos) ?? pastSermons(videos)[0] ?? null) : null;
   return (
     <>
-      <section className="bg-navy-950">
+      <section className="relative isolate overflow-hidden bg-navy-950">
+        {hero && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={hero} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" data-testid="site-hero-image" />
+            <div className="absolute inset-0 -z-10 bg-navy-950/75" />
+          </>
+        )}
         <div className={`${ui.narrow} py-20 text-center sm:py-28`}>
           <SiteLogo site={site} tone="light" className="mx-auto h-16 w-16 sm:h-20 sm:w-20" />
           {c.nameTe && <p lang="te" className="mt-6 text-base text-brass-300">{c.nameTe}</p>}
           <h1 className="mt-3 font-[family-name:var(--font-serif-display)] text-4xl font-semibold leading-[1.15] text-ivory sm:text-6xl" data-testid="site-hero">{t.text("heroTitle")}</h1>
-          <Paras text={t.text("heroText")} className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-navy-200 sm:text-xl" />
+          <Paras text={t.text("heroText")} className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-navy-100 sm:text-xl" />
           <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <Link href="/visit" className={ui.btnPrimary}>{L.planVisit}</Link>
             <Link href="/live" className={ui.btnOnDark}><PlayCircle className="mr-2 h-5 w-5" />{L.watchLive}</Link>
@@ -86,12 +99,19 @@ export function HomeView({ site }: { site: SiteData }) {
         </section>
       )}
 
-      {site.sermons.length > 0 && (
+      {latest ? (
+        <section className={`${ui.container} py-20`}>
+          <SectionHead eyebrow={L.sermons} title={latest.kind === "live" ? L.liveNow : latest.kind === "upcoming" ? L.nextLive : L.latestSermon} more={{ href: "/sermons", label: L.allSermons }} />
+          <FeaturedVideo site={site} v={latest} />
+        </section>
+      ) : site.sermons.length > 0 && (
         <section className={`${ui.container} py-20`}>
           <SectionHead eyebrow={L.sermons} title={L.latestSermons} more={{ href: "/sermons", label: L.allSermons }} />
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{site.sermons.slice(0, 3).map((s) => <SermonCard key={s.id} s={s} />)}</div>
         </section>
       )}
+
+      {shorts.length > 0 && <ShortsSection site={site} shorts={shorts} />}
 
       {site.notices.length > 0 && (
         <section className="bg-ivory">
@@ -131,29 +151,97 @@ function Fact({ icon, label, value, href }: { icon: ReactNode; label: string; va
 
 // ---------- About ----------
 
+/** "Title: description" → its two parts (a line without a colon is all title). */
+function splitPillar(line: string): { title: string; text: string } {
+  const i = line.indexOf(":");
+  const text = i > 0 ? line.slice(i + 1).trim() : "";
+  return { title: (i > 0 ? line.slice(0, i) : line).trim(), text: text.charAt(0).toUpperCase() + text.slice(1) };
+}
+
 export function AboutView({ site }: { site: SiteData }) {
   const t = pageText(site, "about");
-  const story = t.text("story").trim();
-  const pastor = t.text("pastorText").trim();
+  const photo = t.text("photo").trim();
+  const pastorPhoto = t.text("pastorPhoto").trim();
+  const has = (k: string) => !!(t.bi(k).en.trim() || t.bi(k).te.trim());
+  const intro = t.bi("intro");
+  const section = "border-t border-navy-100 py-16 first:border-t-0 sm:py-20";
   return (
     <>
-      <PageHero eyebrow={site.church.name} title={PAGES.about.title}><Paras text={t.text("intro")} /></PageHero>
-      <div className={`${ui.narrow} space-y-16 py-20`}>
-        {story && (
-          <section>
-            <h2 className={ui.h2}>{L.ourStory}</h2>
-            <Paras text={story} className={`mt-6 ${ui.prose}`} />
+      <PageHero eyebrow={site.church.name} title={PAGES.about.title}>
+        <p>{intro.en}</p>
+        {intro.te && <p lang="te" className="mt-4 font-[family-name:var(--font-telugu-serif)] text-base leading-loose text-navy-300">{intro.te}</p>}
+      </PageHero>
+      {photo && (
+        <div className={`${ui.container} -mt-px pt-12`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo} alt={site.church.name} className="aspect-[21/9] w-full rounded-2xl object-cover shadow-lg" data-testid="site-about-photo" />
+        </div>
+      )}
+      <div className={`${ui.container} max-w-5xl`}>
+        {has("purpose") && (
+          <section className={section}>
+            <BiHeading v={t.bi("purposeTitle")} />
+            <BiText v={t.bi("purpose")} className="mt-8" />
           </section>
         )}
-        <section>
-          <h2 className={ui.h2}>{L.beliefs}</h2>
-          <Lines text={t.text("beliefs")} className="mt-6 space-y-3 text-[17px] leading-relaxed text-ink/80 [&>li]:relative [&>li]:pl-6 [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.7em] [&>li]:before:h-1.5 [&>li]:before:w-1.5 [&>li]:before:rounded-full [&>li]:before:bg-brass-400" />
-        </section>
-        {(site.church.pastorName || pastor) && (
-          <section className={`${ui.card} p-8`}>
-            <p className={ui.eyebrow}>{t.text("pastorTitle")}</p>
-            {site.church.pastorName && <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-semibold text-navy-950">{site.church.pastorName}</h2>}
-            {pastor && <Paras text={pastor} className={`mt-4 ${ui.prose}`} />}
+        {has("word") && (
+          <section className={section}>
+            <BiHeading v={t.bi("wordTitle")} />
+            <BiText v={t.bi("word")} className="mt-8" />
+            <div className="mt-12 rounded-2xl bg-parchment px-6 py-10"><Verse verse={t.bi("wordVerse")} reference={t.bi("wordVerseRef")} /></div>
+          </section>
+        )}
+        {has("acts") && (
+          <section className={section}>
+            <BiHeading v={t.bi("actsTitle")} />
+            <BiText v={t.bi("acts")} className="mt-8" />
+            <div className="mt-12 rounded-2xl bg-navy-950 px-6 py-10"><Verse verse={t.bi("actsVerse")} reference={t.bi("actsVerseRef")} tone="dark" /></div>
+          </section>
+        )}
+        {has("pillars") && (
+          <section className={section}>
+            <BiHeading v={t.bi("pillarsTitle")} />
+            <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="site-pillars">
+              {pairLines(t.bi("pillars")).map((l, i) => {
+                const en = splitPillar(l.en), te = splitPillar(l.te);
+                return (
+                  <div key={i} className={`${ui.card} p-6`}>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brass-50 text-sm font-semibold text-brass-700">{i + 1}</span>
+                    <h3 className="mt-4 font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{en.title}</h3>
+                    {te.title && <p lang="te" className="font-[family-name:var(--font-telugu-serif)] text-[15px] text-brass-700">{te.title}</p>}
+                    {en.text && <p className="mt-3 text-[15px] leading-relaxed text-ink/80">{en.text}</p>}
+                    {te.text && <p lang="te" className="mt-2 font-[family-name:var(--font-telugu-serif)] text-sm leading-loose text-navy-700">{te.text}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {has("story") && (
+          <section className={section}>
+            <BiHeading v={{ en: L.ourStory, te: "మా కథ" }} />
+            <BiText v={t.bi("story")} className="mt-8" />
+          </section>
+        )}
+        {has("beliefs") && (
+          <section className={section}>
+            <BiHeading v={{ en: L.beliefs, te: "మేము నమ్మేది" }} />
+            <BiLines v={t.bi("beliefs")} className="mt-8 grid grid-cols-1 gap-x-12 lg:grid-cols-2 lg:space-y-0 lg:gap-y-5" />
+          </section>
+        )}
+        {(site.church.pastorName || has("pastorText") || pastorPhoto) && (
+          <section className={section}>
+            <div className={`${ui.card} grid grid-cols-1 gap-8 p-8 sm:p-10 ${pastorPhoto ? "md:grid-cols-[220px_1fr]" : ""}`}>
+              {pastorPhoto && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={pastorPhoto} alt={site.church.pastorName} className="aspect-square w-full max-w-[220px] rounded-2xl object-cover" data-testid="site-pastor-photo" />
+              )}
+              <div>
+                <p className={ui.eyebrow}>{t.bi("pastorTitle").en}{t.bi("pastorTitle").te && <span lang="te" className="ml-2 normal-case tracking-normal">· {t.bi("pastorTitle").te}</span>}</p>
+                {site.church.pastorName && <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-3xl font-semibold text-navy-950">{site.church.pastorName}</h2>}
+                <BiText v={t.bi("pastorText")} className="mt-6" />
+              </div>
+            </div>
           </section>
         )}
       </div>
@@ -198,6 +286,10 @@ export function VisitView({ site }: { site: SiteData }) {
           )}
         </div>
         <div className="space-y-5">
+          {t.text("photo").trim() && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={t.text("photo").trim()} alt={c.address || c.name} className="aspect-[4/3] w-full rounded-2xl object-cover" data-testid="site-visit-photo" />
+          )}
           <div className={`${ui.card} divide-y divide-navy-100`}>
             {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
             {c.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} value={c.address} />}
@@ -289,7 +381,7 @@ export function PrayerView({ site }: { site: SiteData }) {
 
 // ---------- Sermons ----------
 
-function SermonCard({ s }: { s: SiteSermon }) {
+export function SermonCard({ s }: { s: SiteSermon }) {
   const id = youTubeId(s.youtube);
   const date = formatDate(s.date);
   return (
@@ -308,19 +400,6 @@ function SermonCard({ s }: { s: SiteSermon }) {
         {s.speaker && <p className="mt-auto pt-4 text-sm text-navy-500">{s.speaker}</p>}
       </div>
     </Link>
-  );
-}
-
-export function SermonsView({ site }: { site: SiteData }) {
-  return (
-    <>
-      <PageHero eyebrow={site.church.name} title={L.sermons} />
-      <div className={`${ui.container} py-20`}>
-        {site.sermons.length === 0
-          ? <p className="text-center text-lg text-navy-600">{L.noSermons}</p>
-          : <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{site.sermons.map((s) => <SermonCard key={s.id} s={s} />)}</div>}
-      </div>
-    </>
   );
 }
 
@@ -362,34 +441,6 @@ export function SermonView({ site, id }: { site: SiteData; id: string }) {
         {s.youtube?.url && <a className={`${ui.btnOutline} mt-10`} href={s.youtube.url} rel="noopener">{L.watchOnYouTube}</a>}
       </div>
     </article>
-  );
-}
-
-// ---------- Live ----------
-
-export function LiveView({ site }: { site: SiteData }) {
-  const c = site.church;
-  const latest = site.sermons.find((s) => youTubeId(s.youtube));
-  const vid = latest ? youTubeId(latest.youtube) : null;
-  const liveUrl = c.youtubeUrl ? `${c.youtubeUrl.replace(/\/+$/, "")}/live` : "";
-  return (
-    <>
-      <PageHero eyebrow={c.serviceTimes || undefined} title={L.liveTitle}>
-        <p>{L.liveText}</p>
-        <div className="mt-8">
-          {liveUrl ? <a className={ui.btnPrimary} href={liveUrl} rel="noopener" data-testid="site-live-link"><PlayCircle className="mr-2 h-5 w-5" />{L.openChannelLive}</a>
-            : <p className="text-navy-300">{L.noChannel}</p>}
-        </div>
-      </PageHero>
-      {latest && vid && (
-        <section className={`${ui.narrow} py-16`}>
-          <p className={ui.eyebrow}>{L.latestBroadcast}</p>
-          <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-semibold text-navy-950">{latest.title}</h2>
-          <iframe className="mt-6 aspect-video w-full rounded-2xl shadow-lg" src={`https://www.youtube-nocookie.com/embed/${vid}`} title={latest.title} loading="lazy"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
-        </section>
-      )}
-    </>
   );
 }
 

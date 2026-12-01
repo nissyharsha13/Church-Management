@@ -395,6 +395,9 @@ export const dictionary = {
   prayer_answered: { en: "Answered", te: "జవాబు వచ్చింది" },
   prayer_closed: { en: "Closed", te: "ముగిసింది" },
   prayerTeam: { en: "Prayer team", te: "ప్రార్థన బృందం" },
+  noPhoto: { en: "No photo", te: "ఫోటో లేదు" },
+  uploadPhoto: { en: "Upload photo", te: "ఫోటో అప్‌లోడ్ చేయండి" },
+  replacePhoto: { en: "Replace", te: "మార్చండి" },
   // auth
   signIn: { en: "Sign in", te: "సైన్ ఇన్" },
   signOut: { en: "Sign out", te: "సైన్ అవుట్" },

@@ -8,11 +8,18 @@ describe("website content (D-028, D-029)", () => {
   it("every page has starting text for each of its fields", () => {
     for (const k of PAGE_KEYS) for (const f of PAGES[k].fields) expect(PAGES[k].defaults[f.key], `${k}.${f.key}`).toBeDefined();
   });
-  it("only Bible verse fields carry Telugu; every starting verse has both languages", () => {
+  it("only verses and the About page's bilingual text carry Telugu; starting text has both languages or neither", () => {
     for (const k of PAGE_KEYS) for (const f of PAGES[k].fields) {
       const d = PAGES[k].defaults[f.key];
-      if (isBilingual(f.kind)) expect(d.te && d.en, `${k}.${f.key}`).toBeTruthy();
+      if (f.kind === "verse" || f.kind === "verseRef") expect(d.te && d.en, `${k}.${f.key}`).toBeTruthy();
+      else if (isBilingual(f.kind)) expect(!!d.te, `${k}.${f.key}`).toBe(!!d.en);
       else expect(d.te, `${k}.${f.key}`).toBe("");
+    }
+  });
+  it("the About page's lists have a Telugu line for every English line", () => {
+    for (const key of ["pillars", "beliefs"]) {
+      const d = PAGES.about.defaults[key];
+      expect(d.te.split("\n").length, key).toBe(d.en.split("\n").length);
     }
   });
   it("saved text wins; missing fields use the starting text; stray Telugu and unknown fields are dropped", () => {
@@ -26,6 +33,7 @@ describe("website content (D-028, D-029)", () => {
   it("fills the church's details", () => {
     expect(fill("Welcome to {church}, {times}", church)).toBe("Welcome to Divine Church, Sunday · 10:30 AM");
     expect(fill("{pastor}", { ...church, pastorName: "" })).toBe("our pastor");
+    expect(fill("{church} హైదరాబాద్", church, "te")).toBe("డివైన్ చర్చ్ హైదరాబాద్");
   });
   it("formats dates without depending on the clock or time zone", () => {
     expect(formatDate("2026-11-30")).toBe("30 November 2026");
