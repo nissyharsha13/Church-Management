@@ -6,11 +6,7 @@ import { L } from "@/modules/website/labels";
 import { T } from "@/modules/website/ui";
 import { SermonView } from "@/modules/website/views";
 
-export async function generateMetadata({ params }: PageProps<"/sermons/[id]">): Promise<Metadata> {
-  const { id } = await params;
-  const s = (await getSite())?.sermons.find((x) => x.id === decodeURIComponent(id));
-  return s ? { title: s.title, description: s.gist || undefined } : {};
-}
+export const metadata: Metadata = { title: "Sermon" };
 
 export default function Page({ params }: PageProps<"/sermons/[id]">) {
   return <Suspense fallback={<div className="min-h-[60vh]" />}><Sermon params={params} /></Suspense>;
