@@ -248,3 +248,11 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
 @media (pointer: coarse) {
   input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; }
 }
+
+/* Church website (D-028): both languages are in the page; show the visitor's choice. */
+@layer base {
+  :root:not([data-site-lang="te"]) .site-te { display: none; }
+  :root[data-site-lang="te"] .site-en { display: none; }
+  /* Telugu inside display (Cinzel, spaced capitals) headings: Telugu font, normal spacing. */
+  .site-te, .site-telugu { font-family: var(--font-telugu); letter-spacing: normal; text-transform: none; }
+}

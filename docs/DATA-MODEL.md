@@ -37,3 +37,7 @@ status: "draft" | "ready" | "delivered"                  // set to delivered by 
 | Church (tenant) | Several churches on one cloud deployment | Platform |
 - `church_youtube` (Supabase, D-022): one row per church — `sealed` (encrypted Google refresh token), `channel` (id, title, thumbnail, url), `stream_id` (permanent stream key), `connected_by`. Readable by roles that run live; written by the Admin.
 - `people` (church-wide table, D-023): a member's profile — `first_name`, `last_name`, `preferred_name` (display name), `phone` (not yet verified), `photo_path` (private `avatars` bucket), `email` (mirrors their sign-in email). Written by the member via `save_my_profile`; read by the team via `team_profiles` (email and mobile for the Admin only).
+- `site_pages` (Supabase, D-028): one row per church and website page (`home`, `about`, `visit`, `give`, `prayer`, `site`) — `draft` and `published` (`{ field: { en, te } }`), `published_at/by`. Website editors write `draft` only (column grants); `publish_site_page()` copies the draft to `published` for publishers and records it in `site_revisions` (history).
+- Sermons and notices gain `onWebsite` (inside their `data`): listed on the website when true.
+- `prayer_requests` (church-wide table): the website form adds requests through `submit_prayer_request()` with `visibility = prayer_team`; Admin, Pastor and the prayer team read and update them in the app (`/app/prayer`).
+- Roles: `app_role` gains `website_editor` and `website_publisher` (D-028); `prayer_team` is now assignable on the Team page.

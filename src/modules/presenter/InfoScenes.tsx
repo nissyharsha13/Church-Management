@@ -7,12 +7,8 @@ import type { PaymentConfig } from "@/lib/db";
 import { QR } from "./BrandBoard";
 import type { DisplayState, NoticeItem } from "./protocol";
 
-/** UPI payment link (NPCI deep-link format) — any UPI app can scan it. */
-export function upiUrl(p: Pick<PaymentConfig, "upiId" | "payeeName">): string {
-  const q = new URLSearchParams({ pa: p.upiId.trim(), cu: "INR" });
-  if (p.payeeName.trim()) q.set("pn", p.payeeName.trim());
-  return `upi://pay?${q.toString()}`;
-}
+import { upiUrl } from "@/lib/payment";
+export { upiUrl };
 
 /** Tithes & offerings: message, UPI QR, mobile, UPI ID and bank details (each optional). */
 export function OfferingScene({ payment: p, state }: { payment: PaymentConfig; state: DisplayState }) {

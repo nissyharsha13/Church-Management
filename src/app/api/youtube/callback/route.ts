@@ -5,7 +5,7 @@ type ChannelList = { items?: { id: string; snippet: { title: string; customUrl?:
 
 export async function GET(req: NextRequest) {
   const back = (q: string) => {
-    const res = NextResponse.redirect(new URL(`/settings?youtube=${q}`, req.url));
+    const res = NextResponse.redirect(new URL(`/app/settings?youtube=${q}`, req.url));
     res.cookies.delete({ name: "cm_yt_state", path: "/api/youtube" });
     return res;
   };

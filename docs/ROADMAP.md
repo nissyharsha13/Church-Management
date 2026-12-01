@@ -14,7 +14,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided t
 |---|---|---|---|---|
 | 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ✅ (D-025) | — | M |
 | 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⏸ parked: material plan ready ([CHOIR-SOURCES](CHOIR-SOURCES.md)) | (1) for the phone console | L |
-| 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | 🟡 phase 1 in progress (D-028) | 5a (per-church set-up) recommended first | XL |
+| 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | 🟡 phase 1 done (D-028); phase 2 next | 5a (per-church set-up) recommended first | XL |
 | 4 | [Seasonal themes (Christmas, New Year, Good Friday, Easter…)](#4-seasonal-themes) | ⬜ | (3) for the website part | M |
 | 5 | [A product for any church (multi-church, easy set-up, pricing)](#5-a-product-for-any-church) | ⬜ | — | XL |
 | 6 | [Online donations (India, then worldwide)](#6-online-donations-payment-gateway) | ⬜ | (3) give page; church registrations (80G, FCRA) | L |
@@ -120,6 +120,13 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 - Content: no existing site; drafts in English and Telugu are written for the team to edit.
 - **Phase 1:** public pages + the Website editor (draft → preview → publish, history) + Website editor/publisher roles.
 - **Phase 2:** community Google sign-in, members-only pages, gallery, blog.
+
+**Phase 1 done (D-028):** public pages in English and Telugu (Home, About, Visit, Sermons, Live, Notices, Give, Prayer), the Website tab (draft → preview → publish, history), Website editor / publisher roles, sermons and notices "on the website", the prayer form and the Prayer requests screen with a Prayer team role.
+- **Next for this item:**
+  - the church reviews and publishes each page (the Telugu with a native speaker);
+  - photos on the website (Home banner, About, pastor) through the media library;
+  - a custom domain, then the app on `app.<domain>`;
+  - phase 2 above.
 
 ---
 

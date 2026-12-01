@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { AccessGate } from "@/components/AccessGate";
 
-export default function AppLayout({ children }: LayoutProps<"/">) {
+export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <>
       <Suspense fallback={<div className="h-[57px] border-b border-stone-200 bg-surface" />}>

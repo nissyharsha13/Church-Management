@@ -170,6 +170,7 @@ These are **not** in GitHub or the backup file, on purpose. Copy each one from w
 - **Supabase free plan:** a project with no activity for about a week is **paused**. The data is kept, but the app can't load.
   - **Fix:** supabase.com → the project → **Restore project**, then wait a few minutes.
   - Regular use on Sundays normally keeps it awake.
+- **Since version 1 (D-028):** the church website now takes the main address and the team app moved to `/app`. Going back to v1 (part A or B) removes the website and puts the app back at the main address; old bookmarks keep working either way. v1 works with the newer database: it simply doesn't use the website tables. A new backup (`export.mjs`) also includes the website's pages and prayer requests.
 - **Taking a new backup** before big changes: `node scripts/backup/export.mjs --church divine-church --out ~/Backups/divine-church-<date>.json`. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` first, as in part C step 4.
   - Keep backups on your computer or a private drive, **never** in the GitHub repository. The repository is public, and `.gitignore` already blocks these files from being added by mistake.
 - **After going back to v1, check:**

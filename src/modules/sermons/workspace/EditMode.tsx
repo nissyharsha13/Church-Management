@@ -276,7 +276,7 @@ function AddCues({ sermon, pointId, update }: { sermon: Sermon; pointId: string 
       {panel === "media" && (
         <div className="mt-2 rounded-lg border border-emerald-100 bg-emerald-50/30 p-3">
           {media.length === 0 ? (
-            <p className="text-sm text-stone-500">{t("emptyLibrary")} <Link className="text-gold-600 underline" href="/library">{t("library")}</Link></p>
+            <p className="text-sm text-stone-500">{t("emptyLibrary")} <Link className="text-gold-600 underline" href="/app/library">{t("library")}</Link></p>
           ) : (
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {media.map((m) => (

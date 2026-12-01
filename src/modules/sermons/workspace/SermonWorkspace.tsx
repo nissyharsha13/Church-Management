@@ -34,12 +34,12 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
   const setMode = useCallback(async (m: Mode) => {
     await flush();
     setModeRaw(m);
-    try { window.history.replaceState(null, "", m === "plan" ? `/sermons/${id}` : `/sermons/${id}?mode=${m}`); } catch { /* ignore */ }
+    try { window.history.replaceState(null, "", m === "plan" ? `/app/sermons/${id}` : `/app/sermons/${id}?mode=${m}`); } catch { /* ignore */ }
   }, [flush, id]);
   useEffect(() => { document.title = sermon?.title ? `${sermon.title} — Divine Church` : "Divine Church"; }, [sermon?.title]);
 
   if (sermon === undefined || media === undefined) return <div className="min-h-screen bg-stone-100" />;
-  if (sermon === null) return <div className="p-8">{t("notFound")} · <Link className="text-gold-700 underline" href="/">{t("back")}</Link></div>;
+  if (sermon === null) return <div className="p-8">{t("notFound")} · <Link className="text-gold-700 underline" href="/app">{t("back")}</Link></div>;
 
   if (mode === "plan") return <PlanSession sermon={sermon} settings={settings} media={media} onEdit={() => setMode("edit")} onStart={() => setMode("live")} onPlan={() => setMode("plan")} />;
   if (mode === "live") return <LiveSession sermon={sermon} settings={settings} media={media} onEdit={() => setMode("edit")} onStart={() => setMode("live")} onPlan={() => setMode("plan")} />;
@@ -48,7 +48,7 @@ export function SermonWorkspace({ id, initialMode }: { id: string; initialMode: 
   return (
     <div className="flex h-dvh flex-col bg-stone-100 text-stone-900" data-mode="edit">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link href="/" className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
+        <Link href="/app" className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
         <div className="min-w-[10rem] flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-lg font-semibold">{sermon.title || "Untitled"}</span>

@@ -142,5 +142,5 @@ export function useSession() {
 /** Permissions of the signed-in member (all false until the session is ready). */
 export function useCan(): Permissions {
   const { session } = useSession();
-  return session.status === "ready" ? session.can : { admin: false, edit: false, live: false, team: false };
+  return session.status === "ready" ? session.can : { admin: false, edit: false, live: false, team: false, website: false, publish: false, prayer: false };
 }

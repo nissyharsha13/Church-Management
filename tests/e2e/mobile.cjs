@@ -36,14 +36,14 @@ const PHONE = { width: 390, height: 844 }, NARROW = { width: 360, height: 760 },
     await page.goto(`${BASE}/login`);
     await page.getByTestId("email-submit").waitFor();
     ok(await fits(PHONE.width), "sign-in page fits a phone");
-    await signIn(page, BASE, "admin", "/");
+    await signIn(page, BASE, "admin", "/app");
     for (let i = 0; i < 2; i++) {
       await page.getByTestId("sample-add").click();
       await page.locator(`[data-testid=sample-add][data-added='${i + 1}']`).waitFor({ timeout: 10000 });
     }
 
     // 2. Every page fits phones (portrait, landscape) and tablets; phones get the bottom tab bar.
-    const pages = ["/", "/library", "/notices", "/team", "/settings", "/profile"];
+    const pages = ["/app", "/app/library", "/app/notices", "/app/website", "/app/prayer", "/app/team", "/app/settings", "/app/profile"];
     const bad = [];
     for (const [name, size] of [["phone", PHONE], ["landscape", LAND], ["tablet", TABLET]]) {
       await page.setViewportSize(size);
@@ -51,20 +51,25 @@ const PHONE = { width: 390, height: 844 }, NARROW = { width: 360, height: 760 },
     }
     ok(bad.length === 0, `no page is wider than the screen on phones or tablets${bad.length ? ": " + bad.join(", ") : ""}`);
     await page.setViewportSize(PHONE);
-    await page.goto(`${BASE}/`); await settle();
+    await page.goto(`${BASE}/app`); await settle();
     const bar = await page.getByTestId("tab-bar").boundingBox();
-    ok(bar && bar.y + bar.height <= PHONE.height + 1 && bar.y > PHONE.height - 120 && (await page.getByTestId("tab-bar").innerText()).includes("Settings"),
+    ok(bar && bar.y + bar.height <= PHONE.height + 1 && bar.y > PHONE.height - 120 && (await page.getByTestId("tab-bar").innerText()).includes("More"),
       "phones: a labelled tab bar sits at the bottom of the screen");
+    await page.getByTestId("tab-more").click();
+    await page.getByTestId("more-sheet").getByText("Settings").click();
+    await page.waitForURL(/\/app\/settings/);
+    ok(true, "with more than five tabs, More opens the rest (Website, Prayer, Team, Settings)");
+    await page.goto(`${BASE}/app`); await settle();
     await page.screenshot({ path: `${OUT}/m1-sermons-phone.png` });
     await page.getByTestId("tab-bar").getByText("Notices").click();
     await page.waitForURL(/\/notices/);
     ok(true, "the tab bar navigates");
-    await page.setViewportSize(TABLET); await page.goto(`${BASE}/`); await settle();
+    await page.setViewportSize(TABLET); await page.goto(`${BASE}/app`); await settle();
     ok(!(await page.getByTestId("tab-bar").isVisible()), "tablets keep the links in the header (no tab bar)");
 
     // 3. Sermon page on a phone: compact layout.
     await page.setViewportSize(PHONE);
-    await page.goto(`${BASE}/`); await settle();
+    await page.goto(`${BASE}/app`); await settle();
     const href = (await page.getByRole("link", { name: /Faith in the Storm/ }).first().getAttribute("href")).split("?")[0];
     await page.goto(`${BASE}${href}`);
     await page.locator("[data-layout=compact][data-mode=plan]").waitFor({ timeout: 15000 });

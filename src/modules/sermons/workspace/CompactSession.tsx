@@ -44,7 +44,7 @@ export function CompactSession({ sermon, settings, c, liveBits, onEdit, onStart,
   return (
     <div className="flex h-dvh flex-col bg-stone-100 text-stone-900" data-mode={isLive ? "live" : "plan"} data-layout="compact">
       <header className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1.5 border-b border-stone-200 bg-surface px-2 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
-        <Link href="/" onClick={leave} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-stone-100" aria-label={t("back")}><ArrowLeft className="h-5 w-5" /></Link>
+        <Link href="/app" onClick={leave} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-stone-100" aria-label={t("back")}><ArrowLeft className="h-5 w-5" /></Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className="truncate font-semibold leading-tight" data-testid="sermon-title">{sermon.title || "Untitled"}</span>

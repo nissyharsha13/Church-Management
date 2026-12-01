@@ -22,7 +22,7 @@ interface Preview { church_name: string; roles: string[]; label: string | null; 
 /** Full reload on purpose after joining: the app loads with the new role. */
 function goHome() {
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/");
+  window.location.assign("/app");
 }
 
 export function InviteView({ token }: { token: string }) {

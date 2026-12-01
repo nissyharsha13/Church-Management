@@ -18,4 +18,4 @@ export function useChurch(): ChurchSettings {
   return stored === undefined ? DEFAULT_SETTINGS : withDefaults(stored);
 }
 
-export const DEFAULT_EMBLEM = "/branding/divine-church-emblem.svg";
+export { DEFAULT_EMBLEM } from "./emblem";

@@ -47,6 +47,8 @@ export interface Sermon {
   sampleKey?: string;
   /** YouTube live broadcast created for this sermon (see docs/DECISIONS.md D-016) */
   youtube?: YouTubeLink;
+  /** Listed on the church website's Sermons page (D-028) */
+  onWebsite?: boolean;
   createdAt: number;
   updatedAt: number;
 }

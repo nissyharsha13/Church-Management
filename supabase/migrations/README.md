@@ -1,11 +1,12 @@
 # Supabase migrations
 
-These 11 files are the **complete database structure** of the church's Supabase project (`church-management`) at version 1.0.0. Run in order on an empty Supabase project, they rebuild every table, rule, function and storage bucket.
+These files are the **complete database structure** of the church's Supabase project (`church-management`). The first 11 are version 1.0.0. Run in order on an empty Supabase project, they rebuild every table, rule, function and storage bucket.
 
 - **Church-wide modules** (created 12 Nov 2026): `core`, `people_groups`, `events_attendance`, `prayer_requests`, `donations`, `onboarding`.
 - **Sermon app** (D-021 onwards): `sermon_module`, `church_youtube`, `member_profiles`, `google_profile_photo`, `open_invitation_links`.
+- **Church website** (D-028): `website_roles`, `church_website`.
 - Each file is the exact text applied to the database. The version prefix matches `supabase_migrations.schema_migrations`.
-- **Checksums (md5), taken 1 Dec 2026**, to verify a copy is identical:
+- **Checksums (md5)**, to verify a copy is identical:
 
 | File | md5 |
 |---|---|
@@ -20,7 +21,9 @@ These 11 files are the **complete database structure** of the church's Supabase 
 | 20261130211256_member_profiles.sql | 8eae5dc4cc332d8963e113610936cffe |
 | 20261130213756_google_profile_photo.sql | da0d750c591bae5a8df759ad865576e1 |
 | 20261201104337_open_invitation_links.sql | 9726b2239eb56da3421cbd8db78ce1c3 |
+| 20261201194342_website_roles.sql | e8193b7e0d7d88439c67005e1d5ca4f3 |
+| 20261201194427_church_website.sql | db71bb87796671decbbebc6693b7fd75 |
 
 **New changes:** add a new file with the next version prefix, apply it with the Supabase tools, and keep the file exactly as applied. Explanations go in `docs/DECISIONS.md`, not as comments that differ from what was applied.
 
-How to rebuild a database from these files: `docs/RESTORE-V1.md`, part D.
+How to rebuild a database from these files: `docs/RESTORE-V1.md`, part D. To rebuild exactly version 1.0.0, run only the first 11.

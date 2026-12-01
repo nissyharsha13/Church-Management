@@ -30,7 +30,7 @@ Until Google is on, the "Continue with Google" button explains that it isn't swi
 3. You're the church's **Admin**. Anything already planned in this browser (sermons, library, notices, branding, payment details) is uploaded to the church account automatically. The cloud icon in the header shows when it's saved.
 
 ## 4. Invite the team
-Header → **Team** → **Invite someone**, then choose how:
+Sign in at the website's **Sign in** button (or `/app`), then header → **Team** → **Invite someone**, then choose how:
 - **Link / QR code** (easiest): type who it's for (e.g. "Brother Daniel") and pick a role → **Create link**.
   - Send it by **WhatsApp** or **Copy link**, or let them scan the **QR code** on your screen (you can also **Download QR**).
   - They open it and sign in with **Google or any email** (first time: create a password), and they're on the team.
@@ -44,6 +44,16 @@ Header → **Team** → **Invite someone**, then choose how:
 | Planner / Editor | Create and edit sermons, the media library and notices; invite operators and viewers |
 | Operator (media team) | Run a live sermon: screens, OBS, YouTube |
 | Viewer | Read sermons and notes |
+
+**Extra roles, given on the Team page next to someone's role (Admin only):**
+
+| Extra role | Can |
+|---|---|
+| Website: writes drafts | Edit the website's text and preview it (Website tab). Someone who publishes puts it live |
+| Website: publishes | The above, and **Publish** |
+| Prayer team | Read and answer prayer requests from the website (Prayer tab) |
+
+Admins and Editors can always edit and publish the website. Admins and pastors always see prayer requests.
 
 ## Good to know
 - **Offline:** the app works without internet on a device that has opened it before. Changes wait on the device (cloud icon with a number) and sync when back online.

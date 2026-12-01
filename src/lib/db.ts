@@ -65,6 +65,8 @@ export interface Notice {
   when: string;
   /** Show until this date (local "YYYY-MM-DD"); empty = until the end of the event day */
   until: string;
+  /** Shown on the church website's Notices page (D-028) */
+  onWebsite?: boolean;
   createdAt: number;
   updatedAt: number;
 }

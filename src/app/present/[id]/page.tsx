@@ -12,5 +12,5 @@ export default function Page({ params }: PageProps<"/present/[id]">) {
 
 async function Go({ params }: { params: PageProps<"/present/[id]">["params"] }): Promise<null> {
   const { id } = await params;
-  redirect(`/sermons/${id}?mode=live`);
+  redirect(`/app/sermons/${id}?mode=live`);
 }

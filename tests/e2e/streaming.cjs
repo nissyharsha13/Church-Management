@@ -52,7 +52,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
     // Sign in (test church admin) — the test church starts empty
     await resetTestChurch();
-    await signIn(page, BASE, "admin", "/settings");
+    await signIn(page, BASE, "admin", "/app/settings");
     await page.waitForURL(/\/settings/);
 
     // 1. Connect YouTube (mock Google sign-in)
@@ -74,7 +74,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const opCtx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
       const op = await opCtx.newPage();
       op.on("pageerror", (e) => errors.push(e.message));
-      await signIn(op, BASE, "operator", "/settings");
+      await signIn(op, BASE, "operator", "/app/settings");
       await op.getByTestId("youtube-channel").waitFor({ timeout: 15000 });
       ok((await op.getByTestId("youtube-channel").innerText()) === "Divine Church Test" && await op.getByTestId("youtube-shared").count() === 1, "Operator sees the church's channel, connected for the whole team");
       ok(await op.getByTestId("youtube-disconnect").count() === 0 && await op.getByTestId("youtube-connect").count() === 0, "Operator can't connect or disconnect it");
@@ -134,7 +134,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.screenshot({ path: `${OUT}/s1-settings-streaming.png`, fullPage: true });
 
     // 4. Schedule a broadcast from the sermon editor
-    await page.goto(`${BASE}/`);
+    await page.goto(`${BASE}/app`);
     await page.getByRole("button", { name: /sample sermon/i }).click();
     await page.getByRole("link", { name: /Faith in the Storm/ }).first().click();
     await page.getByTestId("mode-edit").click();

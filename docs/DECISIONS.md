@@ -252,11 +252,14 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
 - **What comes from where:**
   - **Page text** (Home, About, Visit, Give intro, footer): new `site_content` table, one row per page, with `draft` and `published` versions. Every publish is kept in `site_revisions`.
   - **Sermons and notices:** from the sermon module, only those marked **"Show on website"**. Sermons show their YouTube recording when there is one.
-  - **Events:** the existing `events` table, only events with visibility `public`.
+  - **Events:** for now the website's Notices page (notices with a date are the church's events). The church-wide `events` table has no screens in the app yet; it joins the website when it does.
   - **Give:** the UPI and bank details already in Settings (used on the Offering screen).
   - **Prayer requests:** the public form writes to the existing `prayer_requests` table, visible only to the prayer team and pastors. It has spam checks: length limits, a hidden trap field, and a limit per visitor.
 - **Speed and safety:**
   - Public pages are built once and cached. Publishing refreshes them within seconds.
   - Visitors never read tables directly: one database function returns only published content, and nothing personal.
   - Preview shows drafts only to signed-in website editors.
-- **Which church:** the site shows the church set in `SITE_CHURCH` (default `divine-church`). For the multi-church product (roadmap item 5), each church's own domain will pick its church.
+- **Which church:** the site shows the church set in `SITE_CHURCH` (default `divine-church`). For the multi-church product (roadmap item 5), each church's own domain will pick its church. The preview shows the signed-in editor's own church.
+- **Prayer requests screen:** the website's form needed somewhere to be read, so the app gains **Prayer requests** (`/app/prayer`) for Admin, Pastor and a new **Prayer team** tick on the Team page (the database already limited reading to these roles). Each request gets a status: New → Praying → Answered / Closed.
+- **Phones:** with more than five tabs, the tab bar shows four and **More** opens the rest.
+- **Starting text:** written for the church in English and Telugu (Bible verses taken from the app's own Telugu OV and English BSB). Parts with nothing written (Our story, About the pastor, Directions) stay hidden until filled in. The Telugu needs a native speaker's review before launch (with the rest of the Telugu text, roadmap).

@@ -46,7 +46,7 @@ export function SermonStreamCard({ sermon, update }: { sermon: Sermon; update: (
       {!st ? (
         <Loader2 className="h-4 w-4 animate-spin text-stone-400" />
       ) : !st.connected ? (
-        <p className="text-sm text-stone-500">Connect the church YouTube channel in <Link className="text-gold-700 underline" href="/settings">Settings → Live streaming</Link> to schedule this sermon&apos;s broadcast.</p>
+        <p className="text-sm text-stone-500">Connect the church YouTube channel in <Link className="text-gold-700 underline" href="/app/settings">Settings → Live streaming</Link> to schedule this sermon&apos;s broadcast.</p>
       ) : sermon.youtube ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <YouTubeLogo className="h-5 w-auto" />

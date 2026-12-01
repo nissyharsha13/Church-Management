@@ -3,8 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
- * Every page and API requires a signed-in team member (Supabase Auth), except
- * the public pages in the matcher below. Fails closed when Supabase isn't
+ * The team app, its screens and APIs require a signed-in team member (Supabase Auth);
+ * see the matcher below. Fails closed when Supabase isn't
  * configured. What a person may see or change is enforced by the database
  * (row-level security per church and role, D-021); this only keeps signed-out
  * visitors out and refreshes the session cookie.
@@ -39,8 +39,12 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // Everything except: sign-in + callback + invitation links, privacy/terms, the OBS presentation page,
-    // Next static files, public Bible data, branding and the favicon.
-    "/((?!login|auth/|invite/|privacy|terms|obs-screen|_next/static|_next/image|bibles/|branding/|favicon.ico).*)",
+    // Only the team app and its tools need a signed-in team member. The public website (D-028), sign-in,
+    // invitations, privacy/terms, the OBS page, Bible data and branding are open to everyone.
+    "/app/:path*",
+    "/present/:path*",
+    "/display/:path*",
+    "/site-preview/:path*",
+    "/api/:path*",
   ],
 };

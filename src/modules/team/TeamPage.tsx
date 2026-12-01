@@ -6,7 +6,7 @@ import { Check, Copy, Download, Loader2, Mail, MessageCircle, QrCode, Trash2, Us
 import { useT } from "@/lib/i18n";
 import { personName, useSession } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
-import { GRANT_FOR, MANAGED_ROLES, moduleRole, MODULE_ROLES, type ModuleRole } from "@/lib/session/roles";
+import { GRANT_FOR, MANAGED_ROLES, moduleRole, MODULE_ROLES, WEBSITE_GRANT, WEBSITE_ROLES, websiteRole, type ModuleRole, type WebsiteRole } from "@/lib/session/roles";
 import { supabase } from "@/lib/supabase/client";
 
 interface Member { userId: string; name: string; email: string; phone: string; photoUrl: string | null; roles: string[] }
@@ -80,6 +80,32 @@ export function TeamPage() {
     }
     await load();
   };
+  /** Website role (D-028), on top of the sermon role. Admins and Editors can already edit and publish. */
+  const setWebsite = async (m: Member, role: WebsiteRole) => {
+    setError(null);
+    const sb = supabase();
+    const grant = WEBSITE_GRANT[role];
+    if (grant && !m.roles.includes(grant)) {
+      const { error } = await sb.from("user_roles").insert({ church_id: ready.church.id, user_id: m.userId, role: grant, granted_by: ready.user.id });
+      if (error) { setError(error.message); return; }
+    }
+    const drop = (["website_editor", "website_publisher"] as const).filter((r) => r !== grant && m.roles.includes(r));
+    if (drop.length) {
+      const { error } = await sb.from("user_roles").delete().eq("church_id", ready.church.id).eq("user_id", m.userId).in("role", drop);
+      if (error) setError(error.message);
+    }
+    await load();
+  };
+  /** Prayer team: may read and answer prayer requests (the database's rule). */
+  const setPrayer = async (m: Member, on: boolean) => {
+    setError(null);
+    const sb = supabase();
+    const { error } = on
+      ? await sb.from("user_roles").insert({ church_id: ready.church.id, user_id: m.userId, role: "prayer_team", granted_by: ready.user.id })
+      : await sb.from("user_roles").delete().eq("church_id", ready.church.id).eq("user_id", m.userId).eq("role", "prayer_team");
+    if (error) setError(error.message);
+    await load();
+  };
   const remove = async (m: Member) => {
     if (!confirm(t("confirmRemoveMember").replace("{name}", m.name))) return;
     const { error } = await supabase().from("user_roles").delete().eq("church_id", ready.church.id).eq("user_id", m.userId);
@@ -121,7 +147,9 @@ export function TeamPage() {
         {!members && <Loader2 className="h-5 w-5 animate-spin text-gold-500" />}
         {members?.map((m) => {
           const role = moduleRole(m.roles);
-          const others = m.roles.filter((r) => !MANAGED_ROLES.includes(r as never) && r !== "member");
+          const others = m.roles.filter((r) => !MANAGED_ROLES.includes(r as never) && r !== "member" && !r.startsWith("website_") && r !== "prayer_team");
+          const site = websiteRole(m.roles);
+          const siteByRole = role === "admin" || role === "editor";
           const me = m.userId === ready.user.id;
           return (
             <div key={m.userId} className="card flex flex-wrap items-center gap-3 p-3" data-testid="member-row" data-email={m.email}>
@@ -137,6 +165,17 @@ export function TeamPage() {
               ) : (
                 <span className="rounded-full bg-gold-100 px-2.5 py-1 text-xs font-semibold text-gold-900">{t(`role_${role}`)}</span>
               )}
+              {isAdmin && !me && !siteByRole ? (
+                <select className="rounded-lg border border-stone-300 bg-surface px-2 py-1.5 text-sm" value={site} onChange={(e) => setWebsite(m, e.target.value as WebsiteRole)} aria-label={`${t("websiteRole")}: ${m.name}`} data-testid="member-website">
+                  {WEBSITE_ROLES.map((r) => <option key={r} value={r}>{t("websiteRole")}: {t(`website_${r}`)}</option>)}
+                </select>
+              ) : site !== "none" && !siteByRole && <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-900">{t("websiteRole")}: {t(`website_${site}`)}</span>}
+              {isAdmin && role !== "admin" ? (
+                <label className="flex items-center gap-1.5 text-sm" data-testid="member-prayer">
+                  <input type="checkbox" className="h-4 w-4 accent-amber-600" checked={m.roles.includes("prayer_team")} onChange={(e) => setPrayer(m, e.target.checked)} />
+                  {t("prayerTeam")}
+                </label>
+              ) : m.roles.includes("prayer_team") && <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-900">{t("prayerTeam")}</span>}
               {isAdmin && !me && <button className="btn-ghost px-2 text-red-600" onClick={() => remove(m)} title={t("removeFromTeam")} aria-label={t("removeFromTeam")} data-testid="member-remove"><UserMinus className="h-4 w-4" /></button>}
             </div>
           );

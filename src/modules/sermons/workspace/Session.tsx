@@ -102,7 +102,7 @@ function SessionLayout({ sermon, settings, c, liveBits, onEdit, onStart, onPlan 
     <div className="flex h-dvh flex-col bg-stone-100 text-stone-900" data-mode={isLive ? "live" : "plan"} data-layout="wide">
       {/* Title bar */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stone-200 bg-surface px-3 py-2">
-        <Link href="/" onClick={leave} className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
+        <Link href="/app" onClick={leave} className="btn-ghost px-2" aria-label={t("back")}><ArrowLeft className="h-4 w-4" /></Link>
         <div className="min-w-[14rem] flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-lg font-semibold" data-testid="sermon-title">{sermon.title || "Untitled"}</span>

@@ -115,7 +115,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
       {menu === "notices" && (
         <SubMenu onClose={() => setMenu(null)}>
           <span className="label mb-0">{t("notices")}</span>
-          {notices.length === 0 && <span className="text-sm text-stone-500">{t("noNotices")} <Link className="text-gold-700 underline" href="/notices">{t("notices")}</Link></span>}
+          {notices.length === 0 && <span className="text-sm text-stone-500">{t("noNotices")} <Link className="text-gold-700 underline" href="/app/notices">{t("notices")}</Link></span>}
           {notices.map((n) => {
             const on = picked ? picked.has(n.id) : true;
             return (
@@ -131,7 +131,7 @@ export function Toolbar({ c, sermon, settings, menu, setMenu, prayer, setPrayer,
             );
           })}
           {notices.length > 0 && <button className="btn-primary py-1" disabled={!chosen.length} onClick={() => showNotices()} data-testid="notices-show"><MonitorUp className="h-4 w-4" />{t("showOnScreen")}</button>}
-          <Link className="text-xs text-gold-700 underline" href="/notices">{t("manageNotices")}</Link>
+          <Link className="text-xs text-gold-700 underline" href="/app/notices">{t("manageNotices")}</Link>
         </SubMenu>
       )}
 

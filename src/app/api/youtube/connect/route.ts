@@ -4,9 +4,9 @@ import { churchContext, GOOGLE, googleClient } from "@/lib/youtube/server";
 /** Start Google sign-in for the church's YouTube channel (Admin only; the connection is shared by the team). */
 export async function GET(req: NextRequest) {
   const client = googleClient();
-  if (!client) return NextResponse.redirect(new URL("/settings?youtube=not_configured", req.url));
+  if (!client) return NextResponse.redirect(new URL("/app/settings?youtube=not_configured", req.url));
   const ctx = await churchContext().catch(() => null);
-  if (!ctx?.admin) return NextResponse.redirect(new URL("/settings?youtube=error&reason=admin_only", req.url));
+  if (!ctx?.admin) return NextResponse.redirect(new URL("/app/settings?youtube=error&reason=admin_only", req.url));
   const state = crypto.randomUUID();
   const url = new URL(GOOGLE.authUrl);
   url.search = new URLSearchParams({

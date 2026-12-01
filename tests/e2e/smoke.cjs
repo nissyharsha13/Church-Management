@@ -23,9 +23,9 @@ fs.mkdirSync(OUT, { recursive: true });
   // 0. Auth: everything is behind the team sign-in (Supabase); the test church starts empty
   if (!process.env.E2E_PASSWORD) throw new Error("Set E2E_PASSWORD to the e2e test accounts' password");
   await resetTestChurch();
-  await page.goto(BASE + "/library");
-  ok(page.url().includes("/login?next=%2Flibrary"), "signed-out visit redirects to /login");
-  const sermonsPage = await ctx.request.get(BASE + "/sermons/x", { maxRedirects: 0 });
+  await page.goto(BASE + "/app/library");
+  ok(page.url().includes("/login?next=%2Fapp%2Flibrary"), "signed-out visit redirects to /login");
+  const sermonsPage = await ctx.request.get(BASE + "/app/sermons/x", { maxRedirects: 0 });
   ok(sermonsPage.status() === 307, "pages are protected (307 to login)");
   const apiCall = await ctx.request.get(BASE + "/api/youtube/status", { maxRedirects: 0 });
   ok(apiCall.status() === 401, "APIs refuse signed-out requests (401)");
@@ -36,19 +36,19 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(true, "wrong password is rejected");
   await page.getByLabel("Password").fill(process.env.E2E_PASSWORD);
   await page.getByTestId("email-submit").click();
-  await page.waitForURL(/\/library$/, { timeout: 20000 });
+  await page.waitForURL(/\/app\/library$/, { timeout: 20000 });
   ok(true, "admin signs in and returns to the requested page");
   ok((await ctx.cookies()).some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token")), "session is kept in the Supabase auth cookie");
 
   // 1. Dashboard + sample sermon
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app");
   await page.getByRole("button", { name: /sample sermon/i }).click();
   await page.getByText("Faith in the Storm").first().waitFor();
   ok(true, "sample sermon created");
   await page.screenshot({ path: `${OUT}/1-dashboard.png` });
 
   // 1b. Notices module: add one (active until its date), see it listed
-  await page.goto(BASE + "/notices");
+  await page.goto(BASE + "/app/notices");
   await page.getByTestId("notice-new").click();
   await page.getByLabel("Title", { exact: true }).fill("Youth retreat");
   await page.locator("#ntTe").fill("యువజన శిబిరం");
@@ -57,7 +57,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.getByTestId("notice-save").click();
   await page.getByTestId("notices-active").getByText("Youth retreat").waitFor();
   ok(true, "Notices: a new notice is listed as active");
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app");
 
   // 2. Opening a sermon shows its plan (rehearsal); Edit switches to editing in the same page
   await page.getByRole("link", { name: /Faith in the Storm/ }).first().click();
@@ -267,7 +267,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // 11. Media: upload video + image, add YouTube, attach to sermon, play from console
   const lib = await ctx.newPage();
   lib.on("pageerror", (e) => errors.push("library: " + e.message));
-  await lib.goto(BASE + "/library");
+  await lib.goto(BASE + "/app/library");
   await lib.getByTestId("upload").setInputFiles([path.join(FIX, "clip.webm"), path.join(FIX, "cross.png")]);
   await lib.getByText("clip").first().waitFor();
   await lib.getByLabel("YouTube URL").fill("https://youtu.be/dQw4w9WgXcQ?t=10");
@@ -316,7 +316,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await display.screenshot({ path: `${OUT}/4b-display-ended.png` });
 
   // 11c. Settings: profile preview + logo upload
-  await page.goto(BASE + "/settings");
+  await page.goto(BASE + "/app/settings");
   await page.getByTestId("settings-preview").getByText("Ps Prasanna Kumar").first().waitFor({ timeout: 8000 });
   ok(true, "settings shows a live preview of the screen with the church profile");
   await page.screenshot({ path: `${OUT}/10-settings.png` });
@@ -344,11 +344,11 @@ fs.mkdirSync(OUT, { recursive: true });
   ok(!(await page.evaluate(() => document.documentElement.classList.contains("dark"))), "Theme: Light switches back");
 
   // 12. Sign out
-  await page.goto(BASE + "/");
+  await page.goto(BASE + "/app");
   await page.getByTestId("user-menu").click();
   await page.getByTestId("sign-out").click();
   await page.waitForURL(/\/login/);
-  const locked = await ctx.request.get(BASE + "/", { maxRedirects: 0 });
+  const locked = await ctx.request.get(BASE + "/app", { maxRedirects: 0 });
   ok(locked.status() === 307, "after sign-out the app is locked again");
 
   ok(errors.length === 0, `no page errors ${errors.join(" | ")}`);

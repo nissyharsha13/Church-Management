@@ -58,7 +58,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     for (let i = 0; i < 30; i++) { const { count } = await adminApi.from("sermons").select("id", { count: "exact", head: true }).eq("church_id", churchId); if (count) break; await wait(500); }
     const { count: synced } = await adminApi.from("sermons").select("id", { count: "exact", head: true }).eq("church_id", churchId);
     ok(synced === 1, "a sermon created on one device is saved to the church database");
-    await admin.goto(`${BASE}/team`);
+    await admin.goto(`${BASE}/app/team`);
     await admin.getByTestId("member-row").first().waitFor({ timeout: 15000 });
     ok(await admin.getByTestId("member-row").count() >= 4, "Team page lists the members with their roles");
     await admin.getByTestId("invite-mode-email").click();
@@ -92,7 +92,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     ok(/Operator/.test(await inv.getByTestId("my-role").innerText()), "Profile page shows the role (old /account link still works)");
 
     // 3b. Name menu + profile (D-023)
-    await inv.goto(`${BASE}/`);
+    await inv.goto(`${BASE}/app`);
     await inv.getByTestId("user-menu").click();
     const menuText = await inv.getByTestId("user-menu-panel").innerText();
     ok(["Profile", "Theme", "Language", "Sign out"].every((w) => menuText.includes(w)), "the name menu has Profile, Theme, Language and Sign out");
@@ -123,13 +123,13 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await inv.screenshot({ path: `${OUT}/t3b-profile.png`, fullPage: true });
 
     // 3c. Who sees what: the Admin sees the new member's name, photo, email and mobile; an Editor only name + photo.
-    await admin.goto(`${BASE}/team`);
+    await admin.goto(`${BASE}/app/team`);
     const invRow = admin.locator('[data-testid=member-row][data-email="e2e-invitee@example.com"]');
     await invRow.waitFor({ timeout: 15000 });
     ok((await invRow.getByTestId("member-name").innerText()).includes("Brother Daniel") && (await invRow.getByTestId("member-contact").innerText()).includes("+919876543210") && await invRow.getByTestId("avatar-photo").count() === 1,
       "Team page (Admin): display name, photo, email and mobile");
     const editor = await person();
-    await signIn(editor, BASE, "editor", "/team");
+    await signIn(editor, BASE, "editor", "/app/team");
     await editor.getByText("Brother Daniel").first().waitFor({ timeout: 15000 });
     ok((await editor.getByTestId("user-menu").getByTestId("avatar-photo").getAttribute("src")).startsWith("https://lh3.googleusercontent.com/"),
       "signed in with Google and no photo uploaded: the Google picture is the default");
@@ -139,7 +139,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     ok(!(await edRow.getByTestId("member-contact").innerText()).includes("+91") && !(await edRow.getByTestId("member-contact").innerText()).includes("@") && await edRow.getByTestId("avatar-photo").count() === 1,
       "Team page (Editor): name and photo, but not email or mobile");
     await editor.context().close();
-    await inv.goto(`${BASE}/profile`);
+    await inv.goto(`${BASE}/app/profile`);
     await inv.getByTestId("photo-remove").click();
     await inv.getByTestId("user-menu").getByTestId("avatar-initials").waitFor({ timeout: 15000 });
     ok(true, "removing the photo goes back to initials");
@@ -153,14 +153,14 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await viewer.goto(`${BASE}${sermonHref}?mode=live`);
     await viewer.getByTestId("notes").waitFor({ timeout: 15000 });
     ok(await viewer.locator("[data-mode=plan]").count() === 1 && await viewer.getByTestId("mode-start").count() === 0, "Viewer opening a live link gets the read-only plan");
-    await viewer.goto(`${BASE}/settings`);
+    await viewer.goto(`${BASE}/app/settings`);
     await viewer.getByTestId("admin-only-note").waitFor();
     ok(await viewer.getByTestId("settings-save").count() === 0, "Viewer: church settings are admin-only");
-    await viewer.goto(`${BASE}/`);
+    await viewer.goto(`${BASE}/app`);
     await viewer.getByText("Faith in the Storm").first().waitFor();
 
     // 4b. Link / QR invitation (D-026): for one named person, accepted with any account, once.
-    await admin.goto(`${BASE}/team`);
+    await admin.goto(`${BASE}/app/team`);
     await admin.getByTestId("invite-form").waitFor({ timeout: 15000 });
     ok(await admin.locator("#invite-label").isVisible(), "Link / QR code is the default way to invite");
     await admin.locator("#invite-label").fill("Sister Grace");
@@ -178,7 +178,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await viewer.getByRole("alert").filter({ hasText: /already on this church team/i }).waitFor({ timeout: 15000 });
     const { data: still } = await adminApi.from("invitations").select("accepted_at").eq("token", linkUrl.split("/").pop()).single();
     ok(still.accepted_at === null, "a current member opening the link doesn't use it up");
-    await viewer.goto(`${BASE}/`);
+    await viewer.goto(`${BASE}/app`);
     await viewer.getByText("Faith in the Storm").first().waitFor({ timeout: 20000 });
 
     // The person it's for signs in with their own (any) email and joins with the role.
@@ -191,7 +191,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await outsider.getByTestId("invite-continue").click();
     await outsider.getByText("Faith in the Storm").first().waitFor({ timeout: 20000 });
     ok(await outsider.getByRole("button", { name: "Start" }).count() === 0, "they joined with the link's role (Viewer: no Start)");
-    await admin.goto(`${BASE}/team`);
+    await admin.goto(`${BASE}/app/team`);
     await admin.locator("[data-testid=member-row][data-email='e2e-outsider@example.com']").getByText("Sister Grace").waitFor({ timeout: 15000 });
     ok(await admin.getByTestId("pending-invites").getByText("Sister Grace").count() === 0, "the new member starts with the name from the link; the link leaves the waiting list");
 
@@ -211,7 +211,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     ok(true, "an edit on one device appears on another person's screen live (no reload)");
 
     // 5b. Offline: a change made with no internet waits on the device, then syncs when back online.
-    await admin.goto(`${BASE}/notices`);
+    await admin.goto(`${BASE}/app/notices`);
     await admin.getByTestId("notice-new").waitFor({ timeout: 15000 });
     await admin.context().setOffline(true);
     await admin.getByTestId("notice-new").click();
@@ -228,7 +228,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     ok(after === 1, "back online: the waiting change reaches the church database");
 
     // 5c. Sample sermons: each click adds a different one (sample 1 was renamed above and still counts); disabled at 5.
-    await admin.goto(`${BASE}/`);
+    await admin.goto(`${BASE}/app`);
     const btn = admin.getByTestId("sample-add");
     await admin.locator("[data-testid=sample-add][data-added='1']").waitFor({ timeout: 15000 });
     for (let n = 2; n <= 5; n++) {
@@ -244,18 +244,18 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await admin.screenshot({ path: `${OUT}/t5c-samples.png`, fullPage: true });
 
     // 6. Admin changes the invitee to Viewer, then removes them.
-    await admin.goto(`${BASE}/team`);
+    await admin.goto(`${BASE}/app/team`);
     const row = admin.locator('[data-testid=member-row][data-email="e2e-invitee@example.com"]');
     await row.waitFor({ timeout: 15000 });
     await row.getByTestId("member-role").selectOption("viewer");
     await wait(1500);
-    await inv.goto(`${BASE}/`);
+    await inv.goto(`${BASE}/app`);
     await inv.getByText("Faith in the Storm").first().waitFor({ timeout: 20000 });
     ok(await inv.getByRole("button", { name: "Start" }).count() === 0, "changing someone's role takes effect (Operator → Viewer: no Start)");
     admin.once("dialog", (d) => d.accept());
     await row.getByTestId("member-remove").click();
     await wait(1500);
-    await inv.goto(`${BASE}/`);
+    await inv.goto(`${BASE}/app`);
     await inv.getByTestId("no-access").waitFor({ timeout: 15000 });
     ok(true, "removing someone from the team ends their access");
     const { data: last } = await adminApi.from("user_roles").select("user_id").eq("church_id", churchId).eq("role", "super_admin");

@@ -216,7 +216,7 @@ export function ObsSection({ live, obs, sermon, presentation }: { live: LiveStre
         {!live.yt ? <Loader2 className="h-4 w-4 animate-spin text-slate-500" /> : !live.yt.connected ? (
           <p className="text-slate-400" data-testid="stream-yt-missing">
             {live.yt.canManage
-              ? <>The church&apos;s YouTube channel isn&apos;t connected — <Link className="text-gold-300 underline" href="/settings">connect it in Settings</Link>.</>
+              ? <>The church&apos;s YouTube channel isn&apos;t connected — <Link className="text-gold-300 underline" href="/app/settings">connect it in Settings</Link>.</>
               : <>The church&apos;s YouTube channel isn&apos;t connected yet — ask your Admin to connect it in Settings.</>}
             {" "}You can still stream from OBS by hand.
           </p>

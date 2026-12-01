@@ -11,7 +11,7 @@ function browserProxy() {
   return p ? { proxy: { server: p, bypass: "localhost,127.0.0.1" } } : {};
 }
 
-async function signIn(page, base, who, next = "/") {
+async function signIn(page, base, who, next = "/app") {
   await page.goto(`${base}/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email").fill(`e2e-${who}@example.com`);
   await page.getByLabel("Password").fill(process.env.E2E_PASSWORD);
@@ -36,6 +36,7 @@ async function resetTestChurch() {
   await c.from("sermon_settings").upsert({ church_id: church.id, data: {} }); // settings have no delete (admin edits only)
   await c.from("invitations").delete().eq("church_id", church.id);
   await c.from("church_youtube").delete().eq("church_id", church.id);
+  await c.from("prayer_requests").delete().eq("church_id", church.id);
   return { c, churchId: church.id };
 }
 /** The test church and its admin client, without resetting anything. */

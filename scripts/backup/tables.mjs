@@ -13,6 +13,9 @@ export const TABLES = [
   { name: "sermon_sessions", key: "id",                     users: ["updated_by"] },
   { name: "sermon_settings", key: "church_id",              users: ["updated_by"] },
   { name: "church_youtube",  key: "church_id",              users: ["connected_by"] },
+  // Added with the website (D-028). Publish history (site_revisions) is not restored: publishing again recreates it.
+  { name: "site_pages",      key: "church_id,page",         users: ["published_by", "updated_by"] },
+  { name: "prayer_requests", key: "id",                     users: ["submitted_by", "assigned_to"] },
 ];
 
 /** Supabase address + secret key from the environment (never from the code or a chat). */

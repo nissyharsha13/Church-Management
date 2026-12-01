@@ -1,0 +1,189 @@
+// End-to-end test of the church website (D-028): public pages in English and Telugu, old links, the prayer
+// form, and the Website tab in the app (draft → preview → publish → history) with website roles.
+// The public pages show the real church (read only); everything that writes uses the "E2E Test Church".
+// Usage: npm run build && NODE_USE_ENV_PROXY=1 npm start -- -p 3100
+//        E2E_PASSWORD='<e2e accounts password>' NODE_USE_ENV_PROXY=1 npm run test:e2e:website [screenshot-dir]
+const { chromium } = require("playwright");
+const path = require("node:path");
+const fs = require("node:fs");
+const { URL: SB_URL, KEY, browserProxy, client, resetTestChurch, signIn } = require("./supa.cjs");
+
+const BASE = process.env.BASE_URL || "http://localhost:3100";
+const OUT = process.argv[2] || path.join(__dirname, "screenshots");
+fs.mkdirSync(OUT, { recursive: true });
+const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) process.exitCode = 1; };
+
+(async () => {
+  if (!process.env.E2E_PASSWORD) throw new Error("Set E2E_PASSWORD");
+  const { c: adminApi, churchId } = await resetTestChurch();
+  const viewerApi = await client("viewer");
+  const { data: v } = await viewerApi.auth.getUser();
+  await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", v.user.id).in("role", ["website_editor", "website_publisher"]);
+
+  const browser = await chromium.launch({ ...browserProxy() });
+  const errors = [];
+  const person = async (viewport = { width: 1280, height: 860 }) => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    page.on("pageerror", (e) => errors.push(e.message));
+    return page;
+  };
+  try {
+    // 1. Public pages: open to everyone, every page loads.
+    const visitor = await person();
+    for (const p of ["/", "/about", "/visit", "/give", "/prayer", "/sermons", "/live", "/notices", "/privacy"]) {
+      const res = await visitor.goto(BASE + p);
+      ok(res.status() === 200 && (await visitor.getByTestId("site-header").count()) + (p === "/privacy" ? 1 : 0) > 0, `public page ${p} opens without signing in`);
+    }
+    await visitor.goto(BASE + "/");
+    await visitor.evaluate(() => localStorage.removeItem("site:lang"));
+    await visitor.reload();
+    const heroEn = await visitor.getByTestId("site-hero").innerText();
+    await visitor.getByTestId("site-lang").click();
+    const heroTe = await visitor.getByTestId("site-hero").innerText();
+    ok(/[ఀ-౿]/.test(heroTe) && heroTe !== heroEn, `the language button switches the page to Telugu (${heroEn} → ${heroTe})`);
+    await visitor.reload();
+    ok((await visitor.getByTestId("site-hero").innerText()) === heroTe, "the chosen language is remembered");
+    await visitor.screenshot({ path: `${OUT}/w1-home-te.png` });
+    await visitor.getByTestId("site-lang").click();
+    await visitor.getByTestId("site-account").click();
+    await visitor.waitForURL(/\/login/);
+    ok(true, "Sign in on the website leads to the sign-in page");
+
+    // 2. Old links still work; the team app is under /app and needs signing in.
+    for (const [from, to] of [["/team", "/app/team"], ["/settings", "/app/settings"], ["/profile", "/app/profile"], ["/sermons/abc?mode=edit", "/app/sermons/abc"]]) {
+      const r = await visitor.request.get(BASE + from, { maxRedirects: 0 });
+      ok([307, 308].includes(r.status()) && (r.headers().location || "").includes(to), `${from} → ${to}`);
+    }
+    await visitor.goto(BASE + "/sermons/not-a-website-sermon");
+    await visitor.getByTestId("site-sermon-missing").getByRole("link", { name: /open it in the app/ }).waitFor();
+    ok(true, "an old team link to a sermon that isn't on the website offers the app");
+    const app = await visitor.request.get(BASE + "/app", { maxRedirects: 0 });
+    ok(app.status() === 307 && app.headers().location.includes("/login"), "the team app asks visitors to sign in");
+    const prev = await visitor.request.get(BASE + "/site-preview", { maxRedirects: 0 });
+    ok(prev.status() === 307, "the website preview is for signed-in editors only");
+
+    // 3. Phones: no sideways scrolling; the menu lists the pages.
+    const phone = await person({ width: 375, height: 760 });
+    for (const p of ["/", "/visit", "/give", "/prayer", "/sermons"]) {
+      await phone.goto(BASE + p);
+      const [sw, cw] = await phone.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      ok(sw <= cw, `${p} fits a phone screen (${sw}/${cw})`);
+    }
+    await phone.getByTestId("site-menu").click();
+    ok(await phone.getByRole("navigation", { name: "Main" }).last().getByRole("link", { name: /Prayer|ప్రార్థన/ }).isVisible(), "phone menu opens with the pages");
+    await phone.screenshot({ path: `${OUT}/w2-phone-menu.png` });
+
+    // 4. Prayer form: checks the text; a bot filling the hidden field gets "sent" but nothing is stored.
+    await visitor.goto(BASE + "/prayer");
+    await visitor.getByTestId("prayer-form").locator("textarea").fill("a");
+    await visitor.getByTestId("prayer-send").click();
+    await visitor.getByTestId("prayer-form").getByRole("alert").waitFor();
+    ok(true, "a too-short prayer request is refused with a message");
+    await visitor.getByTestId("prayer-form").locator("textarea").fill("Please pray for the e2e test (bot).");
+    await visitor.locator('input[name="website"]').evaluate((el) => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      set.call(el, "spam"); el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await visitor.getByTestId("prayer-send").click();
+    await visitor.getByTestId("prayer-sent").waitFor();
+    ok(true, "the form says thank you");
+    // The database function, for the test church (as a visitor, without signing in).
+    const { createClient } = await import("@supabase/supabase-js");
+    const anon = createClient(SB_URL, KEY, { auth: { persistSession: false } });
+    const sent = await anon.rpc("submit_prayer_request", { p_slug: "e2e-test-church", p_name: "E2E", p_contact: "", p_body: "Please pray for the e2e test.", p_anonymous: false });
+    ok(!sent.error, "a visitor's prayer request is stored for the church");
+    const short = await anon.rpc("submit_prayer_request", { p_slug: "e2e-test-church", p_name: "", p_contact: "", p_body: "x", p_anonymous: false });
+    ok(!!short.error, "the database refuses a request that is too short");
+    const { data: reqs } = await adminApi.from("prayer_requests").select("body, visibility").eq("church_id", churchId);
+    ok(reqs?.length === 1 && reqs[0].visibility === "prayer_team", "only the real request arrived, for the prayer team (the bot's didn't)");
+    const pastor = await person();
+    await signIn(pastor, BASE, "admin", "/app/prayer");
+    await pastor.getByTestId("prayer-request").filter({ hasText: "Please pray for the e2e test." }).waitFor();
+    ok(/from the website/.test(await pastor.getByTestId("prayer-request").first().innerText()), "the Admin reads the request under Prayer requests, marked as from the website");
+    await pastor.getByTestId("prayer-status").first().selectOption("praying");
+    let praying = false;
+    for (let i = 0; i < 20 && !praying; i++) { const { data } = await adminApi.from("prayer_requests").select("status").eq("church_id", churchId); praying = data?.[0]?.status === "praying"; if (!praying) await new Promise((r) => setTimeout(r, 300)); }
+    ok(praying, "its status can be set to Praying");
+    await pastor.context().close();
+    const peek = await anon.from("prayer_requests").select("id").eq("church_id", churchId);
+    ok(!peek.data?.length, "visitors can't read prayer requests");
+    const sitePeek = await anon.from("site_pages").select("page");
+    ok(!!sitePeek.error || !sitePeek.data?.length, "visitors can't read website drafts");
+
+    // 5. Website tab (Admin): edit → save draft → preview → publish → history.
+    const admin = await person();
+    await signIn(admin, BASE, "admin");
+    await admin.getByRole("link", { name: /Website/ }).first().click();
+    await admin.getByTestId("website-editor").waitFor();
+    await admin.getByTestId("site-status").filter({ hasNotText: /^$/ }).waitFor();
+    const title = `E2E welcome ${Date.now().toString(36)}`;
+    await admin.getByTestId("site-field-heroTitle").locator('[data-lang="en"]').fill(title);
+    await admin.getByTestId("site-save").click();
+    await admin.getByTestId("site-message").filter({ hasText: /saved/i }).waitFor();
+    ok(/aren't live|Not published/.test(await admin.getByTestId("site-status").innerText()), "a saved draft is not live yet");
+    const [preview] = await Promise.all([admin.context().waitForEvent("page"), admin.getByTestId("site-preview").click()]);
+    await preview.waitForURL(/\/site-preview/);
+    await preview.getByTestId("site-hero").waitFor();
+    ok((await preview.getByTestId("site-hero").innerText()).includes(title), "Preview shows the draft");
+    ok(/Preview/.test(await preview.getByTestId("site-header").innerText()), "Preview is marked as a preview");
+    await preview.screenshot({ path: `${OUT}/w3-preview.png` });
+    await preview.close();
+    await admin.getByTestId("site-publish").click();
+    await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
+    ok(/Live since/.test(await admin.getByTestId("site-status").innerText()), "after Publish the page is live");
+    const { data: pub } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
+    ok(pub?.pages?.home?.heroTitle?.en === title, "the published text is what visitors get");
+    await admin.getByTestId("site-history").click();
+    await admin.getByTestId("site-history-list").getByRole("button").first().waitFor();
+    ok(true, "published versions are listed");
+    await admin.screenshot({ path: `${OUT}/w4-editor.png` });
+
+    // 6. Show a sermon and a notice on the website.
+    await admin.goto(BASE + "/app");
+    await admin.getByRole("button", { name: /sample sermon/i }).click();
+    await admin.getByText("Faith in the Storm").first().waitFor();
+    await admin.goto(BASE + "/app/website");
+    await admin.getByTestId("site-sermon-toggle").first().click();
+    await admin.locator('[data-testid="site-sermon-toggle"]:checked').first().waitFor();
+    let listed = false;
+    for (let i = 0; i < 30 && !listed; i++) { const { data } = await anon.rpc("public_site", { p_slug: "e2e-test-church" }); listed = data?.sermons?.length === 1; if (!listed) await new Promise((r) => setTimeout(r, 500)); }
+    ok(listed, "a ticked sermon appears in the website's data");
+
+    // 7. Website roles: a Viewer can't edit; as "writes drafts" they can save but not publish.
+    const viewer = await person();
+    await signIn(viewer, BASE, "viewer");
+    ok(await viewer.getByRole("link", { name: /Website/ }).count() === 0, "a Viewer has no Website tab");
+    await viewer.goto(BASE + "/app/prayer");
+    await viewer.getByText(/doesn't include this page/).waitFor();
+    ok(true, "a Viewer can't open prayer requests");
+    await viewer.goto(BASE + "/app");
+    await admin.goto(BASE + "/app/team");
+    const row = admin.locator('[data-testid="member-row"][data-email="e2e-viewer@example.com"]');
+    await row.getByTestId("member-website").selectOption("editor");
+    await row.getByTestId("member-website").filter({ has: admin.locator('option[value="editor"]:checked') }).waitFor();
+    ok(true, "the Admin gives the Viewer the website role 'writes drafts'");
+    await viewer.reload();
+    await viewer.getByRole("link", { name: /Website/ }).first().click();
+    await viewer.getByTestId("website-editor").waitFor();
+    ok(await viewer.getByTestId("site-publish").count() === 0, "a website editor has Save draft but no Publish");
+    await viewer.getByTestId("site-page-about").click();
+    await viewer.getByTestId("site-field-intro").locator('[data-lang="en"]').fill("Draft by the website editor");
+    await viewer.getByTestId("site-save").click();
+    await viewer.getByTestId("site-message").filter({ hasText: /saved/i }).waitFor();
+    ok(true, "a website editor saves a draft");
+    const vApi = await client("viewer");
+    const denied = await vApi.rpc("publish_site_page", { p_church: churchId, p_page: "about" });
+    ok(!!denied.error, "the database refuses Publish from a website editor");
+    const sneak = await vApi.from("site_pages").update({ published: { intro: { en: "x", te: "x" } } }).eq("church_id", churchId).eq("page", "about");
+    ok(!!sneak.error, "a website editor can't write the published version directly");
+    await row.getByTestId("member-website").selectOption("none");
+  } catch (e) {
+    console.error(e);
+    process.exitCode = 1;
+  } finally {
+    await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", v.user.id).in("role", ["website_editor", "website_publisher"]);
+    ok(errors.length === 0, `no page errors ${errors.join(" | ")}`);
+    await browser.close();
+  }
+})();

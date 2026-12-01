@@ -23,7 +23,7 @@
 
 ```
 src/
-  app/                    routes (thin). (app)/ = pages with the header
+  app/                    routes (thin). (site)/ = public church website at /, app/ = team app at /app (D-028)
   lib/
     bible/                canon, reference parser, loader, slide builder, translations
     i18n/                 UI dictionary (en, te) + hooks
@@ -36,7 +36,9 @@ src/
   modules/
     sermons/              types, repo, editor components, autosave hook, workspace (Plan / Edit / Live)
     streaming/            YouTube + OBS, setup guides (HelpGuide)
-    team/                 Team page (invite, roles)
+    team/                 Team page (invite, roles, website + prayer-team roles)
+    website/              public church website: content model, cached data, pages, Website tab editor (D-028)
+    prayer/               prayer requests (from the website form)
     notices/              notices module
     media/                media types, helpers, icons
     presenter/            protocol, transport, Stage, MediaPlayer, controller, camera
@@ -96,3 +98,21 @@ Shared layout (`Session.tsx`): title bar (indicators, timer, stream button, End 
 - **Sync** (`src/lib/sync/engine.ts`): Dexie hooks → `outbox` → push to Supabase; pull since the last sync plus realtime → apply locally (without re-queuing). Media files go to Supabase Storage (`sermon-media`). Local records keep `churchId: "default"`; remote rows carry the real `church_id`.
 - **Session** (`src/lib/session`): signed-in user → `user_roles` → church + module role + permissions (`useSession`, `useCan`). `AccessGate` wraps the app pages: it starts the sync, or shows "not on the team" / first-time church setup.
 - **Server:** `proxy.ts` verifies the Supabase session cookie. The database (RLS) decides what each role may read or change.
+
+## Church website (D-028)
+
+```
+visitor ──► /  /about /visit /give /prayer /sermons /live /notices      (src/app/(site), public, prerendered)
+               │  getSite(): "use cache" + cacheTag("site") + cacheLife("minutes")
+               ▼
+            public_site(slug)  ── SECURITY DEFINER: published pages, sermons/notices marked onWebsite,
+                                   church details, only the payment details shown on the Offering screen
+team ──► /app/website (WebsiteEditor) ── site_pages.draft (RLS: website editors)
+            Preview ──► /site-preview/… (signed in, uncached, drafts)
+            Publish ──► publish_site_page() (publishers) ──► refreshSite() server action ──► updateTag("site")
+visitor ──► Prayer form ──► sendPrayerRequest() server action ──► submit_prayer_request() ──► /app/prayer
+```
+
+- **Both languages in every page.** Each text is rendered in English and Telugu; `html[data-site-lang]` (set by an inline script before the first paint, remembered in localStorage) hides one. One cached page serves everyone and Google indexes both. The site's fixed words live in `modules/website/labels.ts`, not the app dictionary, because the app dictionary follows one person's chosen language.
+- **Content model** (`modules/website/content.ts`): each page has fields with `{ en, te }` text and starting text that uses `{church}`, `{pastor}`, `{times}`, `{address}`, filled in from Settings. A page that was never published shows its starting text.
+- **Addresses:** the proxy only guards `/app`, `/present`, `/display`, `/site-preview` and `/api`. Later, `app.<domain>` is mapped onto `/app` in the proxy.

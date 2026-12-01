@@ -26,7 +26,7 @@ export default function Dashboard() {
     [t("past"), sermons.filter((s) => s.date < today)],
   ];
 
-  const create = async () => router.push(`/sermons/${(await createSermon()).id}?mode=edit`);
+  const create = async () => router.push(`/app/sermons/${(await createSermon()).id}?mode=edit`);
   // Samples: the next one not yet added; disabled once all five are there (D-024).
   const samplesAdded = samplesPresent(sermons).size;
   const allSamples = samplesAdded >= SAMPLE_COUNT;
@@ -86,7 +86,7 @@ function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }
           <div className="text-xs text-stone-500">
             {new Date(s.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · {s.serviceName}
           </div>
-          <Link href={`/sermons/${s.id}`} className="mt-0.5 block truncate py-1 text-lg font-semibold hover:text-gold-700">
+          <Link href={`/app/sermons/${s.id}`} className="mt-0.5 block truncate py-1 text-lg font-semibold hover:text-gold-700">
             {s.title || <span className="italic text-stone-400">Untitled</span>}
           </Link>
           {s.speaker && <div className="text-sm text-stone-500">{s.speaker}</div>}
@@ -97,11 +97,11 @@ function SermonCard({ sermon: s, isToday }: { sermon: Sermon; isToday: boolean }
         {s.verses.slice(0, 4).map((v) => formatReference(v.ref, "te")).join(" · ")}
       </div>
       <div className="mt-3 flex items-center gap-1 border-t border-stone-100 pt-3">
-        {can.live && <button className="btn-primary" onClick={() => router.push(`/sermons/${s.id}?mode=live`)}><Play className="h-4 w-4" />{t("start")}</button>}
-        {can.edit && <Link className="btn-ghost" href={`/sermons/${s.id}?mode=edit`}><Pencil className="h-4 w-4" />{t("edit")}</Link>}
+        {can.live && <button className="btn-primary" onClick={() => router.push(`/app/sermons/${s.id}?mode=live`)}><Play className="h-4 w-4" />{t("start")}</button>}
+        {can.edit && <Link className="btn-ghost" href={`/app/sermons/${s.id}?mode=edit`}><Pencil className="h-4 w-4" />{t("edit")}</Link>}
         {can.edit && <button className="btn-ghost" onClick={() => duplicateSermon(s.id)}><Copy className="h-4 w-4" />{t("duplicate")}</button>}
         {can.edit && <button className="btn-danger ml-auto" onClick={() => confirm(t("confirmDelete")) && deleteSermon(s.id)} aria-label={t("delete")}><Trash2 className="h-4 w-4" /></button>}
-        {!can.live && <Link className="btn-ghost" href={`/sermons/${s.id}`}><BookOpenCheck className="h-4 w-4" />{t("open")}</Link>}
+        {!can.live && <Link className="btn-ghost" href={`/app/sermons/${s.id}`}><BookOpenCheck className="h-4 w-4" />{t("open")}</Link>}
       </div>
     </div>
   );

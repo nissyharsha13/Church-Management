@@ -4,9 +4,18 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // The account page became the profile page (D-023); old links (e.g. password-reset emails) keep working.
+  // The team app moved under /app when the website took the main address (D-028). Old bookmarks and
+  // emails keep working; /account became the profile page (D-023). /sermons and /notices are website pages
+  // now, except a sermon opened in a team mode (?mode=edit|live), which goes to the app.
   async redirects() {
-    return [{ source: "/account", destination: "/profile", permanent: false }];
+    const moved = ["profile", "team", "settings", "library"].map((p) => ({
+      source: `/${p}`, destination: `/app/${p}`, permanent: false,
+    }));
+    return [
+      { source: "/account", destination: "/app/profile", permanent: false },
+      ...moved,
+      { source: "/sermons/:id", has: [{ type: "query", key: "mode" }], destination: "/app/sermons/:id", permanent: false },
+    ];
   },
   turbopack: {
     rules: {

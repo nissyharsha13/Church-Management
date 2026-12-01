@@ -59,7 +59,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
           <div className="my-1 h-px bg-stone-200" />
-          <Link href="/profile" role="menuitem" className={item} onClick={() => setOpen(false)} data-testid="menu-profile">
+          <Link href="/app/profile" role="menuitem" className={item} onClick={() => setOpen(false)} data-testid="menu-profile">
             <UserRound className="h-4 w-4 text-stone-500" />{t("profile")}
           </Link>
 
