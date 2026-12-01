@@ -13,7 +13,7 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided t
 | # | Next up (in this order) | Status | Depends on | Size |
 |---|---|---|---|---|
 | 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ✅ (D-025) | — | M |
-| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⬜ (next) | (1) for the phone console | L |
+| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | 🟡 gathering material ([CHOIR-SOURCES](CHOIR-SOURCES.md)) | (1) for the phone console | L |
 | 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | ⬜ | 5a (per-church set-up) recommended first | XL |
 | 4 | [Seasonal themes (Christmas, New Year, Good Friday, Easter…)](#4-seasonal-themes) | ⬜ | (3) for the website part | M |
 | 5 | [A product for any church (multi-church, easy set-up, pricing)](#5-a-product-for-any-church) | ⬜ | — | XL |
@@ -90,6 +90,8 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 - So the app records each song's **source and licence**, prefers public-domain and permitted sources, lets the church enter its own lyrics, and shows the credits on screen.
 
 **Songbooks to start with (decided):** Andhra Kraisthava Keerthanalu, the church's own song sheets, and songs from public sources added over time.
+
+**Material plan:** [CHOIR-SOURCES.md](CHOIR-SOURCES.md): sources and their legal status, the order to collect songs in, the song-sheet template the importer will read, and the open questions for the church.
 
 ---
 
