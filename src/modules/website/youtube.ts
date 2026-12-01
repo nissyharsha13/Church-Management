@@ -21,21 +21,22 @@ const KEY = () => process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVIC
 
 async function connection(): Promise<{ channelId: string; token: string } | null> {
   const secret = process.env.AUTH_SECRET, client = googleClient();
-  if (!SUPABASE_URL || !KEY() || !secret || !client) return null;
+  if (!SUPABASE_URL || !KEY() || !secret || !client) { console.warn("YouTube feed: server settings missing (Supabase secret key, AUTH_SECRET or Google client)"); return null; }
   const sb = createClient(SUPABASE_URL, KEY(), { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: church } = await sb.from("churches").select("id").eq("slug", SITE_CHURCH).maybeSingle();
   if (!church) return null;
   const { data: row } = await sb.from("church_youtube").select("sealed, channel").eq("church_id", church.id).maybeSingle();
   const channelId = (row?.channel as { id?: string } | null)?.id;
   const sealed = row ? await unseal<{ refreshToken: string }>(row.sealed as string, secret) : null;
-  if (!channelId || !sealed?.refreshToken) return null;
+  if (!channelId || !sealed?.refreshToken) { console.warn("YouTube feed: no YouTube channel connected (Settings → Live streaming)"); return null; }
   const res = await fetch(GOOGLE.tokenUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: client.id, client_secret: client.secret, grant_type: "refresh_token", refresh_token: sealed.refreshToken }),
   });
   const t = await res.json().catch(() => ({}));
-  return res.ok && t.access_token ? { channelId, token: t.access_token as string } : null;
+  if (!res.ok || !t.access_token) { console.warn(`YouTube feed: Google refused the connection (${t.error ?? res.status}); reconnect YouTube in Settings`); return null; }
+  return { channelId, token: t.access_token as string };
 }
 
 async function api<T>(token: string, path: string, query: Record<string, string>): Promise<T> {
@@ -71,6 +72,7 @@ async function load(pages: number): Promise<YtVideo[] | null> {
         if (v) videos.push(v);
       }
     }
+    console.info(`YouTube feed: ${videos.length} public videos from channel ${c.channelId}`);
     return videos;
   } catch (e) {
     console.error("YouTube feed:", e instanceof Error ? e.message : e);
