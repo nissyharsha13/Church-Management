@@ -1,46 +1,47 @@
 import type { Bi } from "./content";
 
-/*
- * Every text is rendered in both languages; `html[data-site-lang]` (set before the first paint by
- * SITE_LANG_BOOT) hides one of them. That keeps each page a single cached file for all visitors and lets
- * Google index both languages.
- */
-
-/** Falls back to English when the Telugu text is missing. */
-function split(v: Bi): { en: string; te: string; both: boolean } {
-  const te = v.te.trim();
-  return { en: v.en, te, both: !!te && te !== v.en.trim() };
-}
-
-/** Inline text in the visitor's language. */
-export function T({ v }: { v: Bi }) {
-  const s = split(v);
-  if (!s.both) return <>{s.en || s.te}</>;
-  return <><span className="site-en">{s.en}</span><span className="site-te" lang="te">{s.te}</span></>;
-}
-
-const paras = (text: string, className?: string) =>
-  text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p, i) => (
-    <p key={i} className={className}>{p.split("\n").flatMap((line, j) => (j ? [<br key={j} />, line] : [line]))}</p>
-  ));
-
-/** Paragraphs (a blank line starts a new one). */
-export function Paras({ v, className = "", pClass = "" }: { v: Bi; className?: string; pClass?: string }) {
-  const s = split(v);
-  if (!s.both) return <div className={className}>{paras(s.en || s.te, pClass)}</div>;
+/** Paragraphs (a blank line starts a new one; a single line break stays a line break). */
+export function Paras({ text, className = "", pClass = "" }: { text: string; className?: string; pClass?: string }) {
+  const paras = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  if (!paras.length) return null;
   return (
-    <>
-      <div className={`site-en ${className}`}>{paras(s.en, pClass)}</div>
-      <div className={`site-te ${className}`} lang="te">{paras(s.te, pClass)}</div>
-    </>
+    <div className={className}>
+      {paras.map((p, i) => <p key={i} className={pClass}>{p.split("\n").flatMap((line, j) => (j ? [<br key={j} />, line] : [line]))}</p>)}
+    </div>
   );
 }
 
 /** One item per line. */
-export function Lines({ v, className = "" }: { v: Bi; className?: string }) {
-  const list = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => <li key={i}>{l}</li>);
-  const s = split(v);
-  if (!s.both) return <ul className={className}>{list(s.en || s.te)}</ul>;
-  return <><ul className={`site-en ${className}`}>{list(s.en)}</ul><ul className={`site-te ${className}`} lang="te">{list(s.te)}</ul></>;
+export function Lines({ text, className = "" }: { text: string; className?: string }) {
+  const items = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  return <ul className={className}>{items.map((l, i) => <li key={i}>{l}</li>)}</ul>;
 }
 
+/**
+ * A Bible verse: Telugu first, English underneath in smaller type, as on the church screens (D-029).
+ * Either language may be missing; then only the other is shown.
+ */
+export function Verse({ verse, reference, tone = "light", align = "center", size = "lg" }: {
+  verse: Bi; reference: Bi; tone?: "light" | "dark"; align?: "center" | "left"; size?: "lg" | "sm";
+}) {
+  const te = verse.te.trim(), en = verse.en.trim();
+  if (!te && !en) return null;
+  const dark = tone === "dark";
+  const refTe = reference.te.trim(), refEn = reference.en.trim();
+  const big = size === "lg";
+  return (
+    <figure className={align === "center" ? "text-center" : "text-left"} data-testid="site-verse">
+      <blockquote className="space-y-3">
+        {te && <p lang="te" className={`font-[family-name:var(--font-telugu-serif)] ${big ? "text-xl leading-loose sm:text-2xl sm:leading-loose" : "text-base leading-loose"} ${dark ? "text-ivory" : "text-navy-900"}`}>{te}</p>}
+        {en && <p className={`font-[family-name:var(--font-serif-display)] italic ${big ? (te ? "text-base sm:text-lg" : "text-xl sm:text-2xl") : "text-sm"} ${dark ? "text-navy-200" : "text-navy-600"}`}>{en}</p>}
+      </blockquote>
+      {(refTe || refEn) && (
+        <figcaption className={`mt-4 text-sm font-semibold ${dark ? "text-brass-300" : "text-brass-700"}`}>
+          {refTe && <span lang="te">{refTe}</span>}
+          {refTe && refEn && <span className="mx-2 opacity-60">·</span>}
+          {refEn && <span className="text-xs uppercase tracking-[0.16em]">{refEn}</span>}
+        </figcaption>
+      )}
+    </figure>
+  );
+}

@@ -4,9 +4,26 @@ import { DEFAULT_EMBLEM } from "@/lib/church/emblem";
 import { fill, withDefaults, type Bi, type ChurchFacts, type SitePageKey } from "./content";
 import { L } from "./labels";
 import type { SiteData } from "./types";
-import { AccountLink, LangToggle } from "./client";
-import { Paras, T } from "./text";
-export { Lines, Paras, T } from "./text";
+import { AccountLink } from "./client";
+import { Verse } from "./text";
+export { Lines, Paras, Verse } from "./text";
+
+/*
+ * Website look (D-029): navy and ivory with one solid brass accent; Playfair Display headings; flat, solid
+ * buttons (no gradients). Always light, whatever theme the team uses in the app.
+ */
+export const ui = {
+  btnPrimary: "inline-flex h-12 items-center justify-center rounded-full bg-brass-400 px-7 text-[15px] font-semibold text-navy-950 transition-colors hover:bg-brass-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-400",
+  btnOnDark: "inline-flex h-12 items-center justify-center rounded-full border border-ivory/40 px-7 text-[15px] font-semibold text-ivory transition-colors hover:border-ivory hover:bg-ivory/10",
+  btnOutline: "inline-flex h-12 items-center justify-center rounded-full border border-navy-300 px-7 text-[15px] font-semibold text-navy-900 transition-colors hover:border-navy-900 hover:bg-navy-50",
+  card: "rounded-2xl border border-navy-100 bg-white shadow-[0_1px_2px_rgba(11,19,36,0.05)]",
+  eyebrow: "text-xs font-semibold uppercase tracking-[0.2em] text-brass-600",
+  h2: "font-[family-name:var(--font-serif-display)] text-3xl font-semibold leading-tight text-navy-950 sm:text-4xl",
+  prose: "space-y-4 text-[17px] leading-relaxed text-ink/80",
+  link: "font-semibold text-navy-900 underline decoration-brass-400 decoration-2 underline-offset-4 hover:decoration-navy-900",
+  container: "mx-auto w-full max-w-6xl px-5 sm:px-8",
+  narrow: "mx-auto w-full max-w-3xl px-5 sm:px-8",
+};
 
 export function facts(site: SiteData): ChurchFacts {
   const c = site.church;
@@ -14,28 +31,28 @@ export function facts(site: SiteData): ChurchFacts {
 }
 
 /** A page's texts (saved or starting text) with the church's details filled in. */
-export function pageText(site: SiteData, key: SitePageKey): (field: string) => Bi {
+export function pageText(site: SiteData, key: SitePageKey): { text: (field: string) => string; bi: (field: string) => Bi } {
   const content = withDefaults(key, site.pages[key]);
   const f = facts(site);
-  return (field) => {
+  const bi = (field: string): Bi => {
     const v = content[field] ?? { en: "", te: "" };
-    return { en: fill(v.en, f, "en"), te: fill(v.te, f, "te") };
+    return { en: fill(v.en, f), te: v.te };
   };
+  return { text: (field) => bi(field).en, bi };
 }
 
-export const churchName = (site: SiteData): Bi => ({ en: site.church.name, te: site.church.nameTe || site.church.name });
-
-export function SiteLogo({ site, className = "h-10 w-10" }: { site: SiteData; className?: string }) {
+/** The church emblem in solid brass (or the uploaded logo as it is). */
+export function SiteLogo({ site, className = "h-10 w-10", tone = "brass" }: { site: SiteData; className?: string; tone?: "brass" | "light" }) {
   const src = site.church.logo || DEFAULT_EMBLEM;
   if (!site.church.logoGold) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={`${className} object-contain`} />;
   }
   const mask = `url("${src}") center / contain no-repeat`;
-  return <div aria-hidden className={className} style={{ WebkitMask: mask, mask, backgroundImage: "var(--gold-gloss-deep)", backgroundSize: "220% 220%" }} />;
+  return <div aria-hidden className={`${className} ${tone === "light" ? "bg-brass-300" : "bg-brass-500"}`} style={{ WebkitMask: mask, mask }} />;
 }
 
-export const NAV: { href: string; label: Bi }[] = [
+export const NAV: { href: string; label: string }[] = [
   { href: "/about", label: L.about },
   { href: "/sermons", label: L.sermons },
   { href: "/live", label: L.live },
@@ -46,32 +63,32 @@ export const NAV: { href: string; label: Bi }[] = [
 ];
 
 export function SiteHeader({ site }: { site: SiteData }) {
-  const name = churchName(site);
   return (
-    <header className="sticky top-0 z-30 border-b border-gold-200 bg-white/95 backdrop-blur dark:bg-stone-950/95" data-testid="site-header">
-      {site.preview && <div className="bg-amber-100 px-4 py-1.5 text-center text-xs font-medium text-amber-900"><T v={L.preview} /></div>}
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label={site.church.name}>
+    <header className="sticky top-0 z-30 border-b border-navy-100 bg-white/95 backdrop-blur" data-testid="site-header">
+      {site.preview && <div className="bg-brass-100 px-4 py-1.5 text-center text-xs font-medium text-navy-900">{L.preview}</div>}
+      <div className={`${ui.container} flex items-center gap-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]`}>
+        <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={site.church.name}>
           <SiteLogo site={site} className="h-10 w-10 shrink-0" />
-          <span className="hidden min-w-0 truncate font-[family-name:var(--font-display)] text-lg min-[440px]:block font-semibold uppercase tracking-[0.08em] text-gold-gloss-deep"><T v={name} /></span>
+          <span className="hidden min-w-0 flex-col leading-tight min-[400px]:flex">
+            <span className="truncate font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{site.church.name}</span>
+            {site.church.nameTe && <span lang="te" className="truncate text-xs text-brass-700">{site.church.nameTe}</span>}
+          </span>
         </Link>
-        <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Main">
-          {NAV.map((n) => <Link key={n.href} href={n.href} className="rounded-lg px-2.5 py-1.5 text-sm font-medium text-stone-700 hover:bg-gold-50 hover:text-gold-800 dark:text-stone-200 dark:hover:bg-stone-800"><T v={n.label} /></Link>)}
+        <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Main">
+          {NAV.map((n) => <Link key={n.href} href={n.href} className="rounded-full px-3 py-2 text-[15px] font-medium text-navy-800 transition-colors hover:bg-navy-50 hover:text-navy-950">{n.label}</Link>)}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5 lg:ml-2">
-          <LangToggle />
+        <div className="ml-auto flex items-center gap-2 lg:ml-3">
           <AccountLink signIn={L.signIn} openApp={L.openApp} />
           {/* Phones and tablets: the pages in a drop-down (no script needed). */}
-          <details className="group relative lg:hidden">
-            <summary className="flex h-10 cursor-pointer list-none items-center rounded-lg border border-stone-300 px-3 text-sm font-medium dark:border-stone-700" data-testid="site-menu"><T v={L.menu} /></summary>
-            <nav className="absolute right-0 mt-2 w-56 rounded-xl border border-stone-200 bg-white p-1.5 shadow-lg dark:border-stone-700 dark:bg-stone-900" aria-label="Main">
-              <Link href="/" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-gold-50 dark:hover:bg-stone-800"><T v={L.home} /></Link>
-              {NAV.map((n) => <Link key={n.href} href={n.href} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-gold-50 dark:hover:bg-stone-800"><T v={n.label} /></Link>)}
+          <details className="relative lg:hidden">
+            <summary className="flex h-10 cursor-pointer list-none items-center rounded-full border border-navy-200 px-4 text-sm font-semibold text-navy-900" data-testid="site-menu">{L.menu}</summary>
+            <nav className="absolute right-0 mt-2 w-60 rounded-2xl border border-navy-100 bg-white p-2 shadow-xl" aria-label="Main">
+              <Link href="/" className="block rounded-xl px-4 py-3 text-[15px] text-navy-900 hover:bg-navy-50">{L.home}</Link>
+              {NAV.map((n) => <Link key={n.href} href={n.href} className="block rounded-xl px-4 py-3 text-[15px] text-navy-900 hover:bg-navy-50">{n.label}</Link>)}
             </nav>
           </details>
         </div>
       </div>
-      <div className="h-px bg-[linear-gradient(90deg,transparent,#d4a52c,transparent)]" />
     </header>
   );
 }
@@ -80,40 +97,48 @@ export function SiteFooter({ site }: { site: SiteData }) {
   const t = pageText(site, "site");
   const c = site.church;
   return (
-    <footer className="mt-16 border-t border-gold-200 bg-stone-50 dark:bg-stone-900">
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:grid-cols-3">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <SiteLogo site={site} className="h-9 w-9" />
-            <span className="font-[family-name:var(--font-display)] font-semibold uppercase tracking-[0.08em] text-gold-gloss-deep"><T v={churchName(site)} /></span>
+    <footer className="bg-navy-950 text-navy-100">
+      <div className={`${ui.container} py-14`}>
+        <div className="mx-auto max-w-2xl"><Verse verse={t.bi("footerVerse")} reference={t.bi("footerVerseRef")} tone="dark" size="sm" /></div>
+        <div className="mt-12 grid grid-cols-1 gap-10 border-t border-navy-800 pt-10 sm:grid-cols-3">
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <SiteLogo site={site} className="h-10 w-10" tone="light" />
+              <span className="font-[family-name:var(--font-serif-display)] text-xl font-semibold text-ivory">{c.name}</span>
+            </div>
+            {c.nameTe && <p lang="te" className="text-sm text-brass-300">{c.nameTe}</p>}
           </div>
-          <Paras v={t("footer")} className="text-sm text-stone-600 dark:text-stone-400" />
+          <div className="space-y-3 text-sm">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{L.joinUs}</h2>
+            {c.serviceTimes && <p className="text-ivory">{c.serviceTimes}</p>}
+            {c.address && <p className="leading-relaxed">{c.address}</p>}
+            {c.pastorName && <p>{L.pastor}: {c.pastorName}</p>}
+          </div>
+          <nav className="grid grid-cols-2 content-start gap-x-6 gap-y-2 text-sm" aria-label="Footer">
+            {NAV.map((n) => <Link key={n.href} href={n.href} className="hover:text-ivory">{n.label}</Link>)}
+            {c.youtubeUrl && <a href={c.youtubeUrl} className="hover:text-ivory" rel="noopener">YouTube</a>}
+          </nav>
         </div>
-        <div className="space-y-1 text-sm text-stone-700 dark:text-stone-300">
-          {c.serviceTimes && <p><span className="font-semibold"><T v={L.serviceTimes} />:</span> {c.serviceTimes}</p>}
-          {c.address && <p><span className="font-semibold"><T v={L.address} />:</span> {c.address}</p>}
-          {c.pastorName && <p><span className="font-semibold"><T v={L.pastor} />:</span> {c.pastorName}</p>}
+        <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2 border-t border-navy-800 pt-6 pb-[env(safe-area-inset-bottom)] text-xs text-navy-300">
+          <span>© {c.name}</span>
+          <Link href="/privacy" className="hover:text-ivory">{L.privacy}</Link>
+          <Link href="/terms" className="hover:text-ivory">{L.terms}</Link>
         </div>
-        <nav className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" aria-label="Footer">
-          {NAV.map((n) => <Link key={n.href} href={n.href} className="text-stone-700 hover:text-gold-700 dark:text-stone-300"><T v={n.label} /></Link>)}
-          {c.youtubeUrl && <a href={c.youtubeUrl} className="text-stone-700 hover:text-gold-700 dark:text-stone-300" rel="noopener">YouTube</a>}
-          <Link href="/privacy" className="text-stone-500 hover:text-gold-700"><T v={L.privacy} /></Link>
-          <Link href="/terms" className="text-stone-500 hover:text-gold-700"><T v={L.terms} /></Link>
-        </nav>
       </div>
     </footer>
   );
 }
 
-export function PageHero({ title, children }: { title: Bi; children?: ReactNode }) {
+/** The navy band at the top of each inner page. */
+export function PageHero({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
   return (
-    <section className="border-b border-gold-100 bg-[radial-gradient(ellipse_at_top,#fdf6dc,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,#2a2110,transparent_70%)]">
-      <div className="mx-auto max-w-4xl px-4 py-10 text-center sm:py-14">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold text-stone-900 sm:text-4xl dark:text-stone-50"><T v={title} /></h1>
-        {children && <div className="mx-auto mt-4 max-w-2xl text-lg text-stone-600 dark:text-stone-300">{children}</div>}
+    <section className="bg-navy-950">
+      <div className={`${ui.narrow} py-14 text-center sm:py-20`}>
+        {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{eyebrow}</p>}
+        <h1 className="mt-3 font-[family-name:var(--font-serif-display)] text-4xl font-semibold leading-tight text-ivory sm:text-5xl" data-testid="site-title">{title}</h1>
+        <div className="mx-auto mt-4 h-px w-16 bg-brass-400" />
+        {children && <div className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-navy-200">{children}</div>}
       </div>
     </section>
   );
 }
-
-export const container = "mx-auto max-w-4xl px-4";

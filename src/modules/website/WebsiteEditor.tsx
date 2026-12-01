@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, Eye, ExternalLink, History, Loader2, RotateCcw, Save, Send } from "lucide-react";
 import { db, DEFAULT_CHURCH_ID, noticeActive } from "@/lib/db";
-import { useT, useUILang } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase/client";
 import { saveSermon } from "@/modules/sermons/repo";
-import { PAGE_KEYS, PAGES, withDefaults, type PageContent, type SitePageKey } from "./content";
+import { isBilingual, PAGE_KEYS, PAGES, withDefaults, type PageContent, type SitePageKey } from "./content";
 import { refreshSite } from "./refresh";
 
 interface Row { page: string; draft: PageContent; published: PageContent | null; published_at: string | null }
@@ -20,7 +20,6 @@ const previewPath = (key: SitePageKey) => `/site-preview${PAGES[key].path === "/
 /** Website tab (D-028): edit each page in English and Telugu, preview, publish, restore an earlier version. */
 export function WebsiteEditor() {
   const t = useT();
-  const lang = useUILang();
   const { session } = useSession();
   const ready = session.status === "ready" ? session : null;
   const churchId = ready?.church.id;
@@ -141,7 +140,7 @@ export function WebsiteEditor() {
           return (
             <button key={k} type="button" onClick={() => pick(k)} aria-current={k === page ? "page" : undefined} data-testid={`site-page-${k}`}
               className={`btn ${k === page ? "bg-gold-100 text-gold-900" : "border border-stone-200 bg-surface text-stone-700 hover:bg-stone-50"}`}>
-              {PAGES[k].title[lang] || PAGES[k].title.en}
+              {PAGES[k].title}
               {live && <Check className="h-3.5 w-3.5 text-emerald-600" aria-label={t("onWebsite")} />}
             </button>
           );
@@ -159,25 +158,28 @@ export function WebsiteEditor() {
           <div key={f.key} className="space-y-1.5" data-testid={`site-field-${f.key}`}>
             <div className="label">{f.label}</div>
             {f.help && <p className="-mt-1 text-xs text-stone-500">{f.help}</p>}
-            {f.kind === "plain" ? (
-              <input className="input w-full" value={form[f.key]?.en ?? ""} onChange={(e) => { setField(f.key, "en", e.target.value); setField(f.key, "te", e.target.value); }} aria-label={f.label} />
-            ) : (
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {(["en", "te"] as const).map((l) => {
-                  const props = {
-                    className: `input w-full ${l === "te" ? "font-[family-name:var(--font-telugu)]" : ""}`,
-                    value: form[f.key]?.[l] ?? "",
-                    lang: l,
-                    "aria-label": `${f.label} (${t(l === "en" ? "inEnglish" : "inTelugu")})`,
-                    placeholder: t(l === "en" ? "inEnglish" : "inTelugu"),
-                    "data-lang": l,
-                  };
-                  return f.kind === "line"
-                    ? <input key={l} {...props} onChange={(e) => setField(f.key, l, e.target.value)} />
-                    : <textarea key={l} {...props} rows={Math.min(10, Math.max(3, (form[f.key]?.[l] ?? "").split("\n").length + 1))} onChange={(e) => setField(f.key, l, e.target.value)} />;
-                })}
-              </div>
-            )}
+            {(() => {
+              // English for page text; Telugu first, then English, for Bible verses (D-029).
+              const langs: ("en" | "te")[] = isBilingual(f.kind) ? ["te", "en"] : ["en"];
+              const single = f.kind === "line" || f.kind === "plain" || f.kind === "verseRef";
+              return (
+                <div className={`grid grid-cols-1 gap-2 ${langs.length > 1 ? "md:grid-cols-2" : ""}`}>
+                  {langs.map((l) => {
+                    const props = {
+                      className: `input w-full ${l === "te" ? "font-[family-name:var(--font-telugu)]" : ""}`,
+                      value: form[f.key]?.[l] ?? "",
+                      lang: l,
+                      "aria-label": langs.length > 1 ? `${f.label} (${t(l === "en" ? "inEnglish" : "inTelugu")})` : f.label,
+                      placeholder: langs.length > 1 ? t(l === "en" ? "inEnglish" : "inTelugu") : undefined,
+                      "data-lang": l,
+                    };
+                    return single
+                      ? <input key={l} {...props} onChange={(e) => setField(f.key, l, e.target.value)} />
+                      : <textarea key={l} {...props} rows={Math.min(10, Math.max(3, (form[f.key]?.[l] ?? "").split("\n").length + 1))} onChange={(e) => setField(f.key, l, e.target.value)} />;
+                  })}
+                </div>
+              );
+            })()}
           </div>
         ))}
         </fieldset>

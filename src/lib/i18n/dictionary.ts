@@ -358,7 +358,7 @@ export const dictionary = {
   siteStatusPublished: { en: "Live since", te: "ప్రచురించబడింది" },
   siteStatusChanged: { en: "Has changes that aren't live yet", te: "ఇంకా ప్రచురించని మార్పులు ఉన్నాయి" },
   siteStatusStarting: { en: "Not published yet: the website shows the starting text below", te: "ఇంకా ప్రచురించలేదు: వెబ్‌సైట్ కింది ప్రారంభ వచనాన్ని చూపుతుంది" },
-  siteTokens: { en: "{church}, {pastor}, {times} and {address} are filled in from Settings.", te: "{church}, {pastor}, {times}, {address} సెట్టింగ్‌ల నుండి నింపబడతాయి." },
+  siteTokens: { en: "The website is in English; Bible verses are Telugu first, then English. {church}, {pastor}, {times} and {address} are filled in from Settings.", te: "వెబ్‌సైట్ ఇంగ్లీష్‌లో ఉంటుంది; బైబిల్ వచనాలు ముందు తెలుగు, తర్వాత ఇంగ్లీష్. {church}, {pastor}, {times}, {address} సెట్టింగ్‌ల నుండి నింపబడతాయి." },
   inEnglish: { en: "English", te: "ఇంగ్లీష్" },
   inTelugu: { en: "Telugu", te: "తెలుగు" },
   saveDraft: { en: "Save draft", te: "డ్రాఫ్ట్ సేవ్ చేయండి" },

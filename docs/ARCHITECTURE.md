@@ -113,6 +113,6 @@ team ──► /app/website (WebsiteEditor) ── site_pages.draft (RLS: websit
 visitor ──► Prayer form ──► sendPrayerRequest() server action ──► submit_prayer_request() ──► /app/prayer
 ```
 
-- **Both languages in every page.** Each text is rendered in English and Telugu; `html[data-site-lang]` (set by an inline script before the first paint, remembered in localStorage) hides one. One cached page serves everyone and Google indexes both. The site's fixed words live in `modules/website/labels.ts`, not the app dictionary, because the app dictionary follows one person's chosen language.
-- **Content model** (`modules/website/content.ts`): each page has fields with `{ en, te }` text and starting text that uses `{church}`, `{pastor}`, `{times}`, `{address}`, filled in from Settings. A page that was never published shows its starting text.
+- **English, with Telugu-first verses (D-029).** Page text is English; `Verse` (`modules/website/text.tsx`) shows a verse in Telugu with the English underneath. The site's fixed words live in `modules/website/labels.ts`, not the app dictionary (which follows a team member's app language). Look: navy/ivory/brass tokens (`--color-navy-*`, `--color-brass-*`, `ivory`, `parchment`, `ink`) and the `ui` class set in `modules/website/ui.tsx`.
+- **Content model** (`modules/website/content.ts`): each page has fields (`te` is used only by verse fields) and starting text that uses `{church}`, `{pastor}`, `{times}`, `{address}`, filled in from Settings. A page that was never published shows its starting text.
 - **Addresses:** the proxy only guards `/app`, `/present`, `/display`, `/site-preview` and `/api`. Later, `app.<domain>` is mapped onto `/app` in the proxy.

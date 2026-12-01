@@ -263,3 +263,14 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
 - **Prayer requests screen:** the website's form needed somewhere to be read, so the app gains **Prayer requests** (`/app/prayer`) for Admin, Pastor and a new **Prayer team** tick on the Team page (the database already limited reading to these roles). Each request gets a status: New → Praying → Answered / Closed.
 - **Phones:** with more than five tabs, the tab bar shows four and **More** opens the rest.
 - **Starting text:** written for the church in English and Telugu (Bible verses taken from the app's own Telugu OV and English BSB). Parts with nothing written (Our story, About the pastor, Directions) stay hidden until filled in. The Telugu needs a native speaker's review before launch (with the rest of the Telugu text, roadmap).
+
+## D-029 — Website in English, verses Telugu first; navy & gold look (2026-12-01)
+- **Language:** the website is in English: menus, page titles, buttons and page text. The language switch is gone.
+  - **Bible verses** are the exception: Telugu first, English underneath in smaller italic type, with both references (as on the church screens). Verse fields in the Website tab have a Telugu and an English box; every other field is English only.
+  - The Telugu church name appears under the English one in the header, hero and footer.
+  - Verse fields: Home "Verse of welcome", Give "Verse" (replaces the free-text note), Whole website "Footer verse" (replaces the footer text). Starting verses are taken from the app's Telugu OV and English BSB Bibles.
+- **Look:** deep navy (hero bands, footer) with ivory and white pages, and **one solid brass accent** for the main buttons and small labels. No gradients anywhere on the website, including the emblem (solid brass).
+  - Headings in Playfair Display (sentence case); body in Noto Sans; Telugu verses in Noto Serif Telugu. The two new fonts load only on the website.
+  - Buttons are rounded and flat: brass with navy text (main action), outlined (second action).
+  - The website is always light, whatever theme a team member uses in the app.
+- `<html lang>` is now `en` (the website's language).

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/noto-serif-telugu";
 import { getSite } from "@/modules/website/data";
 import { pageText } from "@/modules/website/ui";
 import { SiteShell, SiteUnavailable } from "@/modules/website/views";
@@ -10,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = site.church.name;
   return {
     title: { default: name, template: `%s · ${name}` },
-    description: pageText(site, "site")("description").en,
+    description: pageText(site, "site").text("description"),
     openGraph: { siteName: name, type: "website" },
   };
 }

@@ -1,20 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import QRCode from "qrcode";
+import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone, PlayCircle, UserRound } from "lucide-react";
 import { formatReference } from "@/lib/bible/reference";
 import { upiUrl } from "@/lib/payment";
 import { PrayerForm } from "./client";
-import { PAGES, type Bi } from "./content";
+import { PAGES } from "./content";
 import { formatDate, L, youTubeId } from "./labels";
-import { SITE_LANG_BOOT } from "./lang";
 import type { SiteData, SiteNotice, SiteSermon } from "./types";
-import { churchName, container, Lines, PageHero, pageText, Paras, SiteFooter, SiteHeader, SiteLogo, T } from "./ui";
+import { Lines, PageHero, pageText, Paras, SiteFooter, SiteHeader, SiteLogo, ui, Verse } from "./ui";
 
-/** Header, page and footer, with the language chosen before the first paint. */
+/** Header, page and footer. The website is always light (D-029). */
 export function SiteShell({ site, children }: { site: SiteData; children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-stone-900 dark:bg-stone-950 dark:text-stone-100" data-testid="site">
-      <script dangerouslySetInnerHTML={{ __html: SITE_LANG_BOOT }} />
+    <div data-site className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased" data-testid="site">
       <SiteHeader site={site} />
       <main className="flex-1">{children}</main>
       <SiteFooter site={site} />
@@ -23,23 +22,22 @@ export function SiteShell({ site, children }: { site: SiteData; children: ReactN
 }
 
 export function SiteUnavailable() {
+  return <div data-site className="flex min-h-screen items-center justify-center bg-ivory p-8 text-center text-navy-700"><p>{L.unavailable}</p></div>;
+}
+
+const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title: string; more?: { href: string; label: string } }) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-8 text-center text-stone-600">
-      <script dangerouslySetInnerHTML={{ __html: SITE_LANG_BOOT }} />
-      <p><T v={L.unavailable} /></p>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        {eyebrow && <p className={ui.eyebrow}>{eyebrow}</p>}
+        <h2 className={`${ui.h2} mt-2`}>{title}</h2>
+      </div>
+      {more && <Link href={more.href} className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-navy-900 hover:text-brass-600">{more.label}<ArrowRight className="h-4 w-4" /></Link>}
     </div>
   );
 }
-
-const btnGold = "inline-flex h-12 items-center justify-center rounded-xl bg-[image:var(--gold-gloss-deep)] px-6 text-base font-semibold text-white shadow hover:brightness-110";
-const btnLine = "inline-flex h-12 items-center justify-center rounded-xl border border-gold-400 bg-white/80 px-6 text-base font-semibold text-gold-900 hover:bg-gold-50 dark:bg-stone-900 dark:text-gold-200";
-const h2 = "font-[family-name:var(--font-display)] text-2xl font-semibold text-stone-900 dark:text-stone-50";
-const card = "rounded-2xl border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900";
-const prose = "space-y-4 text-lg leading-relaxed text-stone-700 dark:text-stone-300";
-
-const plain = (s: string): Bi => ({ en: s, te: s });
-const has = (v: Bi) => !!(v.en.trim() || v.te.trim());
-const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 // ---------- Home ----------
 
@@ -48,91 +46,116 @@ export function HomeView({ site }: { site: SiteData }) {
   const c = site.church;
   return (
     <>
-      <section className="relative overflow-hidden border-b border-gold-100 bg-[radial-gradient(ellipse_at_top,#fbefc4,transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,#3a2c0f,transparent_70%)]">
-        <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:py-20">
-          <SiteLogo site={site} className="mx-auto h-20 w-20 sm:h-24 sm:w-24" />
-          <h1 className="mt-5 font-[family-name:var(--font-display)] text-3xl font-semibold leading-snug text-stone-900 sm:text-5xl dark:text-stone-50" data-testid="site-hero"><T v={t("heroTitle")} /></h1>
-          <Paras v={t("heroText")} className="mx-auto mt-5 max-w-2xl text-lg text-stone-600 sm:text-xl dark:text-stone-300" />
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <Link href="/visit" className={btnGold}><T v={L.planVisit} /></Link>
-            <Link href="/sermons" className={btnLine}><T v={L.watchSermons} /></Link>
-            <Link href="/live" className={btnLine}><T v={L.watchLive} /></Link>
+      <section className="bg-navy-950">
+        <div className={`${ui.narrow} py-20 text-center sm:py-28`}>
+          <SiteLogo site={site} tone="light" className="mx-auto h-16 w-16 sm:h-20 sm:w-20" />
+          {c.nameTe && <p lang="te" className="mt-6 text-base text-brass-300">{c.nameTe}</p>}
+          <h1 className="mt-3 font-[family-name:var(--font-serif-display)] text-4xl font-semibold leading-[1.15] text-ivory sm:text-6xl" data-testid="site-hero">{t.text("heroTitle")}</h1>
+          <Paras text={t.text("heroText")} className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-navy-200 sm:text-xl" />
+          <div className="mt-10 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <Link href="/visit" className={ui.btnPrimary}>{L.planVisit}</Link>
+            <Link href="/live" className={ui.btnOnDark}><PlayCircle className="mr-2 h-5 w-5" />{L.watchLive}</Link>
           </div>
         </div>
       </section>
 
-      <section className={`${container} grid grid-cols-1 gap-4 py-10 sm:grid-cols-3`}>
-        {c.serviceTimes && <Fact label={L.serviceTimes} value={c.serviceTimes} />}
-        {c.address && <Fact label={L.address} value={c.address} />}
-        {c.pastorName && <Fact label={L.pastor} value={c.pastorName} />}
+      {(c.serviceTimes || c.address || c.pastorName) && (
+        <section className="border-b border-navy-100 bg-white">
+          <div className={`${ui.container} grid grid-cols-1 divide-y divide-navy-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0`}>
+            {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
+            {c.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} value={c.address} href="/visit" />}
+            {c.pastorName && <Fact icon={<UserRound className="h-5 w-5" />} label={L.pastor} value={c.pastorName} href="/about" />}
+          </div>
+        </section>
+      )}
+
+      <section className={`${ui.container} grid grid-cols-1 gap-10 py-20 lg:grid-cols-[2fr_3fr] lg:gap-16`}>
+        <div>
+          <p className={ui.eyebrow}>{L.joinUs}</p>
+          <h2 className={`${ui.h2} mt-2`}>{t.text("welcomeTitle")}</h2>
+        </div>
+        <div>
+          <Paras text={t.text("welcomeText")} className={ui.prose} />
+          <Link href="/about" className={`${ui.link} mt-6 inline-block`}>{PAGES.about.title}</Link>
+        </div>
       </section>
 
-      <section className={`${container} py-6`}>
-        <h2 className={h2}><T v={t("welcomeTitle")} /></h2>
-        <Paras v={t("welcomeText")} className={`mt-4 ${prose}`} />
-        {has(t("verse")) && (
-          <blockquote className="mt-8 rounded-2xl border-l-4 border-gold-400 bg-gold-50 px-6 py-5 text-xl italic text-stone-800 dark:bg-stone-900 dark:text-stone-200">
-            <T v={t("verse")} />
-            <footer className="mt-2 text-base not-italic text-gold-800 dark:text-gold-300">— <T v={t("verseRef")} /></footer>
-          </blockquote>
-        )}
-      </section>
+      {(t.bi("verse").te || t.bi("verse").en) && (
+        <section className="bg-parchment">
+          <div className={`${ui.narrow} py-20`}><Verse verse={t.bi("verse")} reference={t.bi("verseRef")} /></div>
+        </section>
+      )}
 
       {site.sermons.length > 0 && (
-        <section className={`${container} py-10`}>
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className={h2}><T v={L.latestSermons} /></h2>
-            <Link href="/sermons" className="text-sm font-semibold text-gold-800 hover:underline dark:text-gold-300"><T v={L.allSermons} /> →</Link>
-          </div>
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">{site.sermons.slice(0, 3).map((s) => <SermonCard key={s.id} s={s} />)}</div>
+        <section className={`${ui.container} py-20`}>
+          <SectionHead eyebrow={L.sermons} title={L.latestSermons} more={{ href: "/sermons", label: L.allSermons }} />
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{site.sermons.slice(0, 3).map((s) => <SermonCard key={s.id} s={s} />)}</div>
         </section>
       )}
 
       {site.notices.length > 0 && (
-        <section className={`${container} py-6`}>
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className={h2}><T v={L.upcoming} /></h2>
-            <Link href="/notices" className="text-sm font-semibold text-gold-800 hover:underline dark:text-gold-300"><T v={L.allNotices} /> →</Link>
+        <section className="bg-ivory">
+          <div className={`${ui.container} py-20`}>
+            <SectionHead eyebrow={L.notices} title={L.upcoming} more={{ href: "/notices", label: L.allNotices }} />
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">{site.notices.slice(0, 4).map((n) => <NoticeCard key={n.id} n={n} />)}</div>
           </div>
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">{site.notices.slice(0, 4).map((n) => <NoticeCard key={n.id} n={n} />)}</div>
         </section>
       )}
+
+      <section className="bg-navy-900">
+        <div className={`${ui.narrow} py-16 text-center`}>
+          <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold text-ivory sm:text-4xl">{L.visitUs}</h2>
+          {c.serviceTimes && <p className="mt-3 text-lg text-navy-200">{c.serviceTimes}</p>}
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <Link href="/visit" className={ui.btnPrimary}>{L.planVisit}</Link>
+            <Link href="/prayer" className={ui.btnOnDark}>{PAGES.prayer.title}</Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }
 
-function Fact({ label, value }: { label: Bi; value: string }) {
-  return (
-    <div className={card}>
-      <div className="text-xs font-semibold uppercase tracking-wide text-gold-700 dark:text-gold-400"><T v={label} /></div>
-      <div className="mt-1 text-base font-medium">{value}</div>
+function Fact({ icon, label, value, href }: { icon: ReactNode; label: string; value: string; href?: string }) {
+  const body = (
+    <div className="flex gap-4 px-1 py-7 sm:px-8">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brass-50 text-brass-600">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-navy-500">{label}</span>
+        <span className="mt-1 block text-[15px] font-medium leading-relaxed text-navy-950">{value}</span>
+      </span>
     </div>
   );
+  return href ? <Link href={href} className="block transition-colors hover:bg-navy-50/60">{body}</Link> : body;
 }
 
 // ---------- About ----------
 
 export function AboutView({ site }: { site: SiteData }) {
   const t = pageText(site, "about");
+  const story = t.text("story").trim();
+  const pastor = t.text("pastorText").trim();
   return (
     <>
-      <PageHero title={PAGES.about.title}><Paras v={t("intro")} /></PageHero>
-      <div className={`${container} space-y-12 py-10`}>
-        {has(t("story")) && (
+      <PageHero eyebrow={site.church.name} title={PAGES.about.title}><Paras text={t.text("intro")} /></PageHero>
+      <div className={`${ui.narrow} space-y-16 py-20`}>
+        {story && (
           <section>
-            <h2 className={h2}><T v={L.ourStory} /></h2>
-            <Paras v={t("story")} className={`mt-4 ${prose}`} />
+            <h2 className={ui.h2}>{L.ourStory}</h2>
+            <Paras text={story} className={`mt-6 ${ui.prose}`} />
           </section>
         )}
         <section>
-          <h2 className={h2}><T v={L.beliefs} /></h2>
-          <Lines v={t("beliefs")} className="mt-4 list-disc space-y-2 pl-6 text-lg text-stone-700 marker:text-gold-500 dark:text-stone-300" />
+          <h2 className={ui.h2}>{L.beliefs}</h2>
+          <Lines text={t.text("beliefs")} className="mt-6 space-y-3 text-[17px] leading-relaxed text-ink/80 [&>li]:relative [&>li]:pl-6 [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.7em] [&>li]:before:h-1.5 [&>li]:before:w-1.5 [&>li]:before:rounded-full [&>li]:before:bg-brass-400" />
         </section>
-        <section className={card}>
-          <h2 className={h2}><T v={t("pastorTitle")} /></h2>
-          {site.church.pastorName && <p className="mt-1 font-semibold text-gold-800 dark:text-gold-300">{site.church.pastorName}</p>}
-          {has(t("pastorText")) && <Paras v={t("pastorText")} className={`mt-3 ${prose}`} />}
-        </section>
+        {(site.church.pastorName || pastor) && (
+          <section className={`${ui.card} p-8`}>
+            <p className={ui.eyebrow}>{t.text("pastorTitle")}</p>
+            {site.church.pastorName && <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-semibold text-navy-950">{site.church.pastorName}</h2>}
+            {pastor && <Paras text={pastor} className={`mt-4 ${ui.prose}`} />}
+          </section>
+        )}
       </div>
     </>
   );
@@ -143,46 +166,47 @@ export function AboutView({ site }: { site: SiteData }) {
 export function VisitView({ site }: { site: SiteData }) {
   const t = pageText(site, "visit");
   const c = site.church;
-  const phone = t("phone").en.trim();
-  const whatsapp = t("whatsapp").en.replace(/\D/g, "");
-  const email = t("email").en.trim();
+  const phone = t.text("phone").trim();
+  const whatsapp = t.text("whatsapp").replace(/\D/g, "");
+  const email = t.text("email").trim();
+  const directions = t.text("directions").trim();
   const mapQuery = encodeURIComponent(c.address || c.name);
   return (
     <>
-      <PageHero title={PAGES.visit.title}><Paras v={t("intro")} /></PageHero>
-      <div className={`${container} grid grid-cols-1 gap-8 py-10 md:grid-cols-2`}>
-        <div className="space-y-8">
+      <PageHero eyebrow={L.joinUs} title={PAGES.visit.title}><Paras text={t.text("intro")} /></PageHero>
+      <div className={`${ui.container} grid grid-cols-1 gap-12 py-20 lg:grid-cols-2`}>
+        <div className="space-y-12">
           <section>
-            <h2 className={h2}><T v={L.whatToExpect} /></h2>
-            <Paras v={t("expect")} className={`mt-4 ${prose}`} />
+            <h2 className={ui.h2}>{L.whatToExpect}</h2>
+            <Paras text={t.text("expect")} className={`mt-6 ${ui.prose}`} />
           </section>
-          {has(t("directions")) && (
+          {directions && (
             <section>
-              <h2 className={h2}><T v={L.directions} /></h2>
-              <Paras v={t("directions")} className={`mt-4 ${prose}`} />
+              <h2 className={ui.h2}>{L.directions}</h2>
+              <Paras text={directions} className={`mt-6 ${ui.prose}`} />
             </section>
           )}
           {(phone || whatsapp || email) && (
             <section>
-              <h2 className={h2}><T v={L.contact} /></h2>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {phone && <a className={btnLine} href={`tel:${phone.replace(/[^\d+]/g, "")}`}><T v={L.call} />: {phone}</a>}
-                {whatsapp && <a className={btnLine} href={`https://wa.me/${whatsapp}`} rel="noopener"><T v={L.whatsapp} /></a>}
-                {email && <a className={btnLine} href={`mailto:${email}`}><T v={L.email} />: {email}</a>}
+              <h2 className={ui.h2}>{L.contact}</h2>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {phone && <a className={ui.btnOutline} href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone className="mr-2 h-4 w-4" />{phone}</a>}
+                {whatsapp && <a className={ui.btnOutline} href={`https://wa.me/${whatsapp}`} rel="noopener"><MessageCircle className="mr-2 h-4 w-4" />{L.whatsapp}</a>}
+                {email && <a className={ui.btnOutline} href={`mailto:${email}`}><Mail className="mr-2 h-4 w-4" />{email}</a>}
               </div>
             </section>
           )}
         </div>
-        <div className="space-y-4">
-          <div className={card}>
-            {c.serviceTimes && <p><span className="font-semibold"><T v={L.serviceTimes} />:</span> {c.serviceTimes}</p>}
-            {c.address && <p className="mt-2"><span className="font-semibold"><T v={L.address} />:</span> {c.address}</p>}
+        <div className="space-y-5">
+          <div className={`${ui.card} divide-y divide-navy-100`}>
+            {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
+            {c.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} value={c.address} />}
           </div>
           {(c.address || c.name) && (
             <>
-              <iframe title="Map" className="aspect-[4/3] w-full rounded-2xl border border-stone-200 dark:border-stone-800" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+              <iframe title="Map" className="aspect-[4/3] w-full rounded-2xl border border-navy-100" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src={`https://www.google.com/maps?q=${mapQuery}&output=embed`} />
-              <a className="text-sm font-semibold text-gold-800 hover:underline dark:text-gold-300" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} rel="noopener"><T v={L.openMap} /> →</a>
+              <a className={ui.link} href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} rel="noopener">{L.openMap}</a>
             </>
           )}
         </div>
@@ -198,45 +222,53 @@ export async function GiveView({ site }: { site: SiteData }) {
   const p = site.church.payment;
   const upi = p?.upiId ? upiUrl({ upiId: p.upiId, payeeName: p.payeeName }) : "";
   // Made on the server by the qrcode library from the church's own UPI ID.
-  const qr = upi && p?.showQr ? await QRCode.toString(upi, { type: "svg", margin: 1, errorCorrectionLevel: "M" }) : "";
+  const qr = upi && p?.showQr ? await QRCode.toString(upi, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0b1324", light: "#ffffff" } }) : "";
   const bank = p?.accountNumber;
   const nothing = !qr && !(p?.showUpiId && p.upiId) && !p?.mobile && !bank;
+  const row = (label: string, value?: string, strong = false) => value ? (
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3"><dt className="text-navy-500">{label}</dt><dd className={strong ? "font-semibold tracking-wide text-navy-950" : "text-navy-950"}>{value}</dd></div>
+  ) : null;
   return (
     <>
-      <PageHero title={PAGES.give.title}><Paras v={t("intro")} /></PageHero>
-      <div className={`${container} space-y-6 py-10`}>
-        {p && (p.messageEn || p.messageTe) && <p className="text-center font-[family-name:var(--font-display)] text-2xl text-gold-800 dark:text-gold-300"><T v={{ en: p.messageEn ?? "", te: p.messageTe ?? "" }} /></p>}
-        {nothing && <p className="text-center text-stone-600"><T v={L.noPayment} /></p>}
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+      <PageHero eyebrow={p?.messageEn || undefined} title={PAGES.give.title}><Paras text={t.text("intro")} /></PageHero>
+      <div className={`${ui.container} py-20`}>
+        <h2 className={`${ui.h2} text-center`}>{L.waysToGive}</h2>
+        {nothing && <p className="mt-6 text-center text-navy-600">{L.noPayment}</p>}
+        <div className="mx-auto mt-10 grid max-w-4xl grid-cols-1 items-start gap-6 md:grid-cols-2">
           {(qr || (p?.showUpiId && p.upiId)) && (
-            <div className={`${card} text-center`} data-testid="give-upi">
+            <div className={`${ui.card} p-8 text-center`} data-testid="give-upi">
+              <p className={ui.eyebrow}>UPI</p>
               {qr && (
                 <>
-                  <div className="mx-auto w-56 rounded-xl bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} />
-                  <p className="mt-2 text-sm text-stone-600 dark:text-stone-400"><T v={L.scanToPay} /></p>
+                  <div className="mx-auto mt-5 w-52 rounded-xl border border-navy-100 bg-white p-3" dangerouslySetInnerHTML={{ __html: qr }} />
+                  <p className="mt-3 text-sm text-navy-500">{L.scanToPay}</p>
                 </>
               )}
-              {p?.showUpiId && p.upiId && <p className="mt-3 text-lg"><span className="text-stone-500"><T v={L.upiId} />:</span> <span className="font-semibold">{p.upiId}</span></p>}
-              {upi && <a href={upi} className={`${btnGold} mt-4 w-full sm:hidden`}><T v={L.payOnPhone} /></a>}
+              {p?.showUpiId && p.upiId && <p className="mt-4 text-lg"><span className="text-navy-500">{L.upiId}: </span><span className="font-semibold text-navy-950">{p.upiId}</span></p>}
+              {upi && <a href={upi} className={`${ui.btnPrimary} mt-6 w-full sm:hidden`}>{L.payOnPhone}</a>}
             </div>
           )}
           {(p?.mobile || bank) && (
-            <div className={`${card} space-y-2`}>
-              {p?.mobile && <p className="text-lg"><span className="text-stone-500"><T v={L.mobile} />:</span> <span className="font-semibold">{p.mobile}</span></p>}
+            <div className={`${ui.card} p-8`}>
+              {p?.mobile && (<><p className={ui.eyebrow}>{L.mobile}</p><p className="mt-2 text-xl font-semibold tracking-wide text-navy-950">{p.mobile}</p></>)}
               {bank && (
-                <>
-                  <h2 className="pt-2 font-semibold text-gold-800 dark:text-gold-300"><T v={L.bank} /></h2>
-                  {p?.accountName && <p><span className="text-stone-500"><T v={L.accountName} />:</span> {p.accountName}</p>}
-                  <p><span className="text-stone-500"><T v={L.accountNumber} />:</span> <span className="font-semibold tracking-wide">{p?.accountNumber}</span></p>
-                  {p?.ifsc && <p><span className="text-stone-500"><T v={L.ifsc} />:</span> {p.ifsc}</p>}
-                  {p?.bankName && <p><span className="text-stone-500"><T v={L.bankName} />:</span> {p.bankName}</p>}
-                </>
+                <div className={p?.mobile ? "mt-8" : ""}>
+                  <p className={ui.eyebrow}>{L.bank}</p>
+                  <dl className="mt-2 divide-y divide-navy-100 text-[15px]">
+                    {row(L.accountName, p?.accountName)}
+                    {row(L.accountNumber, p?.accountNumber, true)}
+                    {row(L.ifsc, p?.ifsc, true)}
+                    {row(L.bankName, p?.bankName)}
+                  </dl>
+                </div>
               )}
             </div>
           )}
         </div>
-        <Paras v={t("note")} className="mx-auto max-w-2xl text-center italic text-stone-600 dark:text-stone-400" />
       </div>
+      {(t.bi("verse").te || t.bi("verse").en) && (
+        <section className="bg-parchment"><div className={`${ui.narrow} py-16`}><Verse verse={t.bi("verse")} reference={t.bi("verseRef")} /></div></section>
+      )}
     </>
   );
 }
@@ -247,8 +279,10 @@ export function PrayerView({ site }: { site: SiteData }) {
   const t = pageText(site, "prayer");
   return (
     <>
-      <PageHero title={PAGES.prayer.title}><Paras v={t("intro")} /></PageHero>
-      <div className="mx-auto max-w-2xl px-4 py-10"><PrayerForm thanks={t("thanks")} /></div>
+      <PageHero eyebrow={L.prayer} title={PAGES.prayer.title}><Paras text={t.text("intro")} /></PageHero>
+      <div className="bg-ivory">
+        <div className={`${ui.narrow} py-16`}><div className={`${ui.card} p-6 sm:p-10`}><PrayerForm thanks={t.text("thanks")} /></div></div>
+      </div>
     </>
   );
 }
@@ -259,18 +293,19 @@ function SermonCard({ s }: { s: SiteSermon }) {
   const id = youTubeId(s.youtube);
   const date = formatDate(s.date);
   return (
-    <Link href={`/sermons/${encodeURIComponent(s.id)}`} className={`${card} group block p-0 transition hover:border-gold-300 hover:shadow-md`} data-testid="site-sermon">
+    <Link href={`/sermons/${encodeURIComponent(s.id)}`} className={`${ui.card} group flex flex-col overflow-hidden transition-shadow hover:shadow-lg`} data-testid="site-sermon">
       {id ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumb(id)} alt="" loading="lazy" className="aspect-video w-full rounded-t-2xl object-cover" />
+        <img src={thumb(id)} alt="" loading="lazy" className="aspect-video w-full object-cover" />
       ) : (
-        <div className="flex aspect-video w-full items-center justify-center rounded-t-2xl bg-[radial-gradient(ellipse_at_center,#fbefc4,#f5f5f4)] dark:bg-[radial-gradient(ellipse_at_center,#3a2c0f,#1c1917)]">
-          <span className="px-4 text-center font-[family-name:var(--font-display)] text-lg text-gold-800 dark:text-gold-300">{s.title}</span>
+        <div className="flex aspect-video w-full items-center justify-center bg-navy-900 px-6">
+          <span className="text-center font-[family-name:var(--font-serif-display)] text-xl text-ivory">{s.title}</span>
         </div>
       )}
-      <div className="p-4">
-        <h3 className="text-lg font-semibold leading-snug group-hover:text-gold-800 dark:group-hover:text-gold-300">{s.title}</h3>
-        <p className="mt-1 text-sm text-stone-500">{date && <T v={date} />}{s.speaker && ` · ${s.speaker}`}</p>
+      <div className="flex flex-1 flex-col p-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass-600">{date}</p>
+        <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-xl font-semibold leading-snug text-navy-950 group-hover:text-navy-700">{s.title}</h3>
+        {s.speaker && <p className="mt-auto pt-4 text-sm text-navy-500">{s.speaker}</p>}
       </div>
     </Link>
   );
@@ -279,11 +314,11 @@ function SermonCard({ s }: { s: SiteSermon }) {
 export function SermonsView({ site }: { site: SiteData }) {
   return (
     <>
-      <PageHero title={L.sermons} />
-      <div className={`${container} py-10`}>
+      <PageHero eyebrow={site.church.name} title={L.sermons} />
+      <div className={`${ui.container} py-20`}>
         {site.sermons.length === 0
-          ? <p className="text-center text-stone-600"><T v={L.noSermons} /></p>
-          : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{site.sermons.map((s) => <SermonCard key={s.id} s={s} />)}</div>}
+          ? <p className="text-center text-lg text-navy-600">{L.noSermons}</p>
+          : <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">{site.sermons.map((s) => <SermonCard key={s.id} s={s} />)}</div>}
       </div>
     </>
   );
@@ -296,26 +331,36 @@ export function SermonView({ site, id }: { site: SiteData; id: string }) {
   const date = formatDate(s.date);
   const refs = s.verses.filter(Boolean);
   return (
-    <article className="mx-auto max-w-4xl px-4 py-8">
-      <Link href="/sermons" className="text-sm font-semibold text-gold-800 hover:underline dark:text-gold-300"><T v={L.backToSermons} /></Link>
-      <h1 className="mt-4 font-[family-name:var(--font-display)] text-3xl font-semibold sm:text-4xl" data-testid="site-sermon-title">{s.title}</h1>
-      <p className="mt-2 text-stone-500">{date && <T v={date} />}{s.speaker && ` · ${s.speaker}`}{s.serviceName && ` · ${s.serviceName}`}</p>
-      <div className="mt-6">
+    <article>
+      <section className="bg-navy-950">
+        <div className={`${ui.narrow} py-14 sm:py-16`}>
+          <Link href="/sermons" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brass-300 hover:text-brass-200"><ArrowRight className="h-4 w-4 rotate-180" />{L.backToSermons}</Link>
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-brass-300">{[date, s.serviceName].filter(Boolean).join(" · ")}</p>
+          <h1 className="mt-3 font-[family-name:var(--font-serif-display)] text-4xl font-semibold leading-tight text-ivory sm:text-5xl" data-testid="site-sermon-title">{s.title}</h1>
+          {s.speaker && <p className="mt-4 text-lg text-navy-200">{s.speaker}</p>}
+        </div>
+      </section>
+      <div className={`${ui.narrow} py-14`}>
         {vid ? (
-          <iframe className="aspect-video w-full rounded-2xl" src={`https://www.youtube-nocookie.com/embed/${vid}`} title={s.title} loading="lazy"
+          <iframe className="aspect-video w-full rounded-2xl shadow-lg" src={`https://www.youtube-nocookie.com/embed/${vid}`} title={s.title} loading="lazy"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
-        ) : <p className={`${card} text-stone-600`}><T v={L.noRecording} /></p>}
+        ) : <p className={`${ui.card} p-6 text-navy-600`}>{L.noRecording}</p>}
+        {s.gist && <Paras text={s.gist} className={`mt-10 ${ui.prose}`} />}
+        {refs.length > 0 && (
+          <section className="mt-10">
+            <p className={ui.eyebrow}>{L.scripture}</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {refs.map((r, i) => (
+                <li key={i} className="rounded-full border border-navy-100 bg-ivory px-4 py-2 text-sm">
+                  <span lang="te" className="text-navy-950">{formatReference(r, "te")}</span>
+                  <span className="ml-2 text-navy-500">{formatReference(r, "en")}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {s.youtube?.url && <a className={`${ui.btnOutline} mt-10`} href={s.youtube.url} rel="noopener">{L.watchOnYouTube}</a>}
       </div>
-      {s.gist && <Paras v={plain(s.gist)} className={`mt-6 ${prose}`} />}
-      {refs.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-gold-700 dark:text-gold-400"><T v={L.scripture} /></h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {refs.map((r, i) => <li key={i} className="rounded-full bg-gold-50 px-3 py-1 text-sm text-gold-900 dark:bg-stone-800 dark:text-gold-200"><T v={{ en: formatReference(r, "en"), te: formatReference(r, "te") }} /></li>)}
-          </ul>
-        </section>
-      )}
-      {s.youtube?.url && <a className={`${btnLine} mt-8`} href={s.youtube.url} rel="noopener"><T v={L.watchOnYouTube} /></a>}
     </article>
   );
 }
@@ -329,20 +374,21 @@ export function LiveView({ site }: { site: SiteData }) {
   const liveUrl = c.youtubeUrl ? `${c.youtubeUrl.replace(/\/+$/, "")}/live` : "";
   return (
     <>
-      <PageHero title={L.liveTitle}><T v={L.liveText} /></PageHero>
-      <div className={`${container} space-y-8 py-10 text-center`}>
-        {liveUrl ? <a className={btnGold} href={liveUrl} rel="noopener" data-testid="site-live-link"><T v={L.openChannelLive} /></a>
-          : <p className="text-stone-600"><T v={L.noChannel} /></p>}
-        {c.serviceTimes && <p className="text-stone-600"><T v={L.serviceTimes} />: {c.serviceTimes}</p>}
-        {latest && vid && (
-          <section className="text-left">
-            <h2 className={h2}><T v={L.latestBroadcast} /></h2>
-            <p className="mt-1 text-stone-500">{latest.title}</p>
-            <iframe className="mt-4 aspect-video w-full rounded-2xl" src={`https://www.youtube-nocookie.com/embed/${vid}`} title={latest.title} loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
-          </section>
-        )}
-      </div>
+      <PageHero eyebrow={c.serviceTimes || undefined} title={L.liveTitle}>
+        <p>{L.liveText}</p>
+        <div className="mt-8">
+          {liveUrl ? <a className={ui.btnPrimary} href={liveUrl} rel="noopener" data-testid="site-live-link"><PlayCircle className="mr-2 h-5 w-5" />{L.openChannelLive}</a>
+            : <p className="text-navy-300">{L.noChannel}</p>}
+        </div>
+      </PageHero>
+      {latest && vid && (
+        <section className={`${ui.narrow} py-16`}>
+          <p className={ui.eyebrow}>{L.latestBroadcast}</p>
+          <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-semibold text-navy-950">{latest.title}</h2>
+          <iframe className="mt-6 aspect-video w-full rounded-2xl shadow-lg" src={`https://www.youtube-nocookie.com/embed/${vid}`} title={latest.title} loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+        </section>
+      )}
     </>
   );
 }
@@ -352,10 +398,10 @@ export function LiveView({ site }: { site: SiteData }) {
 function NoticeCard({ n }: { n: SiteNotice }) {
   const when = formatDate(n.when);
   return (
-    <div className={card} data-testid="site-notice">
-      <h3 className="text-lg font-semibold"><T v={{ en: n.title, te: n.titleTe || n.title }} /></h3>
-      {when && <p className="mt-0.5 text-sm font-medium text-gold-800 dark:text-gold-300"><T v={when} /></p>}
-      {n.details && <Paras v={plain(n.details)} className="mt-2 space-y-2 text-stone-700 dark:text-stone-300" />}
+    <div className={`${ui.card} p-7`} data-testid="site-notice">
+      {when && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass-600">{when}</p>}
+      <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{n.title}</h3>
+      {n.details && <Paras text={n.details} className="mt-3 space-y-2 text-[15px] leading-relaxed text-ink/75" />}
     </div>
   );
 }
@@ -363,14 +409,14 @@ function NoticeCard({ n }: { n: SiteNotice }) {
 export function NoticesView({ site }: { site: SiteData }) {
   return (
     <>
-      <PageHero title={L.notices} />
-      <div className={`${container} py-10`}>
-        {site.notices.length === 0
-          ? <p className="text-center text-stone-600"><T v={L.noNotices} /></p>
-          : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{site.notices.map((n) => <NoticeCard key={n.id} n={n} />)}</div>}
+      <PageHero eyebrow={site.church.name} title={L.notices} />
+      <div className="bg-ivory">
+        <div className={`${ui.container} py-20`}>
+          {site.notices.length === 0
+            ? <p className="text-center text-lg text-navy-600">{L.noNotices}</p>
+            : <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">{site.notices.map((n) => <NoticeCard key={n.id} n={n} />)}</div>}
+        </div>
       </div>
     </>
   );
 }
-
-export { churchName };

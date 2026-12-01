@@ -1,4 +1,4 @@
-// End-to-end test of the church website (D-028): public pages in English and Telugu, old links, the prayer
+// End-to-end test of the church website (D-028): public pages (English, Bible verses Telugu first), old links, the prayer
 // form, and the Website tab in the app (draft → preview → publish → history) with website roles.
 // The public pages show the real church (read only); everything that writes uses the "E2E Test Church".
 // Usage: npm run build && NODE_USE_ENV_PROXY=1 npm start -- -p 3100
@@ -36,16 +36,14 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
       ok(res.status() === 200 && (await visitor.getByTestId("site-header").count()) + (p === "/privacy" ? 1 : 0) > 0, `public page ${p} opens without signing in`);
     }
     await visitor.goto(BASE + "/");
-    await visitor.evaluate(() => localStorage.removeItem("site:lang"));
-    await visitor.reload();
-    const heroEn = await visitor.getByTestId("site-hero").innerText();
-    await visitor.getByTestId("site-lang").click();
-    const heroTe = await visitor.getByTestId("site-hero").innerText();
-    ok(/[ఀ-౿]/.test(heroTe) && heroTe !== heroEn, `the language button switches the page to Telugu (${heroEn} → ${heroTe})`);
-    await visitor.reload();
-    ok((await visitor.getByTestId("site-hero").innerText()) === heroTe, "the chosen language is remembered");
-    await visitor.screenshot({ path: `${OUT}/w1-home-te.png` });
-    await visitor.getByTestId("site-lang").click();
+    const hero = await visitor.getByTestId("site-hero").innerText();
+    const nav = await visitor.getByTestId("site-header").innerText();
+    ok(/Welcome/.test(hero) && /About/.test(nav) && !/[\u0C00-\u0C7F]/.test(hero), `the website is in English (${hero})`);
+    const verse = visitor.getByTestId("site-verse").first().locator("blockquote p");
+    const [first, second] = [await verse.nth(0).innerText(), await verse.nth(1).innerText()];
+    ok(/[\u0C00-\u0C7F]/.test(first) && /^[\x00-\x7F’]+$/.test(second), "Bible verses: Telugu first, English underneath");
+    ok(await visitor.getByTestId("site-lang").count() === 0, "there is no language switch");
+    await visitor.screenshot({ path: `${OUT}/w1-home.png`, fullPage: true });
     await visitor.getByTestId("site-account").click();
     await visitor.waitForURL(/\/login/);
     ok(true, "Sign in on the website leads to the sign-in page");
