@@ -77,12 +77,12 @@ export function ShortsSection({ site, shorts }: { site: SiteData; shorts: YtVide
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{L.fromChannel}</p>
             <h2 className="mt-2 font-[family-name:var(--font-serif-display)] text-3xl font-semibold text-ivory sm:text-4xl">{L.shortsTitle}</h2>
           </div>
-          {channel && <a href={`${channel.replace(/\/+$/, "")}/shorts`} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brass-300 hover:text-brass-200">{L.allShorts}<ArrowUpRight className="h-4 w-4" /></a>}
+          {channel && <a href={`${channel.replace(/\/+$/, "")}/shorts`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brass-300 hover:text-brass-200">{L.allShorts}<ArrowUpRight className="h-4 w-4" /></a>}
         </div>
         <ul className="mt-10 flex snap-x gap-4 overflow-x-auto pb-4 sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 lg:grid-cols-6">
           {shorts.map((v) => (
             <li key={v.id} className="w-40 shrink-0 snap-start sm:w-auto">
-              <a href={watch(v)} target="_blank" rel="noopener" className="group block" data-testid="site-short">
+              <a href={watch(v)} target="_blank" rel="noopener noreferrer" className="group block" data-testid="site-short">
                 {/* A Short's standard thumbnail holds the upright frame in its middle; this crop shows just that. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" className="aspect-[9/16] w-full rounded-xl object-cover ring-1 ring-navy-800 transition-opacity group-hover:opacity-85" />
@@ -101,7 +101,7 @@ function VideoCard({ site, v }: { site: SiteData; v: YtVideo }) {
   const s = sermonFor(site, v);
   const w = when(v);
   return (
-    <a href={watch(v)} target="_blank" rel="noopener" className={`${ui.card} group flex flex-col overflow-hidden transition-shadow hover:shadow-lg`} data-testid="site-video">
+    <a href={watch(v)} target="_blank" rel="noopener noreferrer" className={`${ui.card} group flex flex-col overflow-hidden transition-shadow hover:shadow-lg`} data-testid="site-video">
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={v.thumbnail} alt="" loading="lazy" className="aspect-video w-full object-cover" />
@@ -130,7 +130,7 @@ export function SermonsView({ site, videos }: { site: SiteData; videos?: YtVideo
         {past.length > 0 ? (
           <>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="site-videos">{past.map((v) => <VideoCard key={v.id} site={site} v={v} />)}</div>
-            {channel && <div className="mt-12 text-center"><a href={`${channel.replace(/\/+$/, "")}/streams`} target="_blank" rel="noopener" className={ui.btnOutline}>{L.allOnYouTube}<ArrowUpRight className="ml-2 h-4 w-4" /></a></div>}
+            {channel && <div className="mt-12 text-center"><a href={`${channel.replace(/\/+$/, "")}/streams`} target="_blank" rel="noopener noreferrer" className={ui.btnOutline}>{L.allOnYouTube}<ArrowUpRight className="ml-2 h-4 w-4" /></a></div>}
           </>
         ) : site.sermons.length === 0
           ? <p className="text-center text-lg text-navy-600">{L.noSermons}</p>
@@ -154,7 +154,7 @@ export function LiveView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
         <>
           <PageHero eyebrow={c.serviceTimes || undefined} title={videos ? L.notLive : L.liveTitle}>
             <p>{videos ? L.notLiveText : L.liveText}</p>
-            {channel && <div className="mt-8"><a className={ui.btnPrimary} href={`${channel.replace(/\/+$/, "")}/live`} target="_blank" rel="noopener" data-testid="site-live-link"><PlayCircle className="mr-2 h-5 w-5" />{L.openChannelLive}</a></div>}
+            {channel && <div className="mt-8"><a className={ui.btnPrimary} href={`${channel.replace(/\/+$/, "")}/live`} target="_blank" rel="noopener noreferrer" data-testid="site-live-link"><PlayCircle className="mr-2 h-5 w-5" />{L.openChannelLive}<ArrowUpRight className="ml-1 h-4 w-4" /></a></div>}
           </PageHero>
           {/* Without the channel's video list, YouTube's own "this channel's live stream" player still shows a live service. */}
           {!videos && c.youtube?.id && (
@@ -202,7 +202,7 @@ function LiveStream({ site, v }: { site: SiteData; v: YtVideo }) {
         {s && <div className="mt-8"><Verses s={s} /></div>}
         {s?.gist && <Paras text={s.gist} className={`mt-8 ${ui.prose}`} />}
         <div className="mt-10 flex flex-wrap gap-3">
-          <a href={watch(v)} target="_blank" rel="noopener" className={ui.btnOutline}>{L.openOnYouTube}<ArrowUpRight className="ml-2 h-4 w-4" /></a>
+          <a href={watch(v)} target="_blank" rel="noopener noreferrer" className={ui.btnOutline}>{L.openOnYouTube}<ArrowUpRight className="ml-2 h-4 w-4" /></a>
           <Link href="/prayer" className={ui.btnOutline}>{L.prayer}</Link>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fill, isBilingual, PAGE_KEYS, PAGES, withDefaults } from "./content";
-import { formatDate, youTubeId } from "./labels";
+import { formatDate, noticeDates, youTubeId } from "./labels";
 
 const church = { name: "Divine Church", nameTe: "డివైన్ చర్చ్", pastorName: "Ps. Prasanna Kumar", serviceTimes: "Sunday · 10:30 AM", address: "Manikonda" };
 
@@ -40,6 +40,13 @@ describe("website content (D-028, D-029)", () => {
     expect(formatDate("2026-12-13T09:00")).toBe("13 December 2026 · 9:00 AM");
     expect(formatDate("2026-12-13T18:30")).toBe("13 December 2026 · 6:30 PM");
     expect(formatDate("")).toBeNull();
+  });
+  it("shows a notice's dates: one day, or a range with the daily time (D-031)", () => {
+    expect(noticeDates({ when: "2026-12-12T19:00", until: "" })).toBe("12 December 2026 · 7:00 PM");
+    expect(noticeDates({ when: "2026-12-01T19:30", until: "2026-12-31" })).toBe("1 – 31 December 2026 · 7:30 PM");
+    expect(noticeDates({ when: "2026-11-28T19:30", until: "2026-12-31" })).toBe("28 November – 31 December 2026 · 7:30 PM");
+    expect(noticeDates({ when: "2026-12-28", until: "2027-01-02" })).toBe("28 December 2026 – 2 January 2027");
+    expect(noticeDates({ when: "", until: "2026-12-31" })).toBe("Until 31 December 2026");
   });
   it("finds the YouTube video id", () => {
     expect(youTubeId({ broadcastId: "abcdefghijk" })).toBe("abcdefghijk");

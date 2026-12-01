@@ -127,6 +127,7 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
   - ~~photos on the website~~ (done, D-030);
   - ~~YouTube sermons, Shorts and the live stream on the website~~ (done, D-030);
   - Facebook / Instagram feeds on the website (YouTube is in; these need their own connections);
+  - ~~venue from a Google Maps link, notices with banners~~ (done, D-031);
   - a custom domain, then the app on `app.<domain>`;
   - phase 2 above.
 

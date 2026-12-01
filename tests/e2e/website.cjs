@@ -169,6 +169,40 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
     const { data: pub2 } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
     ok(pub2?.pages?.site?.facebook?.en === "https://www.facebook.com/e2e-test-church" && pub2?.pages?.site?.shortsMode?.en === "popular", "social links and the Shorts setting are published");
+    // Notices with a banner and a button (D-031), as visitors and the preview see them.
+    const noticeId = `e2e-notice-${Date.now().toString(36)}`;
+    await adminApi.from("notices").insert({ id: noticeId, church_id: churchId, data: {
+      id: noticeId, churchId: "default", title: "E2E Year-End Prayers", titleTe: "", details: "Every evening on Google Meet.",
+      when: "2099-12-01T19:30", until: "2099-12-31", onWebsite: true, image: "/banners/year-end-prayers-2026.jpg",
+      link: "https://meet.google.com/abc-defg-hij", linkLabel: "", createdAt: 1, updatedAt: 1 } });
+    const { data: pub3 } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
+    const n3 = pub3?.notices?.find((n) => n.id === noticeId);
+    ok(n3?.image === "/banners/year-end-prayers-2026.jpg" && n3?.link.includes("meet.google.com"), "a notice's banner and link reach the website");
+    const noticesPreview = await admin.context().newPage();
+    await noticesPreview.goto(BASE + "/site-preview/notices");
+    const card = noticesPreview.getByTestId("site-notice").filter({ hasText: "E2E Year-End Prayers" });
+    await card.waitFor();
+    ok(await card.getByTestId("site-notice-banner").isVisible(), "Notices: the notice shows its banner");
+    ok(/1 – 31 December 2099 · 7:30 PM/.test(await card.innerText()), "Notices: the dates read as a range with the daily time");
+    const meet = card.getByTestId("site-notice-link");
+    ok(/Join on Google Meet/.test(await meet.innerText()) && (await meet.getAttribute("target")) === "_blank", "Notices: a Meet link becomes 'Join on Google Meet' and opens in a new tab");
+    await noticesPreview.screenshot({ path: `${OUT}/w5-notices.png`, fullPage: true });
+    await adminApi.from("sermon_settings").upsert({ church_id: churchId, data: { address: "Manikonda, Hyderabad" } });
+    await noticesPreview.goto(BASE + "/site-preview/visit");
+    const openMap = noticesPreview.getByTestId("site-open-map");
+    ok((await openMap.getAttribute("target")) === "_blank" && /new tab/.test(await openMap.innerText()), "Visit: 'Open in Google Maps' opens a new tab and says so");
+    ok((await noticesPreview.getByTestId("site-directions").getAttribute("href")).includes("/maps/dir/"), "Visit: 'Get directions' opens Google Maps directions");
+    await noticesPreview.close();
+    await adminApi.from("notices").delete().eq("id", noticeId);
+
+    // The venue's Google Maps link: only Google Maps addresses are fetched.
+    await admin.getByTestId("site-page-visit").click();
+    await admin.locator("[data-testid=site-fields][data-ready]").waitFor();
+    await admin.getByTestId("site-field-mapsUrl").locator("input").fill("https://example.com/not-maps");
+    await admin.getByTestId("maps-fetch").click();
+    await admin.getByTestId("site-message").filter({ hasText: /isn't a Google Maps link/ }).waitFor();
+    ok(true, "Visit: a link that isn't Google Maps is refused with a hint");
+
     // Clean up the test photos.
     const { data: files } = await adminApi.storage.from("site-media").list(churchId);
     if (files?.length) await adminApi.storage.from("site-media").remove(files.map((f) => `${churchId}/${f.name}`));

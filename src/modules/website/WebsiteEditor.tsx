@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, Eye, ExternalLink, History, ImagePlus, Loader2, RotateCcw, Save, Send, X } from "lucide-react";
+import { Check, Eye, ExternalLink, History, Loader2, MapPin, RotateCcw, Save, Send } from "lucide-react";
 import { db, DEFAULT_CHURCH_ID, noticeActive } from "@/lib/db";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -10,6 +10,9 @@ import { supabase } from "@/lib/supabase/client";
 import { saveSermon } from "@/modules/sermons/repo";
 import { isBilingual, PAGE_KEYS, PAGES, withDefaults, type PageContent, type SitePageKey } from "./content";
 import { refreshSite } from "./refresh";
+import { resolveMapsLink } from "./maps";
+import { mapsLinks, type MapPlace } from "./mapsLink";
+import { PhotoUpload as PhotoField } from "@/components/PhotoUpload";
 
 interface Row { page: string; draft: PageContent; published: PageContent | null; published_at: string | null }
 interface Revision { id: number; content: PageContent; published_at: string }
@@ -156,11 +159,26 @@ export function WebsiteEditor() {
         </div>
 
         <fieldset disabled={!rows || loadedPage !== page} className="space-y-5" data-testid="site-fields" data-ready={rows && loadedPage === page ? "" : undefined}>
-        {def.fields.map((f) => (
+        {def.fields.filter((f) => f.kind !== "hidden").map((f) => (
           <div key={f.key} className="space-y-1.5" data-testid={`site-field-${f.key}`}>
             <div className="label">{f.label}</div>
             {f.help && <p className="-mt-1 text-xs text-stone-500">{f.help}</p>}
-            {f.kind === "image" ? (
+            {f.kind === "maps" ? (
+              <MapsField value={form[f.key]?.en ?? ""} pin={{ lat: form.lat?.en ?? "", lng: form.lng?.en ?? "" }}
+                onChange={(v) => setField(f.key, "en", v)}
+                onPlace={(p) => {
+                  setForm((cur) => ({
+                    ...cur,
+                    placeName: { en: p.name || cur.placeName?.en || "", te: "" },
+                    address: { en: p.address || cur.address?.en || "", te: "" },
+                    lat: { en: p.lat === null ? "" : String(p.lat), te: "" },
+                    lng: { en: p.lng === null ? "" : String(p.lng), te: "" },
+                  }));
+                  setDirty(true);
+                  setMessage({ ok: true, text: t("mapsFetched") });
+                }}
+                onError={(text) => setMessage({ ok: false, text })} />
+            ) : f.kind === "image" ? (
               <PhotoField churchId={ready.church.id} name={`${page}-${f.key}`} label={f.label} value={form[f.key]?.en ?? ""}
                 onChange={(url) => setField(f.key, "en", url)} onError={(text) => setMessage({ ok: false, text })} />
             ) : f.kind === "select" ? (
@@ -270,50 +288,39 @@ function OnWebsiteLists({ canEdit }: { canEdit: boolean }) {
   );
 }
 
-/** Shrinks a photo to at most `max` pixels on its longer side and saves it as JPEG (keeps uploads small). */
-async function shrink(file: File, max = 2000): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo"))), "image/jpeg", 0.85));
-}
 
-/** A website photo (D-030): upload (stored publicly in "site-media/<church>/"), preview, remove. */
-function PhotoField({ churchId, name, label, value, onChange, onError }: {
-  churchId: string; name: string; label: string; value: string; onChange: (url: string) => void; onError: (message: string) => void;
+/** Google Maps link of the venue (D-031): paste, Fetch, and the place's name, address and pin are filled in. */
+function MapsField({ value, pin, onChange, onPlace, onError }: {
+  value: string; pin: { lat: string; lng: string }; onChange: (v: string) => void; onPlace: (p: MapPlace) => void; onError: (message: string) => void;
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
+  const fetchPlace = async () => {
     setBusy(true);
     try {
-      const blob = await shrink(file);
-      const path = `${churchId}/${name}-${crypto.randomUUID().slice(0, 8)}.jpg`;
-      const sb = supabase();
-      const { error } = await sb.storage.from("site-media").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
-      if (error) throw error;
-      onChange(sb.storage.from("site-media").getPublicUrl(path).data.publicUrl);
-    } catch (e) {
-      onError(e instanceof Error ? e.message : String(e));
+      const r = await resolveMapsLink(value);
+      if (r.ok) onPlace(r.place);
+      else onError(t(r.error === "not_maps" ? "mapsNotMaps" : r.error === "signed_out" ? "signInAgain" : "mapsUnreadable"));
+    } catch {
+      onError(t("mapsUnreadable"));
     } finally {
       setBusy(false);
     }
   };
+  const hasPin = pin.lat && pin.lng;
   return (
-    <div className="flex flex-wrap items-center gap-3" data-testid={`photo-${name}`}>
-      {value ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={value} alt={label} className="h-24 w-36 rounded-lg border border-stone-200 object-cover" data-testid="photo-preview" />
-      ) : <div className="flex h-24 w-36 items-center justify-center rounded-lg border border-dashed border-stone-300 text-xs text-stone-400">{t("noPhoto")}</div>}
-      <label className={`btn-secondary cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}{value ? t("replacePhoto") : t("uploadPhoto")}
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} data-testid="photo-input" />
-      </label>
-      {value && <button type="button" className="btn-ghost text-red-600" onClick={() => onChange("")}><X className="h-4 w-4" />{t("removePhoto")}</button>}
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <input type="url" className="input min-w-0 flex-1" value={value} placeholder="https://maps.app.goo.gl/…" onChange={(e) => onChange(e.target.value)} aria-label={t("mapsLink")} data-lang="en" />
+        <button type="button" className="btn-secondary" onClick={fetchPlace} disabled={busy || !value.trim()} data-testid="maps-fetch">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}{t("mapsFetch")}
+        </button>
+      </div>
+      {hasPin && (
+        <a className="inline-flex items-center gap-1 text-xs text-gold-700 underline" href={mapsLinks({ lat: Number(pin.lat), lng: Number(pin.lng), query: "" }).open} target="_blank" rel="noopener noreferrer" data-testid="maps-pin">
+          <MapPin className="h-3.5 w-3.5" />{t("mapsPin")} {Number(pin.lat).toFixed(5)}, {Number(pin.lng).toFixed(5)} ↗
+        </a>
+      )}
     </div>
   );
 }

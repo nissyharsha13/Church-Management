@@ -46,7 +46,11 @@ export interface SiteSermon {
   youtube: { url: string; broadcastId: string; scheduledStart: string } | null;
 }
 
-export interface SiteNotice { id: string; title: string; titleTe: string; details: string; when: string; until: string }
+export interface SiteNotice {
+  id: string; title: string; titleTe: string; details: string; when: string; until: string;
+  /** Banner and button (D-031) */
+  image: string; link: string; linkLabel: string;
+}
 
 export interface SiteData {
   church: SiteChurch;

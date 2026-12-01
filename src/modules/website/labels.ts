@@ -44,6 +44,10 @@ export const L = {
   whatsapp: "WhatsApp",
   email: "Email",
   openMap: "Open in Google Maps",
+  getDirections: "Get directions",
+  joinOnline: "Join online",
+  when: "When",
+  where: "Where",
   beliefs: "What we believe",
   ourStory: "Our story",
   scanToPay: "Scan with any UPI app",
@@ -116,4 +120,16 @@ export function youTubeId(y: { url?: string; broadcastId?: string } | null | und
   if (y.broadcastId && /^[\w-]{11}$/.test(y.broadcastId)) return y.broadcastId;
   const m = /(?:v=|youtu\.be\/|\/live\/|\/embed\/)([\w-]{11})/.exec(y.url ?? "");
   return m ? m[1] : null;
+}
+
+/** "1 – 31 December 2026 · 7:30 PM" for a notice with an end date; "12 December 2026 · 7:00 PM" otherwise. */
+export function noticeDates(n: { when: string; until: string }): string {
+  const start = formatDate(n.when.slice(0, 10)), end = formatDate(n.until);
+  const time = /T(\d{2}:\d{2})/.test(n.when) ? (formatDate(n.when) ?? "").split(" · ")[1] ?? "" : "";
+  if (start && end && n.until > n.when.slice(0, 10)) {
+    const [d1, m1, y1] = start.split(" "), [, m2, y2] = end.split(" ");
+    const range = y1 !== y2 ? `${start} – ${end}` : m1 !== m2 ? `${d1} ${m1} – ${end}` : `${d1} – ${end}`;
+    return time ? `${range} · ${time}` : range;
+  }
+  return formatDate(n.when) ?? (end ? `Until ${end}` : "");
 }

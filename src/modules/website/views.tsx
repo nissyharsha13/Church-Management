@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import QRCode from "qrcode";
-import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone, PlayCircle, UserRound } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Clock, Video, Mail, MapPin, MessageCircle, Phone, PlayCircle, UserRound } from "lucide-react";
 import { formatReference } from "@/lib/bible/reference";
 import { upiUrl } from "@/lib/payment";
 import { PrayerForm } from "./client";
 import { PAGES } from "./content";
-import { formatDate, L, youTubeId } from "./labels";
+import { formatDate, L, noticeDates, youTubeId } from "./labels";
 import type { SiteData, SiteNotice, SiteSermon } from "./types";
-import { BiHeading, BiLines, BiText, PageHero, pageText, pairLines, Paras, SiteFooter, SiteHeader, SiteLogo, ui, Verse } from "./ui";
+import { BiHeading, BiLines, BiText, External, PageHero, pageText, pairLines, Paras, SiteFooter, SiteHeader, SiteLogo, ui, venue, Verse } from "./ui";
 import { liveNow, pastSermons, pickShorts, type YtVideo } from "./youtubeFeed";
 import { FeaturedVideo, ShortsSection } from "./videoViews";
 
@@ -50,6 +50,7 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
   const settings = pageText(site, "site");
   const shorts = videos ? pickShorts(videos, settings.text("shortsMode") || "latest", Number(settings.text("shortsCount")) || 6) : [];
   const latest = videos ? (liveNow(videos) ?? pastSermons(videos)[0] ?? null) : null;
+  const place = venue(site);
   return (
     <>
       <section className="relative isolate overflow-hidden bg-navy-950">
@@ -72,11 +73,11 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
         </div>
       </section>
 
-      {(c.serviceTimes || c.address || c.pastorName) && (
+      {(c.serviceTimes || place.address || c.pastorName) && (
         <section className="border-b border-navy-100 bg-white">
           <div className={`${ui.container} grid grid-cols-1 divide-y divide-navy-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0`}>
             {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
-            {c.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} value={c.address} href="/visit" />}
+            {place.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.name || undefined} value={place.address} href={place.open} external />}
             {c.pastorName && <Fact icon={<UserRound className="h-5 w-5" />} label={L.pastor} value={c.pastorName} href="/about" />}
           </div>
         </section>
@@ -136,17 +137,24 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
   );
 }
 
-function Fact({ icon, label, value, href }: { icon: ReactNode; label: string; value: string; href?: string }) {
+function Fact({ icon, label, value, sub, href, external }: { icon: ReactNode; label: string; value: string; sub?: string; href?: string; external?: boolean }) {
   const body = (
     <div className="flex gap-4 px-1 py-7 sm:px-8">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brass-50 text-brass-600">{icon}</span>
       <span className="min-w-0">
         <span className="block text-xs font-semibold uppercase tracking-[0.16em] text-navy-500">{label}</span>
-        <span className="mt-1 block text-[15px] font-medium leading-relaxed text-navy-950">{value}</span>
+        {sub && <span className="mt-1 block text-[15px] font-semibold text-navy-950">{sub}</span>}
+        <span className={`${sub ? "" : "mt-1 "}block text-[15px] font-medium leading-relaxed text-navy-950`}>
+          {value}
+          {external && <><ArrowUpRight aria-hidden className="ml-1 inline h-4 w-4 text-brass-600" /><span className="sr-only"> (opens Google Maps in a new tab)</span></>}
+        </span>
       </span>
     </div>
   );
-  return href ? <Link href={href} className="block transition-colors hover:bg-navy-50/60">{body}</Link> : body;
+  if (!href) return body;
+  return external
+    ? <a href={href} target="_blank" rel="noopener noreferrer" className="block transition-colors hover:bg-navy-50/60" data-testid="site-address-link">{body}</a>
+    : <Link href={href} className="block transition-colors hover:bg-navy-50/60">{body}</Link>;
 }
 
 // ---------- About ----------
@@ -258,7 +266,7 @@ export function VisitView({ site }: { site: SiteData }) {
   const whatsapp = t.text("whatsapp").replace(/\D/g, "");
   const email = t.text("email").trim();
   const directions = t.text("directions").trim();
-  const mapQuery = encodeURIComponent(c.address || c.name);
+  const place = venue(site);
   return (
     <>
       <PageHero eyebrow={L.joinUs} title={PAGES.visit.title}><Paras text={t.text("intro")} /></PageHero>
@@ -279,7 +287,7 @@ export function VisitView({ site }: { site: SiteData }) {
               <h2 className={ui.h2}>{L.contact}</h2>
               <div className="mt-6 flex flex-wrap gap-3">
                 {phone && <a className={ui.btnOutline} href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone className="mr-2 h-4 w-4" />{phone}</a>}
-                {whatsapp && <a className={ui.btnOutline} href={`https://wa.me/${whatsapp}`} rel="noopener"><MessageCircle className="mr-2 h-4 w-4" />{L.whatsapp}</a>}
+                {whatsapp && <External className={ui.btnOutline} href={`https://wa.me/${whatsapp}`}><MessageCircle className="mr-2 h-4 w-4" />{L.whatsapp}</External>}
                 {email && <a className={ui.btnOutline} href={`mailto:${email}`}><Mail className="mr-2 h-4 w-4" />{email}</a>}
               </div>
             </section>
@@ -288,17 +296,20 @@ export function VisitView({ site }: { site: SiteData }) {
         <div className="space-y-5">
           {t.text("photo").trim() && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={t.text("photo").trim()} alt={c.address || c.name} className="aspect-[4/3] w-full rounded-2xl object-cover" data-testid="site-visit-photo" />
+            <img src={t.text("photo").trim()} alt={place.name || place.address || c.name} className="aspect-[4/3] w-full rounded-2xl object-cover" data-testid="site-visit-photo" />
           )}
           <div className={`${ui.card} divide-y divide-navy-100`}>
             {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
-            {c.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} value={c.address} />}
+            {place.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.name || undefined} value={place.address} href={place.open} external />}
           </div>
-          {(c.address || c.name) && (
+          {(place.address || place.hasPin) && (
             <>
-              <iframe title="Map" className="aspect-[4/3] w-full rounded-2xl border border-navy-100" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                src={`https://www.google.com/maps?q=${mapQuery}&output=embed`} />
-              <a className={ui.link} href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} rel="noopener">{L.openMap}</a>
+              <iframe title={`Map: ${place.name || place.address}`} className="aspect-[4/3] w-full rounded-2xl border border-navy-100 bg-parchment" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+                src={place.embed} data-testid="site-map" />
+              <div className="flex flex-wrap gap-3">
+                <External className={ui.btnPrimary} href={place.directions} testId="site-directions">{L.getDirections}</External>
+                <External className={ui.btnOutline} href={place.open} testId="site-open-map">{L.openMap}</External>
+              </div>
             </>
           )}
         </div>
@@ -438,7 +449,7 @@ export function SermonView({ site, id }: { site: SiteData; id: string }) {
             </ul>
           </section>
         )}
-        {s.youtube?.url && <a className={`${ui.btnOutline} mt-10`} href={s.youtube.url} rel="noopener">{L.watchOnYouTube}</a>}
+        {s.youtube?.url && <External className={`${ui.btnOutline} mt-10`} href={s.youtube.url}>{L.watchOnYouTube}</External>}
       </div>
     </article>
   );
@@ -446,14 +457,70 @@ export function SermonView({ site, id }: { site: SiteData; id: string }) {
 
 // ---------- Notices ----------
 
-function NoticeCard({ n }: { n: SiteNotice }) {
-  const when = formatDate(n.when);
+/** The notice's button: Google Meet, directions on Google Maps, or any other link. */
+function NoticeButton({ n, compact = false }: { n: SiteNotice; compact?: boolean }) {
+  if (!/^https?:\/\//i.test(n.link ?? "")) return null;
+  const meet = /meet\.google\.com/i.test(n.link);
+  const maps = /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|maps\.google\./i.test(n.link);
+  const label = n.linkLabel?.trim() || (meet ? "Join on Google Meet" : maps ? L.getDirections : "Learn more");
+  const Icon = meet ? Video : maps ? MapPin : null;
   return (
-    <div className={`${ui.card} p-7`} data-testid="site-notice">
-      {when && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass-600">{when}</p>}
-      <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{n.title}</h3>
-      {n.details && <Paras text={n.details} className="mt-3 space-y-2 text-[15px] leading-relaxed text-ink/75" />}
+    <External href={n.link} className={`${compact ? ui.btnOutline : ui.btnPrimary} ${compact ? "h-10 px-5 text-sm" : ""}`} testId="site-notice-link">
+      {Icon && <Icon className="mr-2 h-4 w-4" />}{label}
+    </External>
+  );
+}
+
+/** Home page: a notice with its banner on top. */
+function NoticeCard({ n }: { n: SiteNotice }) {
+  const dates = noticeDates(n);
+  return (
+    <div className={`${ui.card} flex flex-col overflow-hidden`} data-testid="site-notice">
+      {n.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={n.image} alt="" loading="lazy" className="aspect-video w-full bg-navy-950 object-contain" />
+      )}
+      <div className="flex flex-1 flex-col p-7">
+        {dates && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass-600">{dates}</p>}
+        <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{n.title}</h3>
+        {n.titleTe && <p lang="te" className="font-[family-name:var(--font-telugu-serif)] text-[15px] text-brass-700">{n.titleTe}</p>}
+        {n.details && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink/75">{n.details}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+          <NoticeButton n={n} compact />
+          <Link href={`/notices#${n.id}`} className="text-sm font-semibold text-navy-900 hover:text-brass-600">Details →</Link>
+        </div>
+      </div>
     </div>
+  );
+}
+
+/** Notices page: each notice with its full banner, dates and details. */
+function NoticeArticle({ n }: { n: SiteNotice }) {
+  const dates = noticeDates(n);
+  return (
+    <article id={n.id} className={`${ui.card} scroll-mt-24 overflow-hidden`} data-testid="site-notice">
+      {/* The whole banner, never cropped (banners carry their own text). */}
+      {n.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={n.image} alt={n.title} className="aspect-video w-full bg-navy-950 object-contain" data-testid="site-notice-banner" />
+      )}
+      <div className="grid grid-cols-1 gap-8 p-7 sm:p-10 md:grid-cols-[3fr_2fr]">
+        <div>
+          <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold leading-tight text-navy-950">{n.title}</h2>
+          {n.titleTe && <p lang="te" className="mt-1 font-[family-name:var(--font-telugu-serif)] text-lg text-brass-700">{n.titleTe}</p>}
+          {n.details && <Paras text={n.details} className="mt-5 space-y-3 text-[16px] leading-relaxed text-ink/80" />}
+        </div>
+        <div className="space-y-6 md:border-l md:border-navy-100 md:pl-8">
+          {dates && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-navy-500">{L.when}</p>
+              <p className="mt-1 flex items-start gap-2 text-[16px] font-semibold text-navy-950"><CalendarDays className="mt-1 h-4 w-4 shrink-0 text-brass-600" />{dates}</p>
+            </div>
+          )}
+          <NoticeButton n={n} />
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -462,10 +529,10 @@ export function NoticesView({ site }: { site: SiteData }) {
     <>
       <PageHero eyebrow={site.church.name} title={L.notices} />
       <div className="bg-ivory">
-        <div className={`${ui.container} py-20`}>
+        <div className={`${ui.container} py-16 sm:py-20`}>
           {site.notices.length === 0
             ? <p className="text-center text-lg text-navy-600">{L.noNotices}</p>
-            : <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 md:grid-cols-2">{site.notices.map((n) => <NoticeCard key={n.id} n={n} />)}</div>}
+            : <div className="mx-auto max-w-5xl space-y-10">{site.notices.map((n) => <NoticeArticle key={n.id} n={n} />)}</div>}
         </div>
       </div>
     </>

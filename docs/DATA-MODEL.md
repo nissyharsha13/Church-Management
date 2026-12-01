@@ -43,3 +43,4 @@ status: "draft" | "ready" | "delivered"                  // set to delivered by 
 - Roles: `app_role` gains `website_editor` and `website_publisher` (D-028); `prayer_team` is now assignable on the Team page.
 - Storage bucket `site-media` (public, D-030): website photos at `<church id>/<page>-<field>-<random>.jpg`; written only by that church's website editors. Page fields hold the photo's public address.
 - `public_site()` also returns `church.youtube` (the connected channel's id, title and address) and `streamed` (sermons streamed publicly on YouTube, with their broadcast id) (D-030).
+- Notices gain `image` (banner address), `link` and `linkLabel` (the website's button) (D-031). The Website tab's Visit page holds the venue: `mapsUrl`, `placeName`, `address`, `lat`, `lng`.

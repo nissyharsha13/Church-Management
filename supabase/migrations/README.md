@@ -4,7 +4,7 @@ These files are the **complete database structure** of the church's Supabase pro
 
 - **Church-wide modules** (created 12 Nov 2026): `core`, `people_groups`, `events_attendance`, `prayer_requests`, `donations`, `onboarding`.
 - **Sermon app** (D-021 onwards): `sermon_module`, `church_youtube`, `member_profiles`, `google_profile_photo`, `open_invitation_links`.
-- **Church website** (D-028, D-030): `website_roles`, `church_website`, `website_media_youtube`.
+- **Church website** (D-028, D-030): `website_roles`, `church_website`, `website_media_youtube`, `notice_banners` (D-031).
 - Each file is the exact text applied to the database. The version prefix matches `supabase_migrations.schema_migrations`.
 - **Checksums (md5)**, to verify a copy is identical:
 
@@ -24,6 +24,7 @@ These files are the **complete database structure** of the church's Supabase pro
 | 20261201194342_website_roles.sql | e8193b7e0d7d88439c67005e1d5ca4f3 |
 | 20261201194427_church_website.sql | db71bb87796671decbbebc6693b7fd75 |
 | 20261201215500_website_media_youtube.sql | 6623e4c508ca3bec051871a622672be2 |
+| 20261201224615_notice_banners.sql | aa79ee56b351b2cd203e039ae2e7762e |
 
 **New changes:** add a new file with the next version prefix, apply it with the Supabase tools, and keep the file exactly as applied. Explanations go in `docs/DECISIONS.md`, not as comments that differ from what was applied.
 

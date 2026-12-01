@@ -67,6 +67,11 @@ export interface Notice {
   until: string;
   /** Shown on the church website's Notices page (D-028) */
   onWebsite?: boolean;
+  /** Banner photo (public address), shown on the website (D-031) */
+  image?: string;
+  /** A button on the website, e.g. the Google Meet link or directions to the venue (D-031) */
+  link?: string;
+  linkLabel?: string;
   createdAt: number;
   updatedAt: number;
 }

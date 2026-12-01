@@ -303,3 +303,20 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - **Freshness and cost:** the 50 newest uploads are refreshed every 2 minutes (2 API units) and the archive every hour (8 units). This stays well under YouTube's 10,000 units a day.
   - **Sermon details on the website:** `public_site` now also returns the details of sermons streamed **publicly** on YouTube (title, speaker, service, verses, summary), whether or not they are ticked "on the website", because their broadcasts are already public. Unlisted and private broadcasts are not included.
 - **Editor:** a page's fields stay locked until that page's saved text has loaded, so typing is never overwritten.
+
+## D-031 — Venue from a Google Maps link; notices with banners and buttons (2026-12-01)
+- **Venue (Website tab → Visit):** paste the venue's Google Maps link and press **Fetch**. The app reads the place's **pin**, **name** and **address** and fills them in. After a check, publishing puts them on the website.
+  - Short links (`maps.app.goo.gl/…`) are followed step by step on the server. Each step must be a Google Maps address (`google.<country>`, `maps.app.goo.gl`, …), so the feature can't be used to fetch other sites. Only signed-in team members can use it.
+  - The name and address come from the place's page title when Google serves it, else from the link itself. The pin comes from the place's own coordinates (`!3d…!4d…`) rather than the map's centre.
+  - **Directions:** Google Maps doesn't provide written directions without a paid API, so the website offers **Get directions**, which opens Google Maps' route from the visitor's own location to the pin. The "Directions and parking" text stays for the church's own notes (landmarks, floor, parking).
+  - **One place everywhere:** the Home address card, the Visit page (map on the pin, Get directions, Open in Google Maps) and the footer address (with a pin icon) all use this venue. Without it, they use the address in Settings.
+- **External links:** every link that leaves the website (Google Maps, WhatsApp, YouTube, Meet, social media) opens in a new tab and is marked ↗, with "opens in a new tab" for screen readers.
+- **Notices:**
+  - Each notice can have a **banner** (16:9 photo, uploaded in the app) and a **button** (link plus text).
+  - A Google Meet link becomes "Join on Google Meet" and a Google Maps link becomes "Get directions" when no text is given.
+  - The website's Notices page shows each notice with its whole banner (never cropped), the details, a **When** panel and the button.
+  - Dates read as a range when a notice has a "show until" date ("1 – 31 December 2026 · 7:30 PM").
+  - `public_site` returns the banner and link (migration `notice_banners`).
+- **Banners made for the church:** "Year-End Prayers" and "Divine Christmas Celebrations 2026".
+  - They are designed in the website's navy and gold, with the Telugu titles and a verse (Psalm 65:11 and Luke 2:11, from the app's Bibles). They are rendered as 1600 × 900 images, so their text is exact; AI-generated images often garble text, especially Telugu.
+  - They are stored with the website (`public/banners/`). New banners can be uploaded from the Notices screen.

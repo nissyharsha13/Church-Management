@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowUpRight, MapPin } from "lucide-react";
+import { mapsLinks } from "./mapsLink";
 import { DEFAULT_EMBLEM } from "@/lib/church/emblem";
 import { fill, withDefaults, type Bi, type ChurchFacts, type SitePageKey } from "./content";
 import { L } from "./labels";
@@ -26,9 +28,32 @@ export const ui = {
   narrow: "mx-auto w-full max-w-3xl px-5 sm:px-8",
 };
 
+/**
+ * Where the church meets (D-031): the venue fetched from its Google Maps link in the Website tab (Visit), else
+ * the address in Settings. Used for the address and the map pin everywhere on the website.
+ */
+export function venue(site: SiteData) {
+  const v = withDefaults("visit", site.pages.visit);
+  const num = (x: string) => (x.trim() && Number.isFinite(Number(x)) ? Number(x) : null);
+  const lat = num(v.lat.en), lng = num(v.lng.en);
+  const address = v.address.en.trim() || site.church.address;
+  const name = v.placeName.en.trim();
+  const query = [name, address].filter(Boolean).join(", ") || site.church.name;
+  return { name, address, lat, lng, hasPin: lat !== null && lng !== null, ...mapsLinks({ lat, lng, query }) };
+}
+
 export function facts(site: SiteData): ChurchFacts {
   const c = site.church;
-  return { name: c.name, nameTe: c.nameTe, pastorName: c.pastorName, serviceTimes: c.serviceTimes, address: c.address };
+  return { name: c.name, nameTe: c.nameTe, pastorName: c.pastorName, serviceTimes: c.serviceTimes, address: venue(site).address };
+}
+
+/** A link that opens another website in a new tab, marked with ↗ (D-031). */
+export function External({ href, className = "", children, testId }: { href: string; className?: string; children: ReactNode; testId?: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className} data-testid={testId}>
+      {children}<ArrowUpRight aria-hidden className="ml-1 inline h-4 w-4 shrink-0" /><span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
 }
 
 /** A page's texts (saved or starting text) with the church's details filled in. */
@@ -113,7 +138,12 @@ export function SiteFooter({ site }: { site: SiteData }) {
           <div className="space-y-3 text-sm">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{L.joinUs}</h2>
             {c.serviceTimes && <p className="text-ivory">{c.serviceTimes}</p>}
-            {c.address && <p className="leading-relaxed">{c.address}</p>}
+            {venue(site).address && (
+              <a href={venue(site).open} target="_blank" rel="noopener noreferrer" className="flex gap-2 leading-relaxed hover:text-ivory" data-testid="site-footer-address">
+                <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-brass-300" />
+                <span>{venue(site).name && <span className="block text-ivory">{venue(site).name}</span>}{venue(site).address}<ArrowUpRight aria-hidden className="ml-1 inline h-3.5 w-3.5" /><span className="sr-only"> (opens Google Maps in a new tab)</span></span>
+              </a>
+            )}
             {c.pastorName && <p>{L.pastor}: {c.pastorName}</p>}
           </div>
           <nav className="grid grid-cols-2 content-start gap-x-6 gap-y-2 text-sm" aria-label="Footer">
