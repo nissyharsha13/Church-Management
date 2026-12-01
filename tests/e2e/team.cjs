@@ -22,6 +22,9 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
   const { data: me } = await invitee.auth.getUser();
   await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", me.user.id);
   await adminApi.from("people").delete().eq("church_id", churchId).eq("user_id", me.user.id); // fresh profile each run
+  const { data: out } = await (await client("outsider")).auth.getUser();
+  await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", out.user.id);
+  await adminApi.from("people").delete().eq("church_id", churchId).eq("user_id", out.user.id);
 
   const browser = await chromium.launch({ ...browserProxy() });
   const errors = [];
@@ -58,6 +61,7 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     await admin.goto(`${BASE}/team`);
     await admin.getByTestId("member-row").first().waitFor({ timeout: 15000 });
     ok(await admin.getByTestId("member-row").count() >= 4, "Team page lists the members with their roles");
+    await admin.getByTestId("invite-mode-email").click();
     await admin.locator("#invite-email").fill("e2e-invitee@example.com");
     await admin.locator("#invite-role").selectOption("operator");
     await admin.getByTestId("invite-send").click();
@@ -154,6 +158,50 @@ const GOOGLE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAA
     ok(await viewer.getByTestId("settings-save").count() === 0, "Viewer: church settings are admin-only");
     await viewer.goto(`${BASE}/`);
     await viewer.getByText("Faith in the Storm").first().waitFor();
+
+    // 4b. Link / QR invitation (D-026): for one named person, accepted with any account, once.
+    await admin.goto(`${BASE}/team`);
+    await admin.getByTestId("invite-form").waitFor({ timeout: 15000 });
+    ok(await admin.locator("#invite-label").isVisible(), "Link / QR code is the default way to invite");
+    await admin.locator("#invite-label").fill("Sister Grace");
+    await admin.locator("#invite-role").selectOption("viewer");
+    await admin.getByTestId("invite-send").click();
+    await admin.getByTestId("invite-created").getByTestId("invite-qr").locator("[role=img] svg").waitFor({ timeout: 10000 });
+    const linkUrl = await admin.getByTestId("invite-created").getByTestId("invite-copy").getAttribute("data-url");
+    ok(/\/invite\/[0-9a-f]{48}$/.test(linkUrl) && await admin.getByTestId("invite-qr-download").isVisible(), "creating a link shows its QR code (with download) and the link to copy / WhatsApp");
+    await admin.screenshot({ path: `${OUT}/t4b-invite-qr.png`, fullPage: true });
+    await admin.getByTestId("pending-invites").getByText("Sister Grace").waitFor();
+    ok(true, "the link is listed as waiting to join, by name");
+
+    // Someone already on the team opens it: told so, and the link stays unused.
+    await viewer.goto(linkUrl);
+    await viewer.getByRole("alert").filter({ hasText: /already on this church team/i }).waitFor({ timeout: 15000 });
+    const { data: still } = await adminApi.from("invitations").select("accepted_at").eq("token", linkUrl.split("/").pop()).single();
+    ok(still.accepted_at === null, "a current member opening the link doesn't use it up");
+    await viewer.goto(`${BASE}/`);
+    await viewer.getByText("Faith in the Storm").first().waitFor({ timeout: 20000 });
+
+    // The person it's for signs in with their own (any) email and joins with the role.
+    await outsider.goto(linkUrl);
+    await outsider.getByTestId("invite-preview").waitFor({ timeout: 15000 });
+    const pv = await outsider.getByTestId("invite-preview").innerText();
+    ok(/E2E Test Church/.test(pv) && /Viewer/.test(pv) && /Sister Grace/.test(pv), `the link says which church, role and person it's for (${pv.replace(/\s+/g, " ")})`);
+    await outsider.getByTestId("invite-accepted").waitFor({ timeout: 20000 });
+    ok(true, "signed in with a different email than anyone was invited with: accepted");
+    await outsider.getByTestId("invite-continue").click();
+    await outsider.getByText("Faith in the Storm").first().waitFor({ timeout: 20000 });
+    ok(await outsider.getByRole("button", { name: "Start" }).count() === 0, "they joined with the link's role (Viewer: no Start)");
+    await admin.goto(`${BASE}/team`);
+    await admin.locator("[data-testid=member-row][data-email='e2e-outsider@example.com']").getByText("Sister Grace").waitFor({ timeout: 15000 });
+    ok(await admin.getByTestId("pending-invites").getByText("Sister Grace").count() === 0, "the new member starts with the name from the link; the link leaves the waiting list");
+
+    // Used: anyone opening it again is told so.
+    const late = await person();
+    await late.goto(linkUrl);
+    await late.getByTestId("invite-unusable").waitFor({ timeout: 15000 });
+    ok(/already been used/.test(await late.getByTestId("invite-unusable").innerText()), "the link works once: opening it again says it's been used");
+    await late.context().close();
+    await adminApi.from("user_roles").delete().eq("church_id", churchId).eq("user_id", out.user.id);
 
     // 5. Live sync: the admin edits the title; the viewer's list updates without reloading.
     await admin.goto(`${BASE}${sermonHref}?mode=edit`);

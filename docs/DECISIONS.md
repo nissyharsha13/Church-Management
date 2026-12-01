@@ -203,3 +203,20 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - **Bigger touch targets:** on touch screens, checkboxes and small buttons get bigger.
   - **Screen stays awake:** during a live service the screen doesn't dim or lock (Wake Lock, taken again when the tab comes back into view).
 - **Tests:** `npm run test:e2e:mobile` — phone portrait and landscape, a narrow phone and a tablet, with screenshots.
+
+## D-026 — Invite by link or QR code, with any email (2026-12-01)
+- **Two ways to invite** on the Team page:
+  - **Link / QR code** (the default): for one named person ("Who is it for?", e.g. Brother Daniel) and a role. Whoever opens it first and signs in — with **any** email address or Google account — joins with that role.
+  - **By email**: works only for that email address (unchanged).
+- **Why:** many members use a different email for Google than the one the admin knows, or none the admin knows at all. Sharing on WhatsApp or showing a QR code in person is how the team actually communicates.
+- **Safety, since anyone holding an open link could use it:**
+  - **Single use:** the first acceptance uses it up. Opening it again says "already been used".
+  - **Shorter life:** 7 days instead of 14.
+  - **Listed by name** under "Waiting to join", where it can be cancelled any time.
+  - **Not wasted by members:** someone who is already on the team is told so, and the link stays unused.
+  - The token is 48 random hex characters, as before.
+- **Database:**
+  - `invitations` gains `open` (boolean) and `label` (who it's for). The rule "email or phone required" becomes "email, phone, or an open link".
+  - `accept_invitation` skips the email check for open links, refuses current members, and starts the new member's profile with the label as their name (they can change it on their Profile).
+- **Invite page:** before signing in, it shows which church, role and person the link is for, through `invitation_preview(token)`. Only someone holding the link can call it, and it reveals nothing else. For open links it says "sign in with Google or any email". A used, expired or cancelled link gets a clear message instead of a sign-in form.
+- **QR code:** made in the browser from the link (no outside service). It can be downloaded as a PNG to print or send.

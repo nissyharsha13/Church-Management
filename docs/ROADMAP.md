@@ -337,6 +337,7 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
 - Invite-only access.
 - Four roles, enforced by the database (D-021).
 - Team page: invite by link, change roles, remove people.
+- Invite with a single-use link or QR code for a named person, accepted with any email or Google account (D-026).
 - Church data shared between devices, working offline and updating live.
 - YouTube connected once for the whole church (D-022).
 - "How to connect" guides for YouTube and OBS, written for each role (D-022).

@@ -30,8 +30,12 @@ Until Google is on, the "Continue with Google" button explains that it isn't swi
 3. You're the church's **Admin**. Anything already planned in this browser (sermons, library, notices, branding, payment details) is uploaded to the church account automatically. The cloud icon in the header shows when it's saved.
 
 ## 4. Invite the team
-Header → **Team** → enter the person's email and pick a role → **Invite** → send the link by **WhatsApp**, **Email it** (opens your email app) or **Copy link**.
-- The link works only for that email address and expires in 14 days. They sign in with Google or create a password with that email, and they're in.
+Header → **Team** → **Invite someone**, then choose how:
+- **Link / QR code** (easiest): type who it's for (e.g. "Brother Daniel") and pick a role → **Create link**.
+  - Send it by **WhatsApp** or **Copy link**, or let them scan the **QR code** on your screen (you can also **Download QR**).
+  - They open it and sign in with **Google or any email** (first time: create a password), and they're on the team.
+  - The link works **once**, for **7 days**. A used link can't be used by anyone else. Cancel it any time under "Waiting to join".
+- **By email**: type their email and pick a role → **Invite**. The link works only for that email address, for 14 days.
 - Change a role or remove someone on the same page. The church always keeps at least one Admin.
 
 | Role | Can |

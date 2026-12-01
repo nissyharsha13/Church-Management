@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Loader2, Mail, MessageCircle, Trash2, UserMinus, UserPlus } from "lucide-react";
+import QRCode from "qrcode";
+import { Check, Copy, Download, Loader2, Mail, MessageCircle, QrCode, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { personName, useSession } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
@@ -9,7 +10,7 @@ import { GRANT_FOR, MANAGED_ROLES, moduleRole, MODULE_ROLES, type ModuleRole } f
 import { supabase } from "@/lib/supabase/client";
 
 interface Member { userId: string; name: string; email: string; phone: string; photoUrl: string | null; roles: string[] }
-interface Invite { id: string; email: string; roles: string[]; token: string; expires_at: string }
+interface Invite { id: string; email: string | null; label: string | null; open: boolean; roles: string[]; token: string; expires_at: string }
 
 const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
 
@@ -31,7 +32,7 @@ export function TeamPage() {
     const churchId = ready.church.id;
     const [{ data: roleRows, error: e1 }, { data: inv, error: e2 }] = await Promise.all([
       sb.from("user_roles").select("user_id, role").eq("church_id", churchId),
-      sb.from("invitations").select("id, email, roles, token, expires_at").eq("church_id", churchId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
+      sb.from("invitations").select("id, email, label, open, roles, token, expires_at").eq("church_id", churchId).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }),
     ]);
     if (e1 || e2) { setError((e1 ?? e2)!.message); return; }
     const byUser = new Map<string, string[]>();
@@ -105,10 +106,10 @@ export function TeamPage() {
           {invites.map((i) => (
             <div key={i.id} className="card flex flex-wrap items-center gap-3 p-3" data-testid="invite-row">
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{i.email}</div>
-                <div className="text-xs text-stone-500">{t(`role_${moduleRole(i.roles)}`)} · {t("expires")} {new Date(i.expires_at).toLocaleDateString()}</div>
+                <div className="flex items-center gap-1.5 truncate font-medium">{i.open && <QrCode className="h-4 w-4 shrink-0 text-gold-600" />}{i.open ? i.label : i.email}</div>
+                <div className="text-xs text-stone-500">{t(`role_${moduleRole(i.roles)}`)} · {i.open ? `${t("inviteLinkSingleUse")} · ` : ""}{t("expires")} {new Date(i.expires_at).toLocaleDateString()}</div>
               </div>
-              <ShareInvite email={i.email} token={i.token} churchName={ready.church.name} />
+              <ShareInvite invite={i} churchName={ready.church.name} />
               <button className="btn-ghost px-2 text-red-600" onClick={() => revoke(i)} title={t("revoke")} aria-label={t("revoke")}><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
@@ -145,65 +146,131 @@ export function TeamPage() {
   );
 }
 
+type InviteMode = "link" | "email";
+
+/**
+ * Invite someone (D-026):
+ *  - Link / QR: for one named person; whoever opens it and signs in (any email or Google account) joins with the role.
+ *    Single use, 7 days. Good for WhatsApp, or showing the QR in person.
+ *  - By email: works only for that email address, 14 days.
+ */
 function InviteForm({ churchId, userId, churchName, roles, onCreated }: { churchId: string; userId: string; churchName: string; roles: ModuleRole[]; onCreated: () => void }) {
   const t = useT();
+  const [mode, setMode] = useState<InviteMode>("link");
   const [email, setEmail] = useState("");
+  const [label, setLabel] = useState("");
   const [role, setRole] = useState<ModuleRole>(roles.includes("editor") ? "editor" : "operator");
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ email: string; token: string } | null>(null);
+  const [created, setCreated] = useState<Pick<Invite, "email" | "label" | "open" | "token" | "roles"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError(null); setCreated(null);
     const grant = GRANT_FOR[role];
-    const { data, error } = await supabase().from("invitations")
-      .insert({ church_id: churchId, email: email.trim().toLowerCase(), roles: grant ? [grant, "member"] : ["member"], invited_by: userId })
-      .select("token").single();
+    const roleList = grant ? [grant, "member"] : ["member"];
+    const row: Record<string, unknown> = mode === "link"
+      ? { church_id: churchId, open: true, label: label.trim(), roles: roleList, invited_by: userId, expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() }
+      : { church_id: churchId, email: email.trim().toLowerCase(), roles: roleList, invited_by: userId };
+    const { data, error } = await supabase().from("invitations").insert(row).select("email, label, open, token, roles").single();
     setBusy(false);
     if (error) { setError(error.message); return; }
-    setCreated({ email: email.trim().toLowerCase(), token: data.token as string });
-    setEmail("");
+    setCreated(data as Pick<Invite, "email" | "label" | "open" | "token" | "roles">);
+    setEmail(""); setLabel("");
     onCreated();
   };
+  const tab = (m: InviteMode, label: string) => (
+    <button type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setCreated(null); setError(null); }} data-testid={`invite-mode-${m}`}
+      className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold sm:flex-none ${mode === m ? "bg-surface text-gold-900 shadow-sm" : "text-stone-500 hover:text-stone-700"}`}>{label}</button>
+  );
   return (
     <section className="card space-y-3 p-5" data-testid="invite-form">
       <h2 className="flex items-center gap-2 font-semibold"><UserPlus className="h-4 w-4" />{t("inviteMember")}</h2>
+      <div className="flex gap-1 rounded-lg bg-stone-100 p-1" role="tablist">
+        {tab("link", t("inviteByLink"))}
+        {tab("email", t("inviteByEmail"))}
+      </div>
       <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <div><label className="label" htmlFor="invite-email">{t("email")}</label><input id="invite-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" required /></div>
+        {mode === "link" ? (
+          <div><label className="label" htmlFor="invite-label">{t("inviteFor")}</label><input id="invite-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("inviteForPlaceholder")} required maxLength={80} /></div>
+        ) : (
+          <div><label className="label" htmlFor="invite-email">{t("email")}</label><input id="invite-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" required /></div>
+        )}
         <div>
           <label className="label" htmlFor="invite-role">{t("role")}</label>
           <select id="invite-role" className="input" value={role} onChange={(e) => setRole(e.target.value as ModuleRole)}>
             {roles.map((r) => <option key={r} value={r}>{t(`role_${r}`)}</option>)}
           </select>
         </div>
-        <button className="btn-primary" disabled={busy} data-testid="invite-send">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}{t("sendInvite")}</button>
+        <button className="btn-primary" disabled={busy} data-testid="invite-send">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "link" ? <QrCode className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}{mode === "link" ? t("createInviteLink") : t("sendInvite")}</button>
       </form>
-      <p className="text-xs text-stone-500">{t(`roleHint_${role}`)}</p>
+      <p className="text-xs text-stone-500">{mode === "link" ? t("inviteLinkHint") : t("inviteEmailHint")} {t(`roleHint_${role}`)}</p>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       {created && (
-        <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900" data-testid="invite-created">
-          <p>{t("inviteCreated").replace("{email}", created.email)}</p>
-          <ShareInvite email={created.email} token={created.token} churchName={churchName} />
+        <div className="space-y-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900" data-testid="invite-created">
+          <p>{created.open ? t("inviteLinkCreated").replace("{name}", created.label ?? "") : t("inviteCreated").replace("{email}", created.email ?? "")}</p>
+          <ShareInvite invite={created} churchName={churchName} showQr={!!created.open} />
         </div>
       )}
     </section>
   );
 }
 
-/** Copy the link, or send it by WhatsApp or the admin's own email app (no email server needed). */
-function ShareInvite({ email, token, churchName }: { email: string; token: string; churchName: string }) {
+/** Copy the link, send it by WhatsApp or the admin's own email app, or show / download its QR code. */
+function ShareInvite({ invite, churchName, showQr = false }: { invite: Pick<Invite, "email" | "label" | "open" | "token" | "roles">; churchName: string; showQr?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
-  const url = inviteUrl(token);
-  const text = `${churchName}: you're invited to the church team app. Open this link and sign in with ${email}: ${url}`;
+  const [qrOpen, setQrOpen] = useState(showQr);
+  const url = inviteUrl(invite.token);
+  const role = t(`role_${moduleRole(invite.roles)}`);
+  const text = invite.open
+    ? t("inviteLinkMessage").replace("{church}", churchName).replace("{name}", invite.label ?? "").replace("{role}", role).replace("{url}", url)
+    : `${churchName}: you're invited to the church team app. Open this link and sign in with ${invite.email}: ${url}`;
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <button type="button" className="btn-secondary px-2.5 py-1 text-xs" data-testid="invite-copy" data-url={url}
-        onClick={async () => { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? t("copied") : t("copyLink")}
-      </button>
-      <a className="btn-secondary px-2.5 py-1 text-xs" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-3.5 w-3.5" />{t("shareWhatsApp")}</a>
-      <a className="btn-secondary px-2.5 py-1 text-xs" href={`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`${churchName} — church team invitation`)}&body=${encodeURIComponent(text)}`}><Mail className="h-3.5 w-3.5" />{t("emailInvite")}</a>
-    </span>
+    <div className="space-y-2">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className="btn-secondary px-2.5 py-1 text-xs" data-testid="invite-copy" data-url={url}
+          onClick={async () => { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? t("copied") : t("copyLink")}
+        </button>
+        <a className="btn-secondary px-2.5 py-1 text-xs" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-3.5 w-3.5" />{t("shareWhatsApp")}</a>
+        {invite.open ? (
+          <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={() => setQrOpen(!qrOpen)} aria-expanded={qrOpen} data-testid="invite-qr-toggle"><QrCode className="h-3.5 w-3.5" />{t("qrCode")}</button>
+        ) : (
+          <a className="btn-secondary px-2.5 py-1 text-xs" href={`mailto:${encodeURIComponent(invite.email ?? "")}?subject=${encodeURIComponent(`${churchName} — church team invitation`)}&body=${encodeURIComponent(text)}`}><Mail className="h-3.5 w-3.5" />{t("emailInvite")}</a>
+        )}
+      </span>
+      {invite.open && qrOpen && <InviteQr url={url} name={invite.label ?? ""} role={role} churchName={churchName} />}
+    </div>
+  );
+}
+
+/** The invite link as a QR code: scan it with a phone camera to open the link. Made in the browser (nothing is sent anywhere). */
+function InviteQr({ url, name, role, churchName }: { url: string; name: string; role: string; churchName: string }) {
+  const t = useT();
+  const [svg, setSvg] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#1c1917", light: "#ffffff" } }).then((s) => { if (live) setSvg(s); });
+    return () => { live = false; };
+  }, [url]);
+  const download = async () => {
+    const png = await QRCode.toDataURL(url, { width: 640, margin: 3, errorCorrectionLevel: "M" });
+    const a = document.createElement("a");
+    a.href = png;
+    a.download = `invite-${(name || "member").replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.png`;
+    a.click();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-lg bg-surface p-3 text-stone-800 ring-1 ring-stone-200" data-testid="invite-qr">
+      {/* SVG is generated locally by the qrcode library from our own invite URL. */}
+      {svg ? <div className="h-40 w-40 shrink-0 [&>svg]:h-full [&>svg]:w-full" role="img" aria-label={t("qrCode")} dangerouslySetInnerHTML={{ __html: svg }} />
+        : <div className="flex h-40 w-40 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-gold-500" /></div>}
+      <div className="min-w-0 flex-1 space-y-1.5 text-sm">
+        <div className="font-semibold">{name}</div>
+        <div className="text-xs text-stone-500">{churchName} · {role}</div>
+        <p className="text-xs text-stone-600">{t("qrHint")}</p>
+        <button type="button" className="btn-secondary px-2.5 py-1 text-xs" onClick={download} data-testid="invite-qr-download"><Download className="h-3.5 w-3.5" />{t("downloadQr")}</button>
+      </div>
+    </div>
   );
 }
