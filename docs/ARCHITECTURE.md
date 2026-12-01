@@ -23,7 +23,7 @@
 
 ```
 src/
-  app/                    routes (thin). (site)/ = public church website at /, app/ = team app at /app (D-028)
+  app/                    routes (thin). (site)/ = public church website at /; app/ = team app at /app (D-028): app/(main)/ pages with the header, app/sermons/ the full-screen sermon page
   lib/
     bible/                canon, reference parser, loader, slide builder, translations
     i18n/                 UI dictionary (en, te) + hooks

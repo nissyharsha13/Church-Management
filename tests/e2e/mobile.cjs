@@ -52,6 +52,7 @@ const PHONE = { width: 390, height: 844 }, NARROW = { width: 360, height: 760 },
     ok(bad.length === 0, `no page is wider than the screen on phones or tablets${bad.length ? ": " + bad.join(", ") : ""}`);
     await page.setViewportSize(PHONE);
     await page.goto(`${BASE}/app`); await settle();
+    await page.getByTestId("tab-more").waitFor(); // tabs depend on the role, which loads after the page
     const bar = await page.getByTestId("tab-bar").boundingBox();
     ok(bar && bar.y + bar.height <= PHONE.height + 1 && bar.y > PHONE.height - 120 && (await page.getByTestId("tab-bar").innerText()).includes("More"),
       "phones: a labelled tab bar sits at the bottom of the screen");

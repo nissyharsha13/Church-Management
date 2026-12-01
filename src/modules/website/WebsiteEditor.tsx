@@ -67,9 +67,10 @@ export function WebsiteEditor() {
 
   const save = async (): Promise<boolean> => {
     const sb = supabase();
-    const { error } = row
-      ? await sb.from("site_pages").update({ draft: form }).eq("church_id", ready.church.id).eq("page", page)
-      : await sb.from("site_pages").insert({ church_id: ready.church.id, page, draft: form });
+    const update = () => sb.from("site_pages").update({ draft: form }).eq("church_id", ready.church.id).eq("page", page);
+    let { error } = row ? await update() : await sb.from("site_pages").insert({ church_id: ready.church.id, page, draft: form });
+    // Someone else (or another tab) created the page meanwhile: save over its draft instead.
+    if (error?.code === "23505") ({ error } = await update());
     if (error) { setMessage({ ok: false, text: error.message }); return false; }
     setRows((r) => ({ ...r, [page]: { page, draft: form, published: row?.published ?? null, published_at: row?.published_at ?? null } }));
     setDirty(false);
@@ -153,6 +154,7 @@ export function WebsiteEditor() {
           <p className="text-xs text-stone-500">{t("siteTokens")}</p>
         </div>
 
+        <fieldset disabled={!rows} className="space-y-5">
         {def.fields.map((f) => (
           <div key={f.key} className="space-y-1.5" data-testid={`site-field-${f.key}`}>
             <div className="label">{f.label}</div>
@@ -178,14 +180,15 @@ export function WebsiteEditor() {
             )}
           </div>
         ))}
+        </fieldset>
 
         {message && <p className={`rounded-lg px-3 py-2 text-sm ${message.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`} role={message.ok ? "status" : "alert"} data-testid="site-message">{message.text}</p>}
         {!can.publish && <p className="text-xs text-stone-500">{t("publishOnlyPublishers")}</p>}
 
         <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-4">
-          <button className="btn-secondary" onClick={onSave} disabled={!!busy} data-testid="site-save">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{t("saveDraft")}</button>
-          {page !== "site" && <button className="btn-secondary" onClick={onPreview} disabled={!!busy} data-testid="site-preview"><Eye className="h-4 w-4" />{t("preview")}</button>}
-          {can.publish && <button className="btn-primary" onClick={onPublish} disabled={!!busy} data-testid="site-publish">{busy === "publish" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{t("publish")}</button>}
+          <button className="btn-secondary" onClick={onSave} disabled={!!busy || !rows} data-testid="site-save">{busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{t("saveDraft")}</button>
+          {page !== "site" && <button className="btn-secondary" onClick={onPreview} disabled={!!busy || !rows} data-testid="site-preview"><Eye className="h-4 w-4" />{t("preview")}</button>}
+          {can.publish && <button className="btn-primary" onClick={onPublish} disabled={!!busy || !rows} data-testid="site-publish">{busy === "publish" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{t("publish")}</button>}
           <span className="flex-1" />
           <button className="btn-ghost" onClick={showHistory} data-testid="site-history"><History className="h-4 w-4" />{t("siteHistory")}</button>
           <button className="btn-ghost" onClick={onReset}><RotateCcw className="h-4 w-4" />{t("resetToStarting")}</button>
