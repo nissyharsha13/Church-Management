@@ -137,6 +137,7 @@ Do these in order:
 - **Where they are:**
   - **Profile photos:** Supabase → **Storage → `avatars`**.
   - **Media library:** **`sermon-media`** (empty at v1).
+  - **Website photos** (added after v1, D-030): **`site-media`**.
   - **Church logo:** stored inside the settings, so it's already in the backup file.
 - **To keep copies:** open each bucket → each folder → select the files → **Download**. Keep them with the backup file.
 - **To put them back:**
