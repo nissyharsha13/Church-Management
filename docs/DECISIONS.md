@@ -236,3 +236,27 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - `scripts/backup/export.mjs` takes a new snapshot.
   - Both read the Supabase secret key from the environment only.
 - **Not covered automatically:** uploaded files (Storage) and secret settings (Vercel and Supabase). The guide explains how to keep and restore them.
+
+## D-028 — Church website at the main address, team app under /app (2026-12-01)
+- **Addresses:**
+  - **The website is the main address** (`/`): what visitors and members see first.
+  - **The team app moves to `/app`** (`/app`, `/app/sermons/<id>`, `/app/team` …). "Sign in" on the website leads to the app.
+  - **Subdomain later:** once the church buys a domain, `divinechurch.<tld>` serves the website and `app.divinechurch.<tld>` serves the app. The proxy maps the subdomain onto `/app`, so no page moves again. A free `vercel.app` address can't have its own subdomains, so until then the app lives at `/app`.
+  - **Old links keep working:** `/team`, `/settings`, `/library`, `/profile` and `/sermons/<sermon id>` redirect to their `/app` versions. `/sermons` and `/notices` become website pages; the team's versions are at `/app` and `/app/notices`.
+  - **Unchanged:** `/login`, `/invite/…`, `/present/…`, `/display`, `/obs-screen` (already set up in OBS), `/privacy`, `/terms`.
+- **Phase 1 (this build):**
+  - **Public pages, English and Telugu:** Home, About, Visit us (service times, address, map, contact), Sermons, Live, Notices, Events, Prayer request, Give.
+  - **Editing in the app** (new **Website** tab): every page's text in English and Telugu, **Save draft → Preview → Publish**, and a history to restore an earlier version.
+  - **Website roles:** **Website editor** writes drafts; **Website publisher** also puts them live. Admin and Editor can do both.
+  - **Phase 2 (later):** community "Sign in with Google" on the website, members-only pages, gallery and blog.
+- **What comes from where:**
+  - **Page text** (Home, About, Visit, Give intro, footer): new `site_content` table, one row per page, with `draft` and `published` versions. Every publish is kept in `site_revisions`.
+  - **Sermons and notices:** from the sermon module, only those marked **"Show on website"**. Sermons show their YouTube recording when there is one.
+  - **Events:** the existing `events` table, only events with visibility `public`.
+  - **Give:** the UPI and bank details already in Settings (used on the Offering screen).
+  - **Prayer requests:** the public form writes to the existing `prayer_requests` table, visible only to the prayer team and pastors. It has spam checks: length limits, a hidden trap field, and a limit per visitor.
+- **Speed and safety:**
+  - Public pages are built once and cached. Publishing refreshes them within seconds.
+  - Visitors never read tables directly: one database function returns only published content, and nothing personal.
+  - Preview shows drafts only to signed-in website editors.
+- **Which church:** the site shows the church set in `SITE_CHURCH` (default `divine-church`). For the multi-church product (roadmap item 5), each church's own domain will pick its church.

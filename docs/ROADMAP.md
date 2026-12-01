@@ -13,8 +13,8 @@ Legend: ✅ done · 🟡 partly done · ⬜ not started · ⏸ parked (decided t
 | # | Next up (in this order) | Status | Depends on | Size |
 |---|---|---|---|---|
 | 1 | [Mobile UI: full fix and optimisation](#1-mobile-ui-full-fix-and-optimisation) | ✅ (D-025) | — | M |
-| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | 🟡 gathering material ([CHOIR-SOURCES](CHOIR-SOURCES.md)) | (1) for the phone console | L |
-| 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | ⬜ | 5a (per-church set-up) recommended first | XL |
+| 2 | [Choir module: songs, lyrics on screen, karaoke view](#2-choir-module) | ⏸ parked: material plan ready ([CHOIR-SOURCES](CHOIR-SOURCES.md)) | (1) for the phone console | L |
+| 3 | [Church website + CMS + community login](#3-church-website--cms--community-login) | 🟡 phase 1 in progress (D-028) | 5a (per-church set-up) recommended first | XL |
 | 4 | [Seasonal themes (Christmas, New Year, Good Friday, Easter…)](#4-seasonal-themes) | ⬜ | (3) for the website part | M |
 | 5 | [A product for any church (multi-church, easy set-up, pricing)](#5-a-product-for-any-church) | ⬜ | — | XL |
 | 6 | [Online donations (India, then worldwide)](#6-online-donations-payment-gateway) | ⬜ | (3) give page; church registrations (80G, FCRA) | L |
@@ -114,10 +114,12 @@ Size: S = days · M = 1–2 weeks · L = 3–5 weeks · XL = 6+ weeks, including
   - The database already separates these: the team roles exist, and community members get only the "member" role.
 - **Website roles:** Website editor (writes content) and Publisher (puts it live), alongside the existing roles.
 
-**To decide**
-- The website and the app as one site (public pages at the main address, the app under `/app`), or the app on its own subdomain (`app.<church-domain>`).
-- The domain name, and any existing website content to bring over.
-- What is members-only and what is public.
+**Decided (D-028)**
+- Website at the main address; the team app under `/app` now, on `app.<church-domain>` once a domain is bought.
+- Domain: the current `vercel.app` address for now.
+- Content: no existing site; drafts in English and Telugu are written for the team to edit.
+- **Phase 1:** public pages + the Website editor (draft → preview → publish, history) + Website editor/publisher roles.
+- **Phase 2:** community Google sign-in, members-only pages, gallery, blog.
 
 ---
 
