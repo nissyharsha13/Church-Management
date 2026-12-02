@@ -90,13 +90,46 @@ export function readPlace(original: string, finalUrl: string, html = ""): MapPla
   };
 }
 
-/** Links that open in Google Maps for a place (pin when known, else the address text). */
-export function mapsLinks(p: { lat?: number | null; lng?: number | null; query: string }) {
+/**
+ * Links that open in Google Maps for a place. "Open" prefers the place's own listing: the share link the church
+ * pasted, else its listing id (CID) from the embed code, else a search for the pin or address. The map is the
+ * church's own embed code when there is one.
+ */
+export function mapsLinks(p: { lat?: number | null; lng?: number | null; query: string; link?: string; cid?: string; embed?: string }) {
   const where = p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : p.query;
   const q = encodeURIComponent(where);
+  const link = p.link?.trim() && isGoogleMapsHost(p.link.trim()) ? p.link.trim() : "";
+  const cid = /^\d{1,20}$/.test(p.cid ?? "") ? p.cid! : "";
+  const embed = p.embed ? parseEmbed(p.embed)?.src ?? "" : "";
   return {
-    open: `https://www.google.com/maps/search/?api=1&query=${q}`,
+    open: link || (cid ? cidLink(cid) : `https://www.google.com/maps/search/?api=1&query=${q}`),
     directions: `https://www.google.com/maps/dir/?api=1&destination=${q}`,
-    embed: `https://www.google.com/maps?q=${q}&z=17&output=embed`,
+    embed: embed || `https://www.google.com/maps?q=${q}&z=17&output=embed`,
   };
 }
+
+/** What a Google Maps "Embed a map" code says: the map's address, the place's name and position, its CID. */
+export interface MapEmbed { src: string; name: string; lat: number | null; lng: number | null; cid: string }
+
+/**
+ * Reads Google Maps' "Share → Embed a map" code (the whole <iframe …> or just its src) (D-031). No network:
+ * everything is in the code. Returns null for anything that isn't a Google Maps embed.
+ */
+export function parseEmbed(input: string): MapEmbed | null {
+  const raw = input.trim();
+  const src = (/src=["']([^"']+)["']/i.exec(raw)?.[1] ?? raw).replace(/&amp;/g, "&");
+  let u: URL;
+  try { u = new URL(src); } catch { return null; }
+  if (u.protocol !== "https:" || !/^(www\.)?google\.(com|co\.[a-z]{2}|[a-z]{2})$/i.test(u.hostname) || !u.pathname.startsWith("/maps/embed")) return null;
+  const pb = u.searchParams.get("pb") ?? "";
+  const lng = num(/!2d(-?\d+(?:\.\d+)?)/.exec(pb)?.[1]);
+  const lat = num(/!3d(-?\d+(?:\.\d+)?)/.exec(pb)?.[1]);
+  let name = /!2s([^!]+)/.exec(pb)?.[1] ?? "";
+  try { name = decodeURIComponent(name.replace(/\+/g, " ")); } catch { /* keep */ }
+  const hex = /!1s0x[0-9a-f]+(?::|%3A)0x([0-9a-f]+)/i.exec(pb)?.[1];
+  const cid = hex ? BigInt(`0x${hex}`).toString() : "";
+  return { src: u.toString(), name: name.trim(), lat: valid(lat, lng) ? lat : null, lng: valid(lat, lng) ? lng : null, cid };
+}
+
+/** The place's own Google Maps page from its CID (the exact listing, not a search). */
+export const cidLink = (cid: string) => `https://maps.google.com/?cid=${cid}`;

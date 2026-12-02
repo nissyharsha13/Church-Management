@@ -202,6 +202,13 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     await admin.getByTestId("maps-fetch").click();
     await admin.getByTestId("site-message").filter({ hasText: /isn't a Google Maps link/ }).waitFor();
     ok(true, "Visit: a link that isn't Google Maps is refused with a hint");
+    const embedCode = '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15228.89!2d78.3463845871582!3d17.40107050000002!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb95004ffd8549%3A0xc68b9e5b5d70d159!2sThe%20Skyvue%20Restaurant%20%26%20Banquet%20Hall!5e0!3m2!1sen!2sin!4v1!5m2!1sen!2sin" width="600" height="450"></iframe>';
+    await admin.getByTestId("site-field-placeName").locator("input").fill("");
+    await admin.getByTestId("site-field-mapEmbed").locator("textarea").fill(embedCode);
+    await admin.getByTestId("site-message").filter({ hasText: /Map read/ }).waitFor();
+    ok(await admin.getByTestId("site-field-placeName").locator("input").inputValue() === "The Skyvue Restaurant & Banquet Hall", "Visit: pasting Google Maps' embed code fills in the venue's name");
+    ok(await admin.getByTestId("maps-embed-preview").isVisible() && (await admin.getByTestId("site-field-mapEmbed").locator("textarea").inputValue()).startsWith("https://www.google.com/maps/embed?pb="), "Visit: the embed code is kept as the map's address, with a preview");
+    ok(await admin.getByTestId("maps-pin").isVisible(), "Visit: the pin is read from the embed code");
 
     // Clean up the test photos.
     const { data: files } = await adminApi.storage.from("site-media").list(churchId);

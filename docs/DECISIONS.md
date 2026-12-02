@@ -320,3 +320,14 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
 - **Banners made for the church:** "Year-End Prayers" and "Divine Christmas Celebrations 2026".
   - They are designed in the website's navy and gold, with the Telugu titles and a verse (Psalm 65:11 and Luke 2:11, from the app's Bibles). They are rendered as 1600 × 900 images, so their text is exact; AI-generated images often garble text, especially Telugu.
   - They are stored with the website (`public/banners/`). New banners can be uploaded from the Notices screen.
+
+## D-032 — Notices side by side; the venue from Google Maps' embed code (2026-12-02)
+- **Notice cards:** on the Notices page and Home, the banner sits on the left and the text beside it (title, Telugu title, dates, details, button). On phones they stack. Home shows up to three notices, one per row.
+- **Banners are 2:1** (1600 × 800), shown whole, never cropped. Their text is large and short (title, Telugu title, time, date range, place or "Google Meet"), so it stays readable at half the page width. Verses and longer text belong in the notice's details. Both church banners were redrawn this way, and the upload hint in the Notices screen says 2:1.
+- **Venue from the embed code (Website tab → Visit):** Google Maps' **Share → Embed a map → Copy HTML** can be pasted into "Map on the website".
+  - The app reads the code without going online. It takes the map's address (only `google.<country>/maps/embed`), the place's name, its pin and its listing id (CID).
+  - The website's map shows exactly that embedded map.
+  - **Open in Google Maps** (Home, Visit and the footer) opens the church's own share link when one was pasted, else the listing from the CID, else a search for the pin.
+  - **Get directions** routes to the pin.
+- **The address shows even without a street address:** the venue's name is shown (and used for `{address}` in texts) when neither Visit nor Settings has an address.
+- **Divine Church's Visit page** was set from the links the church sent: the share link, the embed code, "The Skyvue Restaurant & Banquet Hall", and its pin and listing. The street address is still the one in Settings.

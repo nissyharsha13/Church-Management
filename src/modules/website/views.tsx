@@ -73,11 +73,11 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
         </div>
       </section>
 
-      {(c.serviceTimes || place.address || c.pastorName) && (
+      {(c.serviceTimes || place.address || place.name || c.pastorName) && (
         <section className="border-b border-navy-100 bg-white">
           <div className={`${ui.container} grid grid-cols-1 divide-y divide-navy-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0`}>
             {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
-            {place.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.name || undefined} value={place.address} href={place.open} external />}
+            {(place.address || place.name) && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.address ? place.name || undefined : undefined} value={place.address || place.name} href={place.open} external />}
             {c.pastorName && <Fact icon={<UserRound className="h-5 w-5" />} label={L.pastor} value={c.pastorName} href="/about" />}
           </div>
         </section>
@@ -118,7 +118,7 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
         <section className="bg-ivory">
           <div className={`${ui.container} py-20`}>
             <SectionHead eyebrow={L.notices} title={L.upcoming} more={{ href: "/notices", label: L.allNotices }} />
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">{site.notices.slice(0, 4).map((n) => <NoticeCard key={n.id} n={n} />)}</div>
+            <div className="mx-auto mt-10 max-w-5xl space-y-6">{site.notices.slice(0, 3).map((n) => <NoticeCard key={n.id} n={n} />)}</div>
           </div>
         </section>
       )}
@@ -300,9 +300,9 @@ export function VisitView({ site }: { site: SiteData }) {
           )}
           <div className={`${ui.card} divide-y divide-navy-100`}>
             {c.serviceTimes && <Fact icon={<Clock className="h-5 w-5" />} label={L.serviceTimes} value={c.serviceTimes} />}
-            {place.address && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.name || undefined} value={place.address} href={place.open} external />}
+            {(place.address || place.name) && <Fact icon={<MapPin className="h-5 w-5" />} label={L.address} sub={place.address ? place.name || undefined : undefined} value={place.address || place.name} href={place.open} external />}
           </div>
-          {(place.address || place.hasPin) && (
+          {(place.address || place.name || place.hasPin) && (
             <>
               <iframe title={`Map: ${place.name || place.address}`} className="aspect-[4/3] w-full rounded-2xl border border-navy-100 bg-parchment" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
                 src={place.embed} data-testid="site-map" />
@@ -471,21 +471,29 @@ function NoticeButton({ n, compact = false }: { n: SiteNotice; compact?: boolean
   );
 }
 
-/** Home page: a notice with its banner on top. */
+/** A notice's banner (2:1), shown whole on navy; it fills its side of the card on wide screens. */
+function NoticeBanner({ n, alt = "" }: { n: SiteNotice; alt?: string }) {
+  if (!n.image) return null;
+  return (
+    <div className="flex items-center bg-navy-950">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={n.image} alt={alt} loading="lazy" className="aspect-[2/1] w-full object-contain" data-testid="site-notice-banner" />
+    </div>
+  );
+}
+
+/** Home page: banner on the left, the notice beside it (stacked on phones). */
 function NoticeCard({ n }: { n: SiteNotice }) {
   const dates = noticeDates(n);
   return (
-    <div className={`${ui.card} flex flex-col overflow-hidden`} data-testid="site-notice">
-      {n.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.image} alt="" loading="lazy" className="aspect-video w-full bg-navy-950 object-contain" />
-      )}
-      <div className="flex flex-1 flex-col p-7">
+    <div className={`${ui.card} grid grid-cols-1 overflow-hidden ${n.image ? "md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]" : ""}`} data-testid="site-notice">
+      <NoticeBanner n={n} />
+      <div className="flex flex-col justify-center p-6 sm:p-8">
         {dates && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass-600">{dates}</p>}
-        <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-xl font-semibold text-navy-950">{n.title}</h3>
+        <h3 className="mt-2 font-[family-name:var(--font-serif-display)] text-2xl font-semibold leading-tight text-navy-950">{n.title}</h3>
         {n.titleTe && <p lang="te" className="font-[family-name:var(--font-telugu-serif)] text-[15px] text-brass-700">{n.titleTe}</p>}
         {n.details && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink/75">{n.details}</p>}
-        <div className="mt-auto flex flex-wrap items-center gap-3 pt-5">
+        <div className="flex flex-wrap items-center gap-3 pt-5">
           <NoticeButton n={n} compact />
           <Link href={`/notices#${n.id}`} className="text-sm font-semibold text-navy-900 hover:text-brass-600">Details →</Link>
         </div>
@@ -494,31 +502,22 @@ function NoticeCard({ n }: { n: SiteNotice }) {
   );
 }
 
-/** Notices page: each notice with its full banner, dates and details. */
+/** Notices page: banner on the left; title, dates, details and the button beside it (stacked on phones). */
 function NoticeArticle({ n }: { n: SiteNotice }) {
   const dates = noticeDates(n);
   return (
-    <article id={n.id} className={`${ui.card} scroll-mt-24 overflow-hidden`} data-testid="site-notice">
-      {/* The whole banner, never cropped (banners carry their own text). */}
-      {n.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={n.image} alt={n.title} className="aspect-video w-full bg-navy-950 object-contain" data-testid="site-notice-banner" />
-      )}
-      <div className="grid grid-cols-1 gap-8 p-7 sm:p-10 md:grid-cols-[3fr_2fr]">
-        <div>
-          <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold leading-tight text-navy-950">{n.title}</h2>
-          {n.titleTe && <p lang="te" className="mt-1 font-[family-name:var(--font-telugu-serif)] text-lg text-brass-700">{n.titleTe}</p>}
-          {n.details && <Paras text={n.details} className="mt-5 space-y-3 text-[16px] leading-relaxed text-ink/80" />}
-        </div>
-        <div className="space-y-6 md:border-l md:border-navy-100 md:pl-8">
-          {dates && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-navy-500">{L.when}</p>
-              <p className="mt-1 flex items-start gap-2 text-[16px] font-semibold text-navy-950"><CalendarDays className="mt-1 h-4 w-4 shrink-0 text-brass-600" />{dates}</p>
-            </div>
-          )}
-          <NoticeButton n={n} />
-        </div>
+    <article id={n.id} className={`${ui.card} grid scroll-mt-24 grid-cols-1 overflow-hidden ${n.image ? "lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]" : ""}`} data-testid="site-notice">
+      <NoticeBanner n={n} alt={n.title} />
+      <div className="flex flex-col justify-center p-7 sm:p-9">
+        <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold leading-tight text-navy-950">{n.title}</h2>
+        {n.titleTe && <p lang="te" className="mt-1 font-[family-name:var(--font-telugu-serif)] text-lg text-brass-700">{n.titleTe}</p>}
+        {dates && (
+          <p className="mt-4 flex items-start gap-2 text-[15px] font-semibold text-navy-950" data-testid="site-notice-when">
+            <CalendarDays aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-brass-600" /><span className="sr-only">{L.when}: </span>{dates}
+          </p>
+        )}
+        {n.details && <Paras text={n.details} className="mt-4 space-y-3 text-[16px] leading-relaxed text-ink/80" />}
+        <div className="pt-6"><NoticeButton n={n} /></div>
       </div>
     </article>
   );

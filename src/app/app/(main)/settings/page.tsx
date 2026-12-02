@@ -108,7 +108,7 @@ export default function SettingsPage() {
             <div className="sm:col-span-2"><label className="label" htmlFor="tagline">{t("tagline")}</label><input id="tagline" className="input" {...field("tagline")} /></div>
             <div><label className="label" htmlFor="pastor">{t("pastorName")}</label><input id="pastor" className="input" {...field("pastorName")} /></div>
             <div><label className="label" htmlFor="times">{t("serviceTimes")}</label><input id="times" className="input" {...field("serviceTimes")} /></div>
-            <div className="sm:col-span-2"><label className="label" htmlFor="address">{t("address")}</label><textarea id="address" className="input min-h-16" {...field("address")} /></div>
+            <div className="sm:col-span-2"><label className="label" htmlFor="address">{t("address")}</label><textarea id="address" className="input min-h-16" {...field("address")} /><p className="mt-1 text-xs text-stone-500">{t("addressWebsiteHint")}</p></div>
             <div><label className="label" htmlFor="ytName">{t("youtubeName")}</label><input id="ytName" className="input" {...field("youtubeName")} /></div>
             <div><label className="label" htmlFor="ytUrl">{t("youtubeUrl")}</label><input id="ytUrl" className="input" placeholder="https://www.youtube.com/@…" {...field("youtubeUrl")} /></div>
           </div>

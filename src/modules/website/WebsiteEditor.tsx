@@ -11,7 +11,7 @@ import { saveSermon } from "@/modules/sermons/repo";
 import { isBilingual, PAGE_KEYS, PAGES, withDefaults, type PageContent, type SitePageKey } from "./content";
 import { refreshSite } from "./refresh";
 import { resolveMapsLink } from "./maps";
-import { mapsLinks, type MapPlace } from "./mapsLink";
+import { mapsLinks, parseEmbed, type MapPlace } from "./mapsLink";
 import { PhotoUpload as PhotoField } from "@/components/PhotoUpload";
 
 interface Row { page: string; draft: PageContent; published: PageContent | null; published_at: string | null }
@@ -178,6 +178,23 @@ export function WebsiteEditor() {
                   setMessage({ ok: true, text: t("mapsFetched") });
                 }}
                 onError={(text) => setMessage({ ok: false, text })} />
+            ) : f.kind === "embed" ? (
+              <EmbedField value={form[f.key]?.en ?? ""} onChange={(raw) => {
+                const m = raw.trim() ? parseEmbed(raw) : null;
+                setForm((cur) => ({
+                  ...cur,
+                  [f.key]: { en: m ? m.src : raw, te: "" },
+                  ...(m ? {
+                    placeName: { en: cur.placeName?.en || m.name, te: "" },
+                    lat: { en: m.lat === null ? cur.lat?.en ?? "" : String(m.lat), te: "" },
+                    lng: { en: m.lng === null ? cur.lng?.en ?? "" : String(m.lng), te: "" },
+                    cid: { en: m.cid || cur.cid?.en || "", te: "" },
+                  } : {}),
+                }));
+                setDirty(true);
+                if (m) setMessage({ ok: true, text: t("mapsEmbedRead") });
+                else if (raw.trim()) setMessage({ ok: false, text: t("mapsEmbedBad") });
+              }} />
             ) : f.kind === "image" ? (
               <PhotoField churchId={ready.church.id} name={`${page}-${f.key}`} label={f.label} value={form[f.key]?.en ?? ""}
                 onChange={(url) => setField(f.key, "en", url)} onError={(text) => setMessage({ ok: false, text })} />
@@ -288,6 +305,21 @@ function OnWebsiteLists({ canEdit }: { canEdit: boolean }) {
   );
 }
 
+
+/** Google Maps "Embed a map" code: pasted as HTML, kept as the map's address; a preview shows the map. */
+function EmbedField({ value, onChange }: { value: string; onChange: (raw: string) => void }) {
+  const t = useT();
+  const ok = value.trim() ? parseEmbed(value) : null;
+  return (
+    <div className="space-y-2">
+      <textarea className="input min-h-20 w-full font-mono text-xs" value={value} placeholder={'<iframe src="https://www.google.com/maps/embed?pb=…"></iframe>'}
+        onChange={(e) => onChange(e.target.value)} aria-label={t("mapsEmbed")} data-lang="en" />
+      {ok && (
+        <iframe src={ok.src} title={t("mapsEmbed")} className="h-48 w-full rounded-xl border border-stone-200" loading="lazy" referrerPolicy="no-referrer-when-downgrade" data-testid="maps-embed-preview" />
+      )}
+    </div>
+  );
+}
 
 /** Google Maps link of the venue (D-031): paste, Fetch, and the place's name, address and pin are filled in. */
 function MapsField({ value, pin, onChange, onPlace, onError }: {

@@ -18,10 +18,11 @@ export type PageContent = Record<string, Bi>;
  * line / text: English. plain / url: as typed (phone, email, link). image: a photo (its web address).
  * select: one of `options`. verse / verseRef: a Bible verse, Telugu and English.
  * maps: a Google Maps link with a "Fetch" button that fills the place's name, address and pin (D-031);
- * hidden: kept with the page but not shown in the editor (the pin's coordinates).
+ * embed: Google Maps' "Embed a map" code; the map shown on the website, and the place's name, pin and listing read from it;
+ * hidden: kept with the page but not shown in the editor (the pin's coordinates, the place's listing id).
  * biline / bitext: a heading / paragraphs in English with the Telugu shown beside it (About page, D-030).
  */
-export type FieldKind = "line" | "text" | "plain" | "url" | "maps" | "hidden" | "image" | "select" | "verse" | "verseRef" | "biline" | "bitext";
+export type FieldKind = "line" | "text" | "plain" | "url" | "maps" | "embed" | "hidden" | "image" | "select" | "verse" | "verseRef" | "biline" | "bitext";
 export interface FieldDef {
   key: string;
   label: string;
@@ -142,10 +143,12 @@ export const PAGES: Record<SitePageKey, PageDef> = {
     key: "visit", path: "/visit", title: "Visit us",
     fields: [
       { key: "mapsUrl", label: "Google Maps link of the venue", kind: "maps", help: "In Google Maps, open the venue → Share → Copy link, paste it here and press Fetch. The name, address and pin are filled in, and the website's map, directions and address use them." },
+      { key: "mapEmbed", label: "Map on the website (Google Maps embed code)", kind: "embed", help: "Optional, for the exact map: in Google Maps, open the venue → Share → Embed a map → Copy HTML, and paste it here. The venue's name and pin are read from it." },
       { key: "placeName", label: "Venue name", kind: "line" },
       { key: "address", label: "Address (shown on the website)", kind: "text", help: "Left empty, the address from Settings is used." },
       { key: "lat", label: "Pin latitude", kind: "hidden" },
       { key: "lng", label: "Pin longitude", kind: "hidden" },
+      { key: "cid", label: "Google Maps listing", kind: "hidden" },
       { key: "photo", label: "Photo of the venue", kind: "image", help: "The building or entrance, so visitors recognise it." },
       { key: "intro", label: "Introduction", kind: "text" },
       { key: "expect", label: "What to expect", kind: "text", help: "A blank line starts a new paragraph." },
@@ -156,10 +159,12 @@ export const PAGES: Record<SitePageKey, PageDef> = {
     ],
     defaults: {
       mapsUrl: en(""),
+      mapEmbed: en(""),
       placeName: en(""),
       address: en(""),
       lat: en(""),
       lng: en(""),
+      cid: en(""),
       photo: en(""),
       intro: en("We meet every {times} at {address}. We would love to meet you."),
       expect: en(

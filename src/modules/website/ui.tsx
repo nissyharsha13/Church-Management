@@ -39,12 +39,13 @@ export function venue(site: SiteData) {
   const address = v.address.en.trim() || site.church.address;
   const name = v.placeName.en.trim();
   const query = [name, address].filter(Boolean).join(", ") || site.church.name;
-  return { name, address, lat, lng, hasPin: lat !== null && lng !== null, ...mapsLinks({ lat, lng, query }) };
+  const links = mapsLinks({ lat, lng, query, link: v.mapsUrl.en, cid: v.cid.en, embed: v.mapEmbed.en });
+  return { name, address, lat, lng, hasPin: lat !== null && lng !== null, ...links };
 }
 
 export function facts(site: SiteData): ChurchFacts {
   const c = site.church;
-  return { name: c.name, nameTe: c.nameTe, pastorName: c.pastorName, serviceTimes: c.serviceTimes, address: venue(site).address };
+  return { name: c.name, nameTe: c.nameTe, pastorName: c.pastorName, serviceTimes: c.serviceTimes, address: venue(site).address || venue(site).name };
 }
 
 /** A link that opens another website in a new tab, marked with ↗ (D-031). */
@@ -122,6 +123,7 @@ export function SiteHeader({ site }: { site: SiteData }) {
 export function SiteFooter({ site }: { site: SiteData }) {
   const t = pageText(site, "site");
   const c = site.church;
+  const place = venue(site);
   return (
     <footer className="bg-navy-950 text-navy-100">
       <div className={`${ui.container} py-14`}>
@@ -138,10 +140,10 @@ export function SiteFooter({ site }: { site: SiteData }) {
           <div className="space-y-3 text-sm">
             <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-brass-300">{L.joinUs}</h2>
             {c.serviceTimes && <p className="text-ivory">{c.serviceTimes}</p>}
-            {venue(site).address && (
-              <a href={venue(site).open} target="_blank" rel="noopener noreferrer" className="flex gap-2 leading-relaxed hover:text-ivory" data-testid="site-footer-address">
+            {(place.address || place.name) && (
+              <a href={place.open} target="_blank" rel="noopener noreferrer" className="flex gap-2 leading-relaxed hover:text-ivory" data-testid="site-footer-address">
                 <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-brass-300" />
-                <span>{venue(site).name && <span className="block text-ivory">{venue(site).name}</span>}{venue(site).address}<ArrowUpRight aria-hidden className="ml-1 inline h-3.5 w-3.5" /><span className="sr-only"> (opens Google Maps in a new tab)</span></span>
+                <span>{place.name && <span className="block text-ivory">{place.name}</span>}{place.address || L.openMap}<ArrowUpRight aria-hidden className="ml-1 inline h-3.5 w-3.5" /><span className="sr-only"> (opens Google Maps in a new tab)</span></span>
               </a>
             )}
             {c.pastorName && <p>{L.pastor}: {c.pastorName}</p>}
