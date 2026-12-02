@@ -331,3 +331,23 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - **Get directions** routes to the pin.
 - **The address shows even without a street address:** the venue's name is shown (and used for `{address}` in texts) when neither Visit nor Settings has an address.
 - **Divine Church's Visit page** was set from the links the church sent: the share link, the embed code, "The Skyvue Restaurant & Banquet Hall", and its pin and listing. The street address is still the one in Settings.
+
+## D-033 — YouTube on the website: its own channels, fixed slots, Shorts settings (2026-12-02)
+- **The website no longer depends on the account connected for live streaming.**
+  - It reads public videos with a Google API key (`YOUTUBE_API_KEY` on the server, see TEAM-SETUP step 5). Without the key, it borrows the connection's token, which can read any public channel too.
+  - Live streaming (creating broadcasts, stream keys) still uses the connected account, because only the channel owner may do that.
+- **Channels (Website tab → Whole website → "YouTube on the website"):**
+  - **Main channel** (link or @handle; else the connected channel): its recorded live streams fill Sermons, its live stream the Live page, its latest sermon the Home page. The footer and "See all on YouTube" links point to it.
+  - **Shorts**: from the connected channel, the main channel and up to 10 more channels listed in the Website tab. They are merged newest first (or by views), each once, and labelled with their channel when more than one channel appears.
+  - A @handle is looked up once a day (1 unit).
+- **Fixed slots.** Each slot is Automatic or fixed to a video, picked from the channels' lists or pasted as a link (any public video).
+  - **Home featured video:** Automatic shows the live stream, else the next scheduled stream, else the latest sermon. A fixed video stays until it is set back to Automatic. While the church is live, the live stream still takes the slot.
+  - **Shorts row:** one slot per Short shown. Automatic slots take the next Shorts, skipping any fixed elsewhere.
+  - A fixed video that YouTube no longer has (deleted or made private) gives its slot back to Automatic.
+  - Slots are stored with the page (`featuredPin`, `shortsPins`: ids by position), so they go through draft, preview and publish like any other change.
+- **Shorts length:** YouTube's API doesn't mark Shorts. Videos that weren't live streams count as Shorts up to a set length: 1, 2, 3, 5 or 10 minutes, default **5**.
+- **How often:**
+  - **Shorts** are fetched again every 30 minutes, 1, 2, 6 or 12 hours, or once a day. The default is **every hour**.
+  - **Main channel:** the newest uploads are still checked every 2 minutes, so a live service appears on the Live page straight away, and its archive hourly.
+  - Cost per day: about 1,650 units for the main channel, plus about 190 for each Shorts channel at hourly. YouTube allows 10,000 free units a day.
+- **Preview:** `/site-preview` waits for the request (`connection()`) before reading the editor's session. This removes a "Date.now() while prerendering" log on every preview.

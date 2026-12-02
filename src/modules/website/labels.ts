@@ -78,6 +78,7 @@ export const L = {
   liveNow: "Live now",
   nextLive: "Next live stream",
   latestSermon: "Latest sermon",
+  featured: "Featured",
   shorts: "Shorts",
   shortsTitle: "Short clips from our sermons",
   fromChannel: "From our YouTube channel",

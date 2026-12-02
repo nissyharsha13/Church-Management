@@ -19,16 +19,19 @@ export type PageContent = Record<string, Bi>;
  * select: one of `options`. verse / verseRef: a Bible verse, Telugu and English.
  * maps: a Google Maps link with a "Fetch" button that fills the place's name, address and pin (D-031);
  * embed: Google Maps' "Embed a map" code; the map shown on the website, and the place's name, pin and listing read from it;
+ * videoPin / shortPins: a video fixed in the Home featured slot / in each Shorts slot, or automatic (D-033);
  * hidden: kept with the page but not shown in the editor (the pin's coordinates, the place's listing id).
  * biline / bitext: a heading / paragraphs in English with the Telugu shown beside it (About page, D-030).
  */
-export type FieldKind = "line" | "text" | "plain" | "url" | "maps" | "embed" | "hidden" | "image" | "select" | "verse" | "verseRef" | "biline" | "bitext";
+export type FieldKind = "line" | "text" | "plain" | "url" | "maps" | "embed" | "hidden" | "videoPin" | "shortPins" | "image" | "select" | "verse" | "verseRef" | "biline" | "bitext";
 export interface FieldDef {
   key: string;
   label: string;
   kind: FieldKind;
   help?: string;
   options?: { value: string; label: string }[];
+  /** A heading shown above this field in the editor, starting a new group */
+  section?: string;
 }
 export interface PageDef {
   key: SitePageKey;
@@ -209,16 +212,25 @@ export const PAGES: Record<SitePageKey, PageDef> = {
       { key: "description", label: "Short description (shown in Google results)", kind: "text" },
       { key: "footerVerse", label: "Footer verse", kind: "verse" },
       { key: "footerVerseRef", label: "Footer verse reference", kind: "verseRef" },
-      { key: "youtube", label: "YouTube channel link", kind: "url", help: "Left empty, the channel connected in Settings → Live streaming is used." },
-      { key: "facebook", label: "Facebook page link", kind: "url" },
+      { key: "facebook", label: "Facebook page link", kind: "url", section: "Social media" },
       { key: "instagram", label: "Instagram link", kind: "url" },
       { key: "whatsapp", label: "WhatsApp channel or group link", kind: "url" },
       { key: "x", label: "X (Twitter) link", kind: "url" },
+      { key: "youtube", label: "Main YouTube channel", kind: "url", section: "YouTube on the website", help: "The church's channel link or @handle. Its recorded live streams fill Sermons, its live stream the Live page, and the footer links to it. Left empty, the channel connected in Settings → Live streaming is used." },
+      { key: "featuredPin", label: "Video on the Home page", kind: "videoPin", help: "Automatic shows the latest sermon (or the next live stream). Fix a video to keep it there until you set it back to Automatic. While the church is live, the live stream is shown." },
       { key: "shortsMode", label: "YouTube Shorts on the Home page", kind: "select", options: [
         { value: "latest", label: "Latest Shorts" }, { value: "popular", label: "Most watched Shorts" }, { value: "off", label: "Don't show Shorts" },
       ] },
       { key: "shortsCount", label: "How many Shorts", kind: "select", options: [
         { value: "4", label: "4" }, { value: "6", label: "6" }, { value: "8", label: "8" }, { value: "12", label: "12" },
+      ] },
+      { key: "shortsPins", label: "Shorts slots", kind: "shortPins", help: "Each slot is Automatic (the next Short, latest or most watched) or fixed to a Short you choose." },
+      { key: "shortsChannels", label: "More channels for Shorts", kind: "text", help: "Optional. One channel link or @handle per line (up to 10). Their Shorts are shown with those of the main channel and the channel connected in Settings." },
+      { key: "shortMaxMinutes", label: "Count videos as Shorts up to", kind: "select", help: "YouTube doesn't mark Shorts, so videos up to this length (that weren't live streams) count as Shorts.", options: [
+        { value: "1", label: "1 minute" }, { value: "2", label: "2 minutes" }, { value: "3", label: "3 minutes" }, { value: "5", label: "5 minutes" }, { value: "10", label: "10 minutes" },
+      ] },
+      { key: "shortsRefresh", label: "Check for new Shorts", kind: "select", help: "How often the website asks YouTube for new Shorts. The Live page still checks every 2 minutes, so a service shows up straight away.", options: [
+        { value: "30", label: "Every 30 minutes" }, { value: "60", label: "Every hour" }, { value: "120", label: "Every 2 hours" }, { value: "360", label: "Every 6 hours" }, { value: "720", label: "Every 12 hours" }, { value: "1440", label: "Once a day" },
       ] },
     ],
     defaults: {
@@ -232,6 +244,11 @@ export const PAGES: Record<SitePageKey, PageDef> = {
       x: en(""),
       shortsMode: en("latest"),
       shortsCount: en("6"),
+      featuredPin: en(""),
+      shortsPins: en(""),
+      shortsChannels: en(""),
+      shortMaxMinutes: en("5"),
+      shortsRefresh: en("60"),
     },
   },
 };

@@ -13,6 +13,7 @@ import { refreshSite } from "./refresh";
 import { resolveMapsLink } from "./maps";
 import { mapsLinks, parseEmbed, type MapPlace } from "./mapsLink";
 import { PhotoUpload as PhotoField } from "@/components/PhotoUpload";
+import { ShortPinsField, useVideoPicker, VideoPinField } from "./VideoPins";
 
 interface Row { page: string; draft: PageContent; published: PageContent | null; published_at: string | null }
 interface Revision { id: number; content: PageContent; published_at: string }
@@ -53,6 +54,8 @@ export function WebsiteEditor() {
     const id = setTimeout(() => { setForm(withDefaults(page, r?.draft ?? r?.published)); setDirty(false); setHistory(null); setLoadedPage(page); }, 0);
     return () => clearTimeout(id);
   }, [rows, page]);
+
+  const { picker, reload: reloadPicker } = useVideoPicker(page === "site" && loadedPage === "site", form);
 
   if (!ready) return null;
   if (!ready.can.website) return <p className="card p-6 text-sm text-stone-600">{t("notAllowed")}</p>;
@@ -161,6 +164,7 @@ export function WebsiteEditor() {
         <fieldset disabled={!rows || loadedPage !== page} className="space-y-5" data-testid="site-fields" data-ready={rows && loadedPage === page ? "" : undefined}>
         {def.fields.filter((f) => f.kind !== "hidden").map((f) => (
           <div key={f.key} className="space-y-1.5" data-testid={`site-field-${f.key}`}>
+            {f.section && <h3 className="border-t border-stone-100 pt-5 text-base font-semibold text-stone-900" data-testid="site-section">{f.section}</h3>}
             <div className="label">{f.label}</div>
             {f.help && <p className="-mt-1 text-xs text-stone-500">{f.help}</p>}
             {f.kind === "maps" ? (
@@ -178,6 +182,10 @@ export function WebsiteEditor() {
                   setMessage({ ok: true, text: t("mapsFetched") });
                 }}
                 onError={(text) => setMessage({ ok: false, text })} />
+            ) : f.kind === "videoPin" ? (
+              <VideoPinField value={form[f.key]?.en ?? ""} onChange={(id) => setField(f.key, "en", id)} picker={picker} reload={reloadPicker} />
+            ) : f.kind === "shortPins" ? (
+              <ShortPinsField value={form[f.key]?.en ?? ""} count={Number(form.shortsCount?.en) || 6} onChange={(v) => setField(f.key, "en", v)} picker={picker} reload={reloadPicker} />
             ) : f.kind === "embed" ? (
               <EmbedField value={form[f.key]?.en ?? ""} onChange={(raw) => {
                 const m = raw.trim() ? parseEmbed(raw) : null;

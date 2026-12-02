@@ -9,8 +9,11 @@ import { PAGES } from "./content";
 import { formatDate, L, noticeDates, youTubeId } from "./labels";
 import type { SiteData, SiteNotice, SiteSermon } from "./types";
 import { BiHeading, BiLines, BiText, External, PageHero, pageText, pairLines, Paras, SiteFooter, SiteHeader, SiteLogo, ui, venue, Verse } from "./ui";
-import { liveNow, pastSermons, pickShorts, type YtVideo } from "./youtubeFeed";
 import { FeaturedVideo, ShortsSection } from "./videoViews";
+import type { SiteVideos } from "./youtube";
+
+/** What every website page receives: the site, and for the video pages what YouTube has (D-033). */
+export interface ViewProps { site: SiteData; yt?: SiteVideos | null }
 
 /** Header, page and footer. The website is always light (D-029). */
 export function SiteShell({ site, children }: { site: SiteData; children: ReactNode }) {
@@ -43,13 +46,12 @@ export function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title:
 
 // ---------- Home ----------
 
-export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] | null }) {
+export function HomeView({ site, yt }: ViewProps) {
   const t = pageText(site, "home");
   const c = site.church;
   const hero = t.text("heroImage").trim();
-  const settings = pageText(site, "site");
-  const shorts = videos ? pickShorts(videos, settings.text("shortsMode") || "latest", Number(settings.text("shortsCount")) || 6) : [];
-  const latest = videos ? (liveNow(videos) ?? pastSermons(videos)[0] ?? null) : null;
+  const shorts = yt?.shorts ?? [];
+  const latest = yt?.featured ?? null;
   const place = venue(site);
   return (
     <>
@@ -102,7 +104,7 @@ export function HomeView({ site, videos }: { site: SiteData; videos?: YtVideo[] 
 
       {latest ? (
         <section className={`${ui.container} py-20`}>
-          <SectionHead eyebrow={L.sermons} title={latest.kind === "live" ? L.liveNow : latest.kind === "upcoming" ? L.nextLive : L.latestSermon} more={{ href: "/sermons", label: L.allSermons }} />
+          <SectionHead eyebrow={L.sermons} title={latest.kind === "live" ? L.liveNow : yt?.featuredPinned ? L.featured : latest.kind === "upcoming" ? L.nextLive : L.latestSermon} more={{ href: "/sermons", label: L.allSermons }} />
           <FeaturedVideo site={site} v={latest} />
         </section>
       ) : site.sermons.length > 0 && (

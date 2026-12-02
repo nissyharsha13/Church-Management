@@ -4,8 +4,8 @@ import { formatReference } from "@/lib/bible/reference";
 import { AutoRefresh } from "./client";
 import { L } from "./labels";
 import type { SiteData, SiteSermon } from "./types";
-import { PageHero, Paras, ui } from "./ui";
-import { SectionHead, SermonCard } from "./views";
+import { channelUrl, PageHero, Paras, ui } from "./ui";
+import { SectionHead, SermonCard, type ViewProps } from "./views";
 import { churchTime, formatDuration, formatViews, liveNow, pastSermons, type YtVideo } from "./youtubeFeed";
 
 /*
@@ -68,7 +68,9 @@ export function FeaturedVideo({ site, v }: { site: SiteData; v: YtVideo }) {
 
 /** Home: the channel's Shorts in a row (latest or most watched, set in the Website tab). */
 export function ShortsSection({ site, shorts }: { site: SiteData; shorts: YtVideo[] }) {
-  const channel = site.church.youtube?.url || site.church.youtubeUrl;
+  const channel = channelUrl(site);
+  // Shorts from more than one channel are labelled with their channel.
+  const several = new Set(shorts.map((v) => v.channelId).filter(Boolean)).size > 1;
   return (
     <section className="bg-navy-950" data-testid="site-shorts">
       <div className={`${ui.container} py-20`}>
@@ -87,7 +89,9 @@ export function ShortsSection({ site, shorts }: { site: SiteData; shorts: YtVide
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" className="aspect-[9/16] w-full rounded-xl object-cover ring-1 ring-navy-800 transition-opacity group-hover:opacity-85" />
                 <p className="mt-3 line-clamp-2 text-sm font-medium leading-snug text-ivory">{v.title}</p>
-                {v.views > 0 && <p className="mt-1 text-xs text-navy-300">{formatViews(v.views)}</p>}
+                {(several && v.channelTitle) || v.views > 0 ? (
+                  <p className="mt-1 text-xs text-navy-300">{[several ? v.channelTitle : "", v.views > 0 ? formatViews(v.views) : ""].filter(Boolean).join(" · ")}</p>
+                ) : null}
               </a>
             </li>
           ))}
@@ -120,9 +124,10 @@ function VideoCard({ site, v }: { site: SiteData; v: YtVideo }) {
 }
 
 /** Sermons: every recorded live stream from the channel (newest first), else the sermons marked in the app. */
-export function SermonsView({ site, videos }: { site: SiteData; videos?: YtVideo[] | null }) {
+export function SermonsView({ site, yt }: ViewProps) {
+  const videos = yt?.videos;
   const past = videos ? pastSermons(videos) : [];
-  const channel = site.church.youtube?.url || site.church.youtubeUrl;
+  const channel = channelUrl(site);
   return (
     <>
       <PageHero eyebrow={site.church.name} title={L.sermons}>{past.length > 0 && <p>{L.sermonsFromYouTube}</p>}</PageHero>
@@ -141,9 +146,10 @@ export function SermonsView({ site, videos }: { site: SiteData; videos?: YtVideo
 }
 
 /** Live: the live stream (or the next scheduled one) with that service's details; else the latest sermon. */
-export function LiveView({ site, videos }: { site: SiteData; videos?: YtVideo[] | null }) {
+export function LiveView({ site, yt }: ViewProps) {
   const c = site.church;
-  const channel = c.youtube?.url || c.youtubeUrl;
+  const videos = yt?.videos;
+  const channel = channelUrl(site);
   const now = videos ? liveNow(videos) : null;
   const latest = videos ? pastSermons(videos)[0] : undefined;
   return (

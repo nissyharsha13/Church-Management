@@ -43,6 +43,13 @@ export function venue(site: SiteData) {
   return { name, address, lat, lng, hasPin: lat !== null && lng !== null, ...links };
 }
 
+/** The church's main YouTube channel: the link in Website → Whole website, else the connected channel (D-033). */
+export function channelUrl(site: SiteData): string {
+  const link = withDefaults("site", site.pages.site).youtube?.en.trim() ?? "";
+  const url = /^https?:\/\//i.test(link) ? link : /^@[\w.-]+$/.test(link) ? `https://www.youtube.com/${link}` : "";
+  return url || site.church.youtube?.url || site.church.youtubeUrl;
+}
+
 export function facts(site: SiteData): ChurchFacts {
   const c = site.church;
   return { name: c.name, nameTe: c.nameTe, pastorName: c.pastorName, serviceTimes: c.serviceTimes, address: venue(site).address || venue(site).name };

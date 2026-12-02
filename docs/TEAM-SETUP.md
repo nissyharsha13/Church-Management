@@ -55,6 +55,15 @@ Sign in at the website's **Sign in** button (or `/app`), then header → **Team*
 
 Admins and Editors can always edit and publish the website. Admins and pastors always see prayer requests.
 
+## 5. YouTube on the website: an API key (recommended, ~5 minutes)
+The website shows the church's YouTube videos (Sermons, Live, Shorts). They are public, so no one has to sign in for this. With an API key, the website reads them on its own, whatever account is connected for live streaming (D-033).
+1. Open Google Cloud Console (console.cloud.google.com) and choose the project used for Google sign-in.
+2. **APIs & Services → Library** → search **YouTube Data API v3** → **Enable**.
+3. **APIs & Services → Credentials** → **Create credentials → API key**. Then **Edit API key** → under **API restrictions** choose **Restrict key** → tick **YouTube Data API v3** → **Save**. (Leave "Application restrictions" as None: the website calls it from its server.)
+4. In Vercel: the project → **Settings → Environment Variables** → add `YOUTUBE_API_KEY` with the key, for **Production** (and Preview if wanted) → **Save** → **Deployments → … → Redeploy** the latest one.
+
+Without the key, the website borrows the connection from Settings → Live streaming, which also works, but stops if that account is disconnected.
+
 ## Good to know
 - **Offline:** the app works without internet on a device that has opened it before. Changes wait on the device (cloud icon with a number) and sync when back online.
 - **Per device:** theme and app language (name menu, top right) and the OBS connection are set on each computer.

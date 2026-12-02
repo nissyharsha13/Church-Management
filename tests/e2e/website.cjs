@@ -155,6 +155,12 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     ok((await admin.request.get(src)).ok(), "the uploaded photo can be opened by anyone");
     await admin.getByTestId("site-save").click();
     await admin.getByTestId("site-message").filter({ hasText: /saved/i }).waitFor();
+    // Wait until the draft really holds the new photo (an earlier "saved" message can still be on screen).
+    for (let i = 0; i < 40; i++) {
+      const { data: about } = await adminApi.from("site_pages").select("draft").eq("church_id", churchId).eq("page", "about").maybeSingle();
+      if (about?.draft?.photo?.en === src) break;
+      await admin.waitForTimeout(250);
+    }
     const [aboutPreview] = await Promise.all([admin.context().waitForEvent("page"), admin.getByTestId("site-preview").click()]);
     await aboutPreview.getByTestId("site-about-photo").waitFor();
     ok((await aboutPreview.getByTestId("site-about-photo").getAttribute("src")) === src, "the About page shows the photo");
@@ -165,6 +171,36 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     await admin.locator("[data-testid=site-fields][data-ready]").waitFor();
     await admin.getByTestId("site-field-facebook").locator("input").fill("https://www.facebook.com/e2e-test-church");
     await admin.getByTestId("site-field-shortsMode").locator("select").selectOption("popular");
+    // YouTube on the website (D-033): settings, and fixing a video in a slot.
+    ok((await admin.getByTestId("site-section").allTextContents()).includes("YouTube on the website"), "Whole website: a 'YouTube on the website' section");
+    await admin.getByTestId("site-field-shortsCount").locator("select").selectOption("4");
+    ok(await admin.locator("[data-testid^=yt-short-][data-value]").count() === 4, "Shorts slots: one per Short shown (4)");
+    ok(await admin.getByTestId("site-field-shortMaxMinutes").locator("select").inputValue() === "5", "Shorts length limit defaults to 5 minutes");
+    ok(["60", "120"].includes(await admin.getByTestId("site-field-shortsRefresh").locator("select").inputValue()), "Shorts are checked hourly by default (or as last set by this test)");
+    await admin.getByTestId("site-field-shortsRefresh").locator("select").selectOption("120");
+    await admin.getByTestId("yt-short-2-paste").fill("https://www.youtube.com/shorts/AbCdEfGhIj0");
+    await admin.getByTestId("yt-short-2-use").click();
+    ok(await admin.getByTestId("yt-short-2").getAttribute("data-value") === "AbCdEfGhIj0", "a pasted Shorts link fixes slot 2");
+    await admin.getByTestId("yt-featured-paste").fill("not a link");
+    await admin.getByTestId("yt-featured-use").click();
+    ok(await admin.getByText("That isn't a YouTube video link.").isVisible(), "a wrong link is refused");
+    await admin.getByTestId("yt-featured-paste").fill("https://youtu.be/ZyXwVuTsRq9");
+    await admin.getByTestId("yt-featured-use").click();
+    ok((await admin.getByTestId("yt-shorts-summary").textContent()).includes("1 of 4"), "the Shorts row says how many slots are fixed");
+    await admin.getByTestId("site-field-youtube").scrollIntoViewIfNeeded();
+    await admin.screenshot({ path: `${OUT}/w4b-youtube-settings.png`, fullPage: true });
+    await admin.getByTestId("site-publish").click();
+    await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
+    const { data: pubYt } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
+    ok(pubYt?.pages?.site?.shortsPins?.en === ",AbCdEfGhIj0" && pubYt?.pages?.site?.featuredPin?.en === "ZyXwVuTsRq9" && pubYt?.pages?.site?.shortsRefresh?.en === "120", "fixed slots and the refresh setting are published");
+    await admin.reload();
+    await admin.getByTestId("site-page-site").click();
+    await admin.locator("[data-testid=site-fields][data-ready]").waitFor();
+    ok(await admin.getByTestId("yt-short-2").getAttribute("data-value") === "AbCdEfGhIj0", "a fixed slot is kept after reloading");
+    await admin.getByTestId("yt-shorts-reset").click();
+    await admin.getByTestId("yt-featured-select").selectOption("");
+    await admin.getByTestId("site-field-shortsRefresh").locator("select").selectOption("60");
+    ok(await admin.getByTestId("yt-short-2").getAttribute("data-value") === "" && await admin.getByTestId("yt-featured").getAttribute("data-value") === "", "slots go back to Automatic");
     await admin.getByTestId("site-publish").click();
     await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
     const { data: pub2 } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
