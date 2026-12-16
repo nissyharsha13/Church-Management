@@ -16,12 +16,15 @@ const VIEWS: Record<string, (p: ViewProps) => React.ReactNode> = {
   sermons: SermonsView, live: LiveView, notices: NoticesView,
 };
 
-export default function Page({ params }: PageProps<"/site-preview/[[...path]]">) {
-  return <Suspense fallback={null}><Preview params={params} /></Suspense>;
+export default function Page({ params, searchParams }: PageProps<"/site-preview/[[...path]]">) {
+  return <Suspense fallback={null}><Preview params={params} searchParams={searchParams} /></Suspense>;
 }
 
-async function Preview({ params }: Pick<PageProps<"/site-preview/[[...path]]">, "params">) {
+async function Preview({ params, searchParams }: Pick<PageProps<"/site-preview/[[...path]]">, "params" | "searchParams">) {
   const { path } = await params;
+  // ?theme=christmas previews a theme from Settings → Themes (D-034).
+  const q = (await searchParams).theme;
+  const theme = typeof q === "string" ? q : undefined;
   // A signed-in editor's drafts: always rendered on request (the sign-in session reads the clock).
   await connection();
   const View = VIEWS[(path ?? []).join("/")];
@@ -30,5 +33,5 @@ async function Preview({ params }: Pick<PageProps<"/site-preview/[[...path]]">, 
   if (!site) return <SiteUnavailable />;
   const key = (path ?? []).join("/");
   const yt = ["", "sermons", "live"].includes(key) ? await getSiteVideos(site, { archive: key !== "live", shorts: key === "" }) : null;
-  return <SiteShell site={site}><View site={site} yt={yt} /></SiteShell>;
+  return <SiteShell site={site} theme={theme}><View site={site} yt={yt} theme={theme} /></SiteShell>;
 }

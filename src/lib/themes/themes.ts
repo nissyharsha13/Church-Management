@@ -159,3 +159,28 @@ const mainOccasion: Record<FestivalId, OccasionId> = {
   goodFriday: "goodFriday", easter: "easterDay", ascension: "ascension", pentecost: "pentecost", reformation: "reformation",
   harvest: "harvest", anniversary: "anniversary", communion: "communion", advent: "advent", christmas: "christmasDay",
 };
+
+/** Short names for the calendar list in Settings. */
+export const OCCASION_NAMES: Record<OccasionId, { en: string; te: string }> = {
+  watchNight: { en: "Watch Night", te: "వాచ్ నైట్" },
+  newYear: { en: "New Year's Day", te: "నూతన సంవత్సర దినం" },
+  epiphany: { en: "Epiphany", te: "ప్రత్యక్షత పండుగ" },
+  ashWednesday: { en: "Ash Wednesday", te: "భస్మ బుధవారం" },
+  lent: { en: "Lent", te: "శ్రమల కాలం" },
+  palm: { en: "Palm Sunday", te: "మట్టల ఆదివారం" },
+  holyWeek: { en: "Holy Week", te: "పరిశుద్ధ వారం" },
+  maundy: { en: "Maundy Thursday", te: "పవిత్ర గురువారం" },
+  goodFriday: { en: "Good Friday & Holy Saturday", te: "శుభ శుక్రవారం & పరిశుద్ధ శనివారం" },
+  passover: { en: "Passover", te: "పస్కా పండుగ" },
+  easterDay: { en: "Easter Sunday", te: "ఈస్టర్ ఆదివారం" },
+  easterWeek: { en: "Easter week", te: "ఈస్టర్ వారం" },
+  ascension: { en: "Ascension Day", te: "ఆరోహణ పండుగ" },
+  pentecost: { en: "Pentecost", te: "పెంతెకొస్తు పండుగ" },
+  reformation: { en: "Reformation Day", te: "సంస్కరణ దినం" },
+  harvest: { en: "Harvest Festival", te: "పంట కోత పండుగ" },
+  anniversary: { en: "Church anniversary", te: "చర్చి వార్షికోత్సవం" },
+  communion: { en: "Holy Communion Sunday", te: "ప్రభు రాత్రి భోజన ఆదివారం" },
+  advent: { en: "Advent", te: "ఆగమన కాలం" },
+  christmasDay: { en: "Christmas Eve to 26 December", te: "క్రిస్మస్ ముందు రోజు నుండి డిసెంబర్ 26" },
+  christmas: { en: "Christmas season", te: "క్రిస్మస్ కాలం" },
+};

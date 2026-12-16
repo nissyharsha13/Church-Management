@@ -8,15 +8,21 @@ import { useCan } from "@/lib/session";
 import { SyncBadge } from "@/lib/sync/DataSync";
 import { useChurch } from "@/lib/church/useChurch";
 import { ChurchLogo, Wordmark } from "@/components/ChurchLogo";
-import { useT } from "@/lib/i18n";
+import { useT, useUILang } from "@/lib/i18n";
 import { UserMenu } from "@/components/UserMenu";
 import { BottomSheet } from "@/components/BottomSheet";
+import { useAppTheme } from "@/lib/themes/useAppTheme";
+import { greeting } from "@/lib/themes/themes";
+import { Motif } from "@/lib/themes/icons";
 
 export function AppHeader() {
   const t = useT();
   const path = usePathname();
   const settings = useChurch();
   const can = useCan();
+  const theme = useAppTheme();
+  const lang = useUILang();
+  const festive = theme?.occasion && theme.theme.icon ? { icon: theme.theme.icon, g: greeting(theme.occasion) } : null;
   const nav = [
     { href: "/app", label: t("sermons"), icon: BookOpen, active: path === "/app" || path.startsWith("/app/sermons") },
     { href: "/app/library", label: t("library"), icon: Film, active: path.startsWith("/app/library") },
@@ -56,6 +62,12 @@ export function AppHeader() {
         <span className="flex-1 sm:hidden">
           <Wordmark className="text-base" onLight />
         </span>
+        {festive && (
+          <span className="hidden items-center gap-1.5 rounded-full bg-gold-50 px-2.5 py-1 text-xs font-medium text-gold-800 ring-1 ring-gold-200 md:inline-flex" title={`${festive.g.en}\n${festive.g.te}`} data-testid="app-festival">
+            <Motif id={festive.icon} className="h-3.5 w-3.5" />
+            <span className="max-w-40 truncate">{lang === "te" ? festive.g.te.split(" — ")[0] : festive.g.en.split(" — ")[0]}</span>
+          </span>
+        )}
         <SyncBadge />
         <UserMenu />
       </div>

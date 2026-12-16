@@ -13,6 +13,7 @@ import { FieldLabel } from "@/components/TeluguConvert";
 import { Stage } from "@/modules/presenter/Stage";
 import { INITIAL_STATE, type DisplayState } from "@/modules/presenter/protocol";
 import { StreamingSettings } from "@/modules/streaming/StreamingSettings";
+import { ThemeSettingsSection } from "@/modules/themes/ThemeSettings";
 
 const ALL_BOOKS = BOOKS.map((b) => b.id);
 
@@ -156,6 +157,8 @@ export default function SettingsPage() {
           <p className="mt-1 text-xs text-stone-500">{t("sermonTargetHint")}</p>
         </div>
       </section>
+
+      <ThemeSettingsSection value={s.theme} onChange={(theme) => setS({ ...s, theme })} />
 
       <PaymentSettings value={s.payment} onChange={(payment) => setS({ ...s, payment })} preview={previewState} />
 

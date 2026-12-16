@@ -9,6 +9,8 @@ import type { SiteData } from "./types";
 import { AccountLink } from "./client";
 import { Verse } from "./text";
 import { SocialLinks } from "./social";
+import { activeTheme, greeting, isTheme, type ActiveTheme, type ThemeId } from "@/lib/themes/themes";
+import { Motif } from "@/lib/themes/icons";
 export { BiHeading, BiLines, BiText, Lines, pairLines, Paras, Verse } from "./text";
 
 /*
@@ -95,6 +97,35 @@ export const NAV: { href: string; label: string }[] = [
   { href: "/give", label: L.give },
   { href: "/prayer", label: L.prayer },
 ];
+
+/** The website's theme today (D-034): a fixed theme, else the festival or season, else the everyday look. */
+export function siteTheme(site: SiteData, force?: string): ActiveTheme {
+  const settings = site.church.theme ?? {};
+  if (isTheme(force)) return activeTheme({ ...settings, together: true, website: { base: "classic", festivals: true, pin: force as ThemeId, pinUntil: "" } }, "website", site.today ?? "");
+  return activeTheme(settings, "website", site.today ?? "");
+}
+
+/** The colours a theme sets on the website wrapper; the classic look sets none (globals.css). */
+export function themeAttrs(t: ActiveTheme): { "data-site-theme"?: string; style?: Record<string, string> } {
+  if (t.theme.id === "classic") return {};
+  const { primary, accent, mark } = t.theme.site;
+  return { "data-site-theme": t.theme.id, style: { "--tp": primary, "--ta": accent, "--tm": mark } };
+}
+
+/** The festival greeting above the header (D-034), English and Telugu. */
+export function GreetingStrip({ site, t }: { site: SiteData; t: ActiveTheme }) {
+  if (!t.occasion || (site.church.theme?.greeting === false)) return null;
+  const g = greeting(t.occasion);
+  return (
+    <div className="bg-[color-mix(in_oklab,var(--color-mark)_72%,black)] text-white" data-testid="site-greeting" data-occasion={t.occasion.id}>
+      <div className={`${ui.container} flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-2 text-center text-sm`}>
+        {t.theme.icon && <Motif id={t.theme.icon} className="h-4 w-4 shrink-0 text-brass-200" />}
+        <span className="font-semibold">{g.en}</span>
+        <span lang="te" className="text-white/85">{g.te}</span>
+      </div>
+    </div>
+  );
+}
 
 export function SiteHeader({ site }: { site: SiteData }) {
   return (

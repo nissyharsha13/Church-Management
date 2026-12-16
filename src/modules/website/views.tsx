@@ -8,17 +8,20 @@ import { PrayerForm } from "./client";
 import { PAGES } from "./content";
 import { formatDate, L, noticeDates, youTubeId } from "./labels";
 import type { SiteData, SiteNotice, SiteSermon } from "./types";
-import { BiHeading, BiLines, BiText, External, PageHero, pageText, pairLines, Paras, SiteFooter, SiteHeader, SiteLogo, ui, venue, Verse } from "./ui";
+import { BiHeading, BiLines, BiText, External, PageHero, pageText, pairLines, Paras, GreetingStrip, SiteFooter, SiteHeader, SiteLogo, siteTheme, themeAttrs, ui, venue, Verse } from "./ui";
+import { Motif } from "@/lib/themes/icons";
 import { FeaturedVideo, ShortsSection } from "./videoViews";
 import type { SiteVideos } from "./youtube";
 
 /** What every website page receives: the site, and for the video pages what YouTube has (D-033). */
-export interface ViewProps { site: SiteData; yt?: SiteVideos | null }
+export interface ViewProps { site: SiteData; yt?: SiteVideos | null; /** A theme to preview (D-034) */ theme?: string }
 
 /** Header, page and footer. The website is always light (D-029). */
-export function SiteShell({ site, children }: { site: SiteData; children: ReactNode }) {
+export function SiteShell({ site, theme, children }: { site: SiteData; theme?: string; children: ReactNode }) {
+  const t = siteTheme(site, theme);
   return (
-    <div data-site className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased" data-testid="site">
+    <div data-site {...themeAttrs(t)} className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased" data-testid="site" data-theme-id={t.theme.id}>
+      <GreetingStrip site={site} t={t} />
       <SiteHeader site={site} />
       <main className="flex-1">{children}</main>
       <SiteFooter site={site} />
@@ -46,8 +49,9 @@ export function SectionHead({ eyebrow, title, more }: { eyebrow?: string; title:
 
 // ---------- Home ----------
 
-export function HomeView({ site, yt }: ViewProps) {
+export function HomeView({ site, yt, theme }: ViewProps) {
   const t = pageText(site, "home");
+  const motif = siteTheme(site, theme).theme.icon;
   const c = site.church;
   const hero = t.text("heroImage").trim();
   const shorts = yt?.shorts ?? [];
@@ -62,6 +66,13 @@ export function HomeView({ site, yt }: ViewProps) {
             <img src={hero} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" data-testid="site-hero-image" />
             <div className="absolute inset-0 -z-10 bg-navy-950/75" />
           </>
+        )}
+        {/* Festival art (D-034): large and faint behind the welcome */}
+        {motif && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" data-testid="site-motif">
+            <Motif id={motif} strokeWidth={0.6} className="absolute -right-16 -top-10 h-[26rem] w-[26rem] text-brass-300/15 sm:-right-8" />
+            <Motif id={motif} strokeWidth={0.6} className="absolute -bottom-24 -left-20 h-[20rem] w-[20rem] text-brass-300/10" />
+          </div>
         )}
         <div className={`${ui.narrow} py-20 text-center sm:py-28`}>
           <SiteLogo site={site} tone="light" className="mx-auto h-16 w-16 sm:h-20 sm:w-20" />

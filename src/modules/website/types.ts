@@ -1,3 +1,4 @@
+import type { ThemeSettings } from "@/lib/themes/themes";
 import type { VerseRef } from "@/lib/bible/reference";
 import type { PageContent, SitePageKey } from "./content";
 
@@ -29,6 +30,10 @@ export interface SiteChurch {
   /** Uploaded logo (data URL) or "" for the bundled emblem */
   logo: string;
   logoGold: boolean;
+  /** The church's time zone, e.g. Asia/Kolkata */
+  timezone?: string;
+  /** Themes, festivals and church calendar (D-034) */
+  theme?: Partial<ThemeSettings>;
   /** The channel connected in Settings → Live streaming (D-030), when there is one */
   youtube?: { id: string; title: string; url: string } | null;
   payment?: SitePayment;
@@ -53,6 +58,8 @@ export interface SiteNotice {
 }
 
 export interface SiteData {
+  /** Today in the church's time zone ("YYYY-MM-DD"): picks the festival theme (D-034) */
+  today?: string;
   church: SiteChurch;
   pages: Partial<Record<SitePageKey, PageContent>>;
   sermons: SiteSermon[];
