@@ -44,7 +44,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
   holyWeek: T("holyWeek", "Holy Week", "పరిశుద్ధ వారం", "#4a2a45", "#bfa58d", "#7a4470", "#7a4470", "cross"),
   goodFriday: T("goodFriday", "Good Friday", "శుభ శుక్రవారం", "#2e2d31", "#a9a7ae", "#6b1d24", "#57534e", "cross"),
   passover: T("passover", "Passover", "పస్కా పండుగ", "#24457a", "#c3cbe0", "#7a2531", "#2f5fa8", "door"),
-  easter: T("easter", "Easter", "పునరుత్థాన పండుగ", "#2b5a52", "#e8c454", "#c99a1e", "#3f8f73", "sunrise"),
+  easter: T("easter", "Easter", "పునరుత్థాన పండుగ", "#2f6e62", "#e8c454", "#c99a1e", "#3f8f73", "sunrise"),
   ascension: T("ascension", "Ascension", "ఆరోహణ పండుగ", "#2a5d8a", "#e3c46a", "#5a9ad0", "#3a7fc0", "cloud"),
   pentecost: T("pentecost", "Pentecost", "పెంతెకొస్తు పండుగ", "#8a2323", "#f0a03a", "#d9541e", "#c2410c", "flame"),
   reformation: T("reformation", "Reformation Day", "సంస్కరణ దినం", "#6e1f1f", "#d4b25a", "#a3302a", "#a3302a", "book"),

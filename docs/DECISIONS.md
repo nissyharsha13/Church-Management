@@ -351,3 +351,20 @@ Agreed with the church (Nov 2026). Replaces the separate sermon editor and live 
   - **Main channel:** the newest uploads are still checked every 2 minutes, so a live service appears on the Live page straight away, and its archive hourly.
   - Cost per day: about 1,650 units for the main channel, plus about 190 for each Shorts channel at hourly. YouTube allows 10,000 free units a day.
 - **Preview:** `/site-preview` waits for the request (`connection()`) before reading the editor's session. This removes a "Date.now() while prerendering" log on every preview.
+
+## D-034 — Themes for the website and the app, festivals on the church calendar (2026-12-16)
+- **Settings → Themes** (admins). The website and the app share one choice, or each has its own. Each choice has:
+  - an **everyday look**: Navy & gold (the classic look, unchanged), Royal purple, Olive & cream, Burgundy or Deep teal;
+  - **Change with festivals and seasons** (on by default);
+  - **Fix a theme**: any theme, everyday or festival, optionally until a day, after which it goes back to Automatic.
+- **Festivals and seasons** (each can be switched off): New Year (Watch Night 31 Dec and 1 Jan), Epiphany, Lent (from Ash Wednesday), Palm Sunday, Holy Week (Maundy Thursday its own day), Passover, Good Friday (and Holy Saturday), Easter (Easter Sunday and its week), Ascension, Pentecost, Reformation Day, Harvest Festival, Church anniversary, Holy Communion Sunday, Advent and Christmas.
+  - **Moving dates are worked out**, not typed: Easter by the Gregorian computus (Lent, Holy Week, Ascension, Pentecost from it), Passover (15–22 Nisan) by Gauss's formula, Advent from Christmas. `src/lib/themes/calendar.ts`, checked against known dates in unit tests.
+  - **Church-set dates**: Holy Communion on the 1st (default), 2nd, 3rd, 4th or last Sunday, with changes for any month (another day, or none that month); Harvest Festival (a date, 1–7 days, optionally every year); the day the church was founded (the anniversary greets "Celebrating N years").
+  - **Christmas look starts** on 1 December (default; common in Indian churches), on Advent Sunday, or on Christmas Eve with the Advent theme before it. Christmas runs to 5 January.
+  - **Overlaps:** special days beat seasons. Good Friday > Easter Sunday > Christmas Eve–26 Dec > Palm Sunday > Maundy Thursday > New Year > Anniversary > Ascension, Pentecost > Harvest > Epiphany > Holy Communion > Reformation > Passover > Easter week > Holy Week > Ash Wednesday > Christmas season > Lent, Advent. So Holy Communion shows on its Sunday in Lent or the Christmas season, and Passover on the days it isn't Holy Week's main days.
+- **What a theme changes:**
+  - **Website:** the navy, brass, ivory and parchment colours (mixed in CSS from three base colours per theme, so a theme needs no CSS of its own); for festivals, a greeting strip above the header (English and Telugu, can be turned off) and large faint art in the Home hero (star, palm, cross, sunrise, flame…).
+  - **App:** the gold accent (buttons, active tabs, highlights), in light and dark mode, with a small festival badge in the header. The logo, the wordmark and the presentation screens keep the church's gold.
+- **Where "today" comes from:** the website uses the church's time zone (`public_site` now returns `today`, and the theme settings, which hold nothing private); the app uses the device's date and checks again every 10 minutes. The app remembers its last colours so the next visit paints in them at once (boot script, `/app` only).
+- **Preview:** "Preview website" opens `/site-preview?theme=<id>`. Saved changes reach the public website within a few minutes (its cache).
+- Greetings in Telugu need the church's review.

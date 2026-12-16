@@ -205,6 +205,35 @@ const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if
     await admin.getByTestId("site-message").filter({ hasText: /Published/ }).waitFor();
     const { data: pub2 } = await anon.rpc("public_site", { p_slug: "e2e-test-church" });
     ok(pub2?.pages?.site?.facebook?.en === "https://www.facebook.com/e2e-test-church" && pub2?.pages?.site?.shortsMode?.en === "popular", "social links and the Shorts setting are published");
+    // Themes (D-034): a theme previewed, fixed in Settings, and the app's colours.
+    {
+      const pv = await admin.context().newPage();
+      await pv.goto(BASE + "/site-preview?theme=pentecost");
+      ok(await pv.getByTestId("site").getAttribute("data-theme-id") === "pentecost" && await pv.getByTestId("site").getAttribute("data-site-theme") === "pentecost", "Themes: the preview shows a chosen theme");
+      ok(/Pentecost/.test(await pv.getByTestId("site-greeting").innerText()) && await pv.getByTestId("site-motif").count() === 1, "Themes: a festival theme has its greeting and art");
+      await pv.screenshot({ path: `${OUT}/w4c-theme-pentecost.png` });
+      await adminApi.from("sermon_settings").upsert({ church_id: churchId, data: { address: "Manikonda, Hyderabad", theme: { together: true, website: { base: "teal", festivals: false, pin: "", pinUntil: "" }, greeting: true } } });
+      await pv.goto(BASE + "/site-preview");
+      ok(await pv.getByTestId("site").getAttribute("data-theme-id") === "teal" && await pv.getByTestId("site-greeting").count() === 0, "Themes: an everyday theme with festivals off, and no greeting");
+      await pv.close();
+      await admin.goto(BASE + "/app/settings");
+      await admin.getByTestId("theme-settings").waitFor();
+      ok(await admin.getByTestId("church-calendar").locator("[data-testid^=theme-fest-][type=checkbox]").count() === 16, "Settings → Themes lists the 16 festivals and seasons");
+      ok(/Apr|Mar/.test(await admin.getByTestId("theme-fest-easter-date").innerText()), "Settings → Themes shows when Easter comes next");
+      await admin.getByTestId("theme-separate").check();
+      await admin.getByTestId("theme-pin-app").selectOption("royal");
+      await admin.getByTestId("settings-save").click();
+      await admin.waitForFunction(() => document.documentElement.getAttribute("data-app-theme") === "royal");
+      ok(true, "Themes: a theme fixed for the app colours the app at once");
+      await admin.getByTestId("theme-choice-app").screenshot({ path: `${OUT}/w4d-theme-settings.png` });
+      await admin.getByTestId("theme-pin-app").selectOption("");
+      await admin.getByTestId("theme-together").check();
+      await admin.getByTestId("theme-festivals-website").check();
+      await admin.getByTestId(`theme-base-website-classic`).click();
+      await admin.getByTestId("settings-save").click();
+      await admin.waitForFunction(() => !["royal", "teal"].includes(document.documentElement.getAttribute("data-app-theme") ?? ""));
+      ok(true, "Themes: back to automatic");
+    }
     // Notices with a banner and a button (D-031), as visitors and the preview see them.
     const noticeId = `e2e-notice-${Date.now().toString(36)}`;
     await adminApi.from("notices").insert({ id: noticeId, church_id: churchId, data: {

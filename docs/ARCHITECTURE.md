@@ -31,11 +31,13 @@ src/
     supabase/             browser + server clients
     sync/                 IndexedDB ⇄ Supabase sync engine
     theme/                Light / Dark / System per device
+    themes/               website + app colour themes, church calendar (festivals, Easter, Passover), Settings → Themes logic (D-034)
     db.ts                 IndexedDB schema (Dexie)
   components/             shared UI: AppHeader, UserMenu (name menu), Avatar, AccessGate, auth forms
   modules/
     sermons/              types, repo, editor components, autosave hook, workspace (Plan / Edit / Live)
     streaming/            YouTube + OBS, setup guides (HelpGuide)
+    themes/               Settings → Themes section (D-034)
     team/                 Team page (invite, roles, website + prayer-team roles)
     website/              public church website: content model, cached data, pages, Website tab editor (D-028)
     prayer/               prayer requests (from the website form)
@@ -119,5 +121,6 @@ website ──► getSiteVideos(site)  (modules/website/youtube.ts; "use cache" 
 - **English, with Telugu-first verses (D-029).** Page text is English; `Verse` (`modules/website/text.tsx`) shows a verse in Telugu with the English underneath. The site's fixed words live in `modules/website/labels.ts`, not the app dictionary (which follows a team member's app language). Look: navy/ivory/brass tokens (`--color-navy-*`, `--color-brass-*`, `ivory`, `parchment`, `ink`) and the `ui` class set in `modules/website/ui.tsx`.
 - **Content model** (`modules/website/content.ts`): each page has fields (`te` is used only by verse fields) and starting text that uses `{church}`, `{pastor}`, `{times}`, `{address}`, filled in from Settings. A page that was never published shows its starting text.
 - **YouTube (D-030, D-033):** the main channel (Website → Whole website, else the connected one) feeds Sermons, Live and the Home featured video; Shorts come from the connected channel, the main channel and extra channels. Settings and fixed slots are fields of the `site` page (`youtubeConfig`, `fillSlots`); the editor's pickers (`VideoPins.tsx`) read the same cached feeds through `loadPickerVideos()`. `youtubeFeed.ts` sorts the channel's videos into live / upcoming / recorded streams / Shorts / videos (pure, unit-tested); `videoViews.tsx` draws Sermons, Live and the Home sections, matching each broadcast to its sermon in the app.
+- **Themes (D-034):** `lib/themes/calendar.ts` (pure date arithmetic, unit-tested) finds today's festival; `themes.ts` holds the themes (three base colours each) and picks the active one (`activeTheme(settings, "website" | "app", day)`). The website sets `data-site-theme` and `--tp/--ta/--tm` on its wrapper; the app sets `data-app-theme` and `--tapp` on `<html>` (`useAppTheme`, plus a boot script for the first paint). `globals.css` mixes the navy/brass/gold scales from those. Settings live in `sermon_settings.data.theme`; `public_site` returns them with `today` in the church's time zone.
 - **Photos (D-030):** public bucket `site-media`, folder per church; the editor shrinks photos before upload.
 - **Addresses:** the proxy only guards `/app`, `/present`, `/display`, `/site-preview` and `/api`. Later, `app.<domain>` is mapped onto `/app` in the proxy.

@@ -70,8 +70,8 @@ export function HomeView({ site, yt, theme }: ViewProps) {
         {/* Festival art (D-034): large and faint behind the welcome */}
         {motif && (
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" data-testid="site-motif">
-            <Motif id={motif} strokeWidth={0.6} className="absolute -right-16 -top-10 h-[26rem] w-[26rem] text-brass-300/15 sm:-right-8" />
-            <Motif id={motif} strokeWidth={0.6} className="absolute -bottom-24 -left-20 h-[20rem] w-[20rem] text-brass-300/10" />
+            <Motif id={motif} strokeWidth={0.4} className="absolute -right-16 -top-10 h-[26rem] w-[26rem] text-brass-300/20 sm:-right-8" />
+            <Motif id={motif} strokeWidth={0.4} className="absolute -bottom-24 -left-20 h-[20rem] w-[20rem] text-brass-300/12" />
           </div>
         )}
         <div className={`${ui.narrow} py-20 text-center sm:py-28`}>

@@ -296,10 +296,10 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
   --color-navy-400: color-mix(in oklab, var(--tp) 62%, white);
   --color-navy-500: color-mix(in oklab, var(--tp) 82%, white);
   --color-navy-600: var(--tp);
-  --color-navy-700: color-mix(in oklab, var(--tp) 82%, black);
-  --color-navy-800: color-mix(in oklab, var(--tp) 66%, black);
-  --color-navy-900: color-mix(in oklab, var(--tp) 52%, black);
-  --color-navy-950: color-mix(in oklab, var(--tp) 36%, black);
+  --color-navy-700: color-mix(in oklab, var(--tp) 88%, black);
+  --color-navy-800: color-mix(in oklab, var(--tp) 76%, black);
+  --color-navy-900: color-mix(in oklab, var(--tp) 64%, black);
+  --color-navy-950: color-mix(in oklab, var(--tp) 50%, black);
   --color-brass-50: color-mix(in oklab, var(--ta) 9%, white);
   --color-brass-100: color-mix(in oklab, var(--ta) 22%, white);
   --color-brass-200: color-mix(in oklab, var(--ta) 42%, white);
@@ -314,7 +314,7 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
   --color-mark: var(--tm);
 }
 html[data-app-theme] {
-  --gold-gloss-soft: linear-gradient(170deg, color-mix(in oklab, var(--tapp) 22%, white) 0%, color-mix(in oklab, var(--tapp) 45%, white) 40%, color-mix(in oklab, var(--tapp) 58%, white) 70%, color-mix(in oklab, var(--tapp) 38%, white) 100%);
+  --gold-gloss-soft: linear-gradient(170deg, color-mix(in oklab, var(--tapp) 32%, white) 0%, color-mix(in oklab, var(--tapp) 56%, white) 40%, color-mix(in oklab, var(--tapp) 68%, white) 70%, color-mix(in oklab, var(--tapp) 46%, white) 100%);
   --color-gold-50: color-mix(in oklab, var(--tapp) 7%, white);
   --color-gold-100: color-mix(in oklab, var(--tapp) 15%, white);
   --color-gold-200: color-mix(in oklab, var(--tapp) 30%, white);
@@ -336,7 +336,7 @@ html.dark[data-app-theme] {
   --color-gold-900: color-mix(in oklab, var(--tapp) 15%, white);
   --color-gold-950: color-mix(in oklab, var(--tapp) 7%, white);
 }
-html[data-app-theme] .btn-primary { color: color-mix(in oklab, var(--tapp) 28%, black); }
+html[data-app-theme] .btn-primary { color: color-mix(in oklab, var(--tapp) 22%, black); }
 /* The presentation screens keep the church's gold, whatever the app theme. */
 html[data-app-theme] .theme-fixed {
   --gold-gloss-soft: linear-gradient(170deg, #f7e6a6 0%, #e2bd55 40%, #c9992e 70%, #e8c766 100%);
