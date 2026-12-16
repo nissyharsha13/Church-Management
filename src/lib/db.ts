@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Sermon } from "@/modules/sermons/types";
 import type { MediaFile, MediaItem } from "@/modules/media/types";
+import { DEFAULT_THEME_SETTINGS, withThemeDefaults, type ThemeSettings } from "@/lib/themes/themes";
 
 /**
  * Local-first storage (IndexedDB). Every record carries `churchId` so the same
@@ -33,6 +34,8 @@ export interface ChurchSettings {
   sermonTargetMin: number;
   /** What the Offering screen shows (Settings → Payment). */
   payment: PaymentConfig;
+  /** Website and app themes, festivals and the church calendar (Settings → Themes, D-034) */
+  theme: ThemeSettings;
 }
 
 export interface PaymentConfig {
@@ -154,12 +157,14 @@ export const DEFAULT_SETTINGS: ChurchSettings = {
     showMobile: true,
     showBank: true,
   },
+  theme: DEFAULT_THEME_SETTINGS,
 };
 
 /** Stored settings merged over defaults (older records lack newer fields). */
 export function withDefaults(stored: Partial<ChurchSettings> | undefined): ChurchSettings {
   const s = { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
   s.payment = { ...DEFAULT_SETTINGS.payment, ...(stored?.payment ?? {}) };
+  s.theme = withThemeDefaults(stored?.theme);
   // The pre-branding placeholder name is replaced by the real profile.
   if (stored?.name === "Our Church") s.name = DEFAULT_SETTINGS.name;
   return s;

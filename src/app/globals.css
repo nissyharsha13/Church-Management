@@ -277,3 +277,78 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
   --font-telugu-serif: "Noto Serif Telugu Variable", "Noto Sans Telugu Variable", serif;
 }
 [data-site] { color-scheme: light; }
+
+/*
+ * Themes (D-034). A theme is a few base colours set as custom properties (see src/lib/themes/themes.ts); the
+ * colour scales the screens use are mixed from them here, so a new theme needs no CSS.
+ * Website: <div data-site data-site-theme style="--tp: primary; --ta: accent; --tm: mark">.
+ * App: <html data-app-theme style="--tapp: accent">, set before paint by the boot script. The classic look
+ * sets neither, so it keeps the exact colours above.
+ */
+@theme {
+  --color-mark: #b8862b;
+}
+[data-site-theme] {
+  --color-navy-50: color-mix(in oklab, var(--tp) 5%, white);
+  --color-navy-100: color-mix(in oklab, var(--tp) 11%, white);
+  --color-navy-200: color-mix(in oklab, var(--tp) 24%, white);
+  --color-navy-300: color-mix(in oklab, var(--tp) 42%, white);
+  --color-navy-400: color-mix(in oklab, var(--tp) 62%, white);
+  --color-navy-500: color-mix(in oklab, var(--tp) 82%, white);
+  --color-navy-600: var(--tp);
+  --color-navy-700: color-mix(in oklab, var(--tp) 82%, black);
+  --color-navy-800: color-mix(in oklab, var(--tp) 66%, black);
+  --color-navy-900: color-mix(in oklab, var(--tp) 52%, black);
+  --color-navy-950: color-mix(in oklab, var(--tp) 36%, black);
+  --color-brass-50: color-mix(in oklab, var(--ta) 9%, white);
+  --color-brass-100: color-mix(in oklab, var(--ta) 22%, white);
+  --color-brass-200: color-mix(in oklab, var(--ta) 42%, white);
+  --color-brass-300: color-mix(in oklab, var(--ta) 70%, white);
+  --color-brass-400: var(--ta);
+  --color-brass-500: color-mix(in oklab, var(--ta) 80%, black);
+  --color-brass-600: color-mix(in oklab, var(--ta) 62%, black);
+  --color-brass-700: color-mix(in oklab, var(--ta) 48%, black);
+  --color-ivory: color-mix(in oklab, var(--ta) 6%, white);
+  --color-parchment: color-mix(in oklab, var(--ta) 13%, white);
+  --color-ink: color-mix(in oklab, var(--tp) 40%, #0d0d10);
+  --color-mark: var(--tm);
+}
+html[data-app-theme] {
+  --gold-gloss-soft: linear-gradient(170deg, color-mix(in oklab, var(--tapp) 22%, white) 0%, color-mix(in oklab, var(--tapp) 45%, white) 40%, color-mix(in oklab, var(--tapp) 58%, white) 70%, color-mix(in oklab, var(--tapp) 38%, white) 100%);
+  --color-gold-50: color-mix(in oklab, var(--tapp) 7%, white);
+  --color-gold-100: color-mix(in oklab, var(--tapp) 15%, white);
+  --color-gold-200: color-mix(in oklab, var(--tapp) 30%, white);
+  --color-gold-300: color-mix(in oklab, var(--tapp) 52%, white);
+  --color-gold-400: color-mix(in oklab, var(--tapp) 76%, white);
+  --color-gold-500: var(--tapp);
+  --color-gold-600: color-mix(in oklab, var(--tapp) 86%, black);
+  --color-gold-700: color-mix(in oklab, var(--tapp) 72%, black);
+  --color-gold-800: color-mix(in oklab, var(--tapp) 58%, black);
+  --color-gold-900: color-mix(in oklab, var(--tapp) 46%, black);
+  --color-gold-950: color-mix(in oklab, var(--tapp) 28%, black);
+}
+html.dark[data-app-theme] {
+  --color-gold-50: color-mix(in oklab, var(--tapp) 12%, var(--surface));
+  --color-gold-100: color-mix(in oklab, var(--tapp) 20%, var(--surface));
+  --color-gold-200: color-mix(in oklab, var(--tapp) 32%, var(--surface));
+  --color-gold-700: color-mix(in oklab, var(--tapp) 52%, white);
+  --color-gold-800: color-mix(in oklab, var(--tapp) 30%, white);
+  --color-gold-900: color-mix(in oklab, var(--tapp) 15%, white);
+  --color-gold-950: color-mix(in oklab, var(--tapp) 7%, white);
+}
+html[data-app-theme] .btn-primary { color: color-mix(in oklab, var(--tapp) 28%, black); }
+/* The presentation screens keep the church's gold, whatever the app theme. */
+html[data-app-theme] .theme-fixed {
+  --gold-gloss-soft: linear-gradient(170deg, #f7e6a6 0%, #e2bd55 40%, #c9992e 70%, #e8c766 100%);
+  --color-gold-50: #fbf7ec;
+  --color-gold-100: #f5ebcf;
+  --color-gold-200: #ebd69e;
+  --color-gold-300: #dfbd68;
+  --color-gold-400: #d1a440;
+  --color-gold-500: #b88a28;
+  --color-gold-600: #9a711d;
+  --color-gold-700: #7b5818;
+  --color-gold-800: #634718;
+  --color-gold-900: #523b17;
+  --color-gold-950: #2e200a;
+}

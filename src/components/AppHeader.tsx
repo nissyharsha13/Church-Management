@@ -59,7 +59,7 @@ export function AppHeader() {
         <SyncBadge />
         <UserMenu />
       </div>
-      <div className="h-px bg-[linear-gradient(90deg,transparent,#d4a52c,transparent)]" />
+      <div className="h-px bg-[linear-gradient(90deg,transparent,var(--color-gold-400),transparent)]" />
     </header>
       {/* Phones (D-025): bottom tab bar with labels, clear of the home bar. Outside the header on purpose:
           its blur would otherwise pin a fixed bar to the header instead of the screen. */}
