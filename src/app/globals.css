@@ -298,8 +298,8 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
   --color-navy-600: var(--tp);
   --color-navy-700: color-mix(in oklab, var(--tp) 88%, black);
   --color-navy-800: color-mix(in oklab, var(--tp) 76%, black);
-  --color-navy-900: color-mix(in oklab, var(--tp) 64%, black);
-  --color-navy-950: color-mix(in oklab, var(--tp) 50%, black);
+  --color-navy-900: color-mix(in oklab, var(--tp) 70%, black);
+  --color-navy-950: color-mix(in oklab, var(--tp) 58%, black);
   --color-brass-50: color-mix(in oklab, var(--ta) 9%, white);
   --color-brass-100: color-mix(in oklab, var(--ta) 22%, white);
   --color-brass-200: color-mix(in oklab, var(--ta) 42%, white);
@@ -308,8 +308,8 @@ html.dark ::placeholder { color: oklch(52% 0.006 56); }
   --color-brass-500: color-mix(in oklab, var(--ta) 80%, black);
   --color-brass-600: color-mix(in oklab, var(--ta) 62%, black);
   --color-brass-700: color-mix(in oklab, var(--ta) 48%, black);
-  --color-ivory: color-mix(in oklab, var(--ta) 6%, white);
-  --color-parchment: color-mix(in oklab, var(--ta) 13%, white);
+  --color-ivory: color-mix(in oklab, var(--ta) 8%, white);
+  --color-parchment: color-mix(in oklab, var(--ta) 16%, white);
   --color-ink: color-mix(in oklab, var(--tp) 40%, #0d0d10);
   --color-mark: var(--tm);
 }
@@ -351,4 +351,36 @@ html[data-app-theme] .theme-fixed {
   --color-gold-800: #634718;
   --color-gold-900: #523b17;
   --color-gold-950: #2e200a;
+}
+
+/*
+ * Cheerful bands (D-034): the website's hero and page headers glow with the theme's accent and festival colour
+ * instead of a flat dark navy. Works for every theme, classic included, because it only uses the colour tokens.
+ */
+.site-glow {
+  background:
+    radial-gradient(55% 75% at 88% -5%, color-mix(in oklab, var(--color-brass-300) 38%, transparent), transparent 70%),
+    radial-gradient(50% 70% at -2% 105%, color-mix(in oklab, var(--color-mark) 45%, transparent), transparent 70%),
+    linear-gradient(155deg, color-mix(in oklab, var(--color-navy-500) 60%, var(--color-navy-600)) 0%, var(--color-navy-700) 45%, var(--color-navy-900) 100%);
+}
+/* Greeting strip: deep festival colours carry white text; light ones (gold, sky blue) show bright with dark text. */
+.site-greeting {
+  color: white;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-mark) 80%, black), color-mix(in oklab, var(--color-mark) 90%, black) 50%, color-mix(in oklab, var(--color-mark) 80%, black));
+}
+.site-greeting .site-greeting-icon { color: var(--color-brass-200); }
+.site-greeting[data-tone="light"] {
+  color: color-mix(in oklab, var(--color-mark) 18%, black);
+  background: linear-gradient(90deg, var(--color-mark), color-mix(in oklab, var(--color-mark) 78%, white) 50%, var(--color-mark));
+}
+.site-greeting[data-tone="light"] .site-greeting-icon { color: currentColor; }
+/* The festival art drifts gently; still for people who ask for less motion. */
+@keyframes motif-float {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(-14px) rotate(3deg); }
+}
+.motif-float { animation: motif-float 9s ease-in-out infinite alternate; }
+.motif-float-slow { animation: motif-float 13s ease-in-out -4s infinite alternate-reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .motif-float, .motif-float-slow { animation: none; }
 }

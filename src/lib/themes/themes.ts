@@ -30,27 +30,27 @@ const T = (id: ThemeId, name: string, nameTe: string, primary: string, accent: s
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
   classic: T("classic", "Navy & gold", "నేవీ & బంగారు", "#334465", "#c99b3a", "#b8862b", "#b88a28"),
-  royal: T("royal", "Royal purple", "రాజ ఊదా", "#4b3478", "#c9a24a", "#8a6bc2", "#7651b8"),
-  olive: T("olive", "Olive & cream", "ఆలివ్ & క్రీమ్", "#4f5a2e", "#c6a046", "#7d8a3c", "#6f7d32"),
-  burgundy: T("burgundy", "Burgundy", "బర్గండీ", "#6b2433", "#cfa24a", "#9b3346", "#9b3346"),
-  teal: T("teal", "Deep teal", "లోతైన టీల్", "#1f5a5e", "#d0a04c", "#2a8a8a", "#1f8a8a"),
+  royal: T("royal", "Royal purple", "రాజ ఊదా", "#5b3d96", "#e0b44f", "#9a78d6", "#7f58c9"),
+  olive: T("olive", "Olive & cream", "ఆలివ్ & క్రీమ్", "#5d7030", "#d6b04a", "#8fa23e", "#789034"),
+  burgundy: T("burgundy", "Burgundy", "బర్గండీ", "#7f2a3c", "#e0b04f", "#b23d52", "#ab3a4f"),
+  teal: T("teal", "Deep teal", "లోతైన టీల్", "#1d6e72", "#e6b450", "#2fa3a0", "#1e9c9a"),
 
-  advent: T("advent", "Advent", "ఆగమన కాలం", "#3f3a7a", "#d295ad", "#6a5fb5", "#5f55b0", "flame"),
-  christmas: T("christmas", "Christmas", "క్రిస్మస్", "#1f5a3d", "#d4a73a", "#a8262c", "#2e7d4f", "star"),
-  newYear: T("newYear", "New Year", "నూతన సంవత్సరం", "#26305a", "#d9c08a", "#8a7ab8", "#4a5fa8", "sparkles"),
-  epiphany: T("epiphany", "Epiphany", "ప్రత్యక్షత పండుగ", "#23336e", "#e0b84a", "#c99a2a", "#3a52a8", "crown"),
-  lent: T("lent", "Lent", "శ్రమల కాలం", "#4a3a5c", "#b9a6c8", "#6e5a87", "#6e5a87", "cross"),
-  palm: T("palm", "Palm Sunday", "మట్టల ఆదివారం", "#2f5a32", "#c9b04a", "#4a8a3a", "#4a8a3a", "palm"),
-  holyWeek: T("holyWeek", "Holy Week", "పరిశుద్ధ వారం", "#4a2a45", "#bfa58d", "#7a4470", "#7a4470", "cross"),
-  goodFriday: T("goodFriday", "Good Friday", "శుభ శుక్రవారం", "#2e2d31", "#a9a7ae", "#6b1d24", "#57534e", "cross"),
-  passover: T("passover", "Passover", "పస్కా పండుగ", "#24457a", "#c3cbe0", "#7a2531", "#2f5fa8", "door"),
-  easter: T("easter", "Easter", "పునరుత్థాన పండుగ", "#2f6e62", "#e8c454", "#c99a1e", "#3f8f73", "sunrise"),
-  ascension: T("ascension", "Ascension", "ఆరోహణ పండుగ", "#2a5d8a", "#e3c46a", "#5a9ad0", "#3a7fc0", "cloud"),
-  pentecost: T("pentecost", "Pentecost", "పెంతెకొస్తు పండుగ", "#8a2323", "#f0a03a", "#d9541e", "#c2410c", "flame"),
-  reformation: T("reformation", "Reformation Day", "సంస్కరణ దినం", "#6e1f1f", "#d4b25a", "#a3302a", "#a3302a", "book"),
-  harvest: T("harvest", "Harvest Festival", "పంట కోత పండుగ", "#6a4320", "#d9a441", "#a8641e", "#a8641e", "wheat"),
-  anniversary: T("anniversary", "Church anniversary", "చర్చి వార్షికోత్సవం", "#2b3a6b", "#d9b45a", "#b8862b", "#b88a28", "church"),
-  communion: T("communion", "Holy Communion", "ప్రభు రాత్రి భోజనం", "#5a1f3a", "#d8b46a", "#8a2e57", "#8a2e57", "grape"),
+  advent: T("advent", "Advent", "ఆగమన కాలం", "#4a43a0", "#e7a3bf", "#7a6fd0", "#6a5fc8", "flame"),
+  christmas: T("christmas", "Christmas", "క్రిస్మస్", "#1f6e47", "#f0c048", "#c8323a", "#2f9157", "star"),
+  newYear: T("newYear", "New Year", "నూతన సంవత్సరం", "#2e3d80", "#f0cf7a", "#a28fe0", "#5470c8", "sparkles"),
+  epiphany: T("epiphany", "Epiphany", "ప్రత్యక్షత పండుగ", "#27419a", "#f2c94c", "#e0ad2e", "#4062c8", "crown"),
+  lent: T("lent", "Lent", "శ్రమల కాలం", "#5a4775", "#cdb8e0", "#8468a6", "#7d62a3", "cross"),
+  palm: T("palm", "Palm Sunday", "మట్టల ఆదివారం", "#2f7038", "#e0c64e", "#57a843", "#4a9c3c", "palm"),
+  holyWeek: T("holyWeek", "Holy Week", "పరిశుద్ధ వారం", "#5c3457", "#d4b89c", "#93548a", "#8a4f80", "cross"),
+  goodFriday: T("goodFriday", "Good Friday", "శుభ శుక్రవారం", "#3a3840", "#bdbac4", "#8a2630", "#66605a", "cross"),
+  passover: T("passover", "Passover", "పస్కా పండుగ", "#2a559a", "#d4dcf0", "#a33242", "#3a6fc4", "door"),
+  easter: T("easter", "Easter", "పునరుత్థాన పండుగ", "#2b8a72", "#f6d35a", "#e0aa20", "#34a37f", "sunrise"),
+  ascension: T("ascension", "Ascension", "ఆరోహణ పండుగ", "#2c6fae", "#f0d27a", "#6cb2e8", "#3d8fd6", "cloud"),
+  pentecost: T("pentecost", "Pentecost", "పెంతెకొస్తు పండుగ", "#a82a22", "#ffb347", "#f06a24", "#dd4e12", "flame"),
+  reformation: T("reformation", "Reformation Day", "సంస్కరణ దినం", "#842626", "#e6c264", "#c23a30", "#b83a2e", "book"),
+  harvest: T("harvest", "Harvest Festival", "పంట కోత పండుగ", "#845224", "#f0b54a", "#cc7a22", "#c27420", "wheat"),
+  anniversary: T("anniversary", "Church anniversary", "చర్చి వార్షికోత్సవం", "#2f478a", "#ecc663", "#d19a2e", "#c79a2c", "church"),
+  communion: T("communion", "Holy Communion", "ప్రభు రాత్రి భోజనం", "#6e2448", "#ecc77a", "#a83a6c", "#9e3866", "grape"),
 };
 export const isTheme = (id: unknown): id is ThemeId => typeof id === "string" && id in THEMES;
 
@@ -184,3 +184,17 @@ export const OCCASION_NAMES: Record<OccasionId, { en: string; te: string }> = {
   christmasDay: { en: "Christmas Eve to 26 December", te: "క్రిస్మస్ ముందు రోజు నుండి డిసెంబర్ 26" },
   christmas: { en: "Christmas season", te: "క్రిస్మస్ కాలం" },
 };
+
+/**
+ * True when a colour is too light for white text: contrast with white under 4:1 (WCAG relative luminance).
+ * The greeting strip shows such colours bright with dark text (5.8:1 or more for every theme); darker ones
+ * carry white text on a slightly deepened strip (5.3:1 or more).
+ */
+export function isLightColour(hex: string): boolean {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return 1.05 / (L + 0.05) < 4;
+}

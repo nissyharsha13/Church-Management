@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adventSunday, communionDay, DEFAULT_CALENDAR, easter, nthSunday, occasionOn, passover, upcoming, withCalendarDefaults, type CalendarSettings } from "./calendar";
-import { activeTheme, greeting, withThemeDefaults } from "./themes";
+import { activeTheme, greeting, isLightColour, THEMES, withThemeDefaults } from "./themes";
 
 const cal = (patch: Partial<CalendarSettings> = {}): CalendarSettings => withCalendarDefaults({ ...DEFAULT_CALENDAR, ...patch });
 
@@ -121,5 +121,17 @@ describe("active theme (D-034)", () => {
     expect(s.website.pin).toBe("");
     expect(s.calendar.off).toEqual(["easter"]);
     expect(s.calendar.communion.week).toBe(1);
+  });
+});
+
+describe("greeting strip tone", () => {
+  it("shows light festival colours with dark text and deep ones with white", () => {
+    expect(isLightColour(THEMES.easter.site.mark)).toBe(true);
+    expect(isLightColour(THEMES.epiphany.site.mark)).toBe(true);
+    expect(isLightColour(THEMES.christmas.site.mark)).toBe(false);
+    expect(isLightColour(THEMES.goodFriday.site.mark)).toBe(false);
+    expect(isLightColour("#ffffff")).toBe(true);
+    expect(isLightColour("#000000")).toBe(false);
+    expect(isLightColour("nonsense")).toBe(false);
   });
 });

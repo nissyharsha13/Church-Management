@@ -59,19 +59,19 @@ export function HomeView({ site, yt, theme }: ViewProps) {
   const place = venue(site);
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-navy-950">
+      <section className="site-glow relative isolate overflow-hidden">
         {hero && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={hero} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" data-testid="site-hero-image" />
-            <div className="absolute inset-0 -z-10 bg-navy-950/75" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-b from-navy-950/70 to-navy-900/60" />
           </>
         )}
         {/* Festival art (D-034): large and faint behind the welcome */}
         {motif && (
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" data-testid="site-motif">
-            <Motif id={motif} strokeWidth={0.4} className="absolute -right-16 -top-10 h-[26rem] w-[26rem] text-brass-300/20 sm:-right-8" />
-            <Motif id={motif} strokeWidth={0.4} className="absolute -bottom-24 -left-20 h-[20rem] w-[20rem] text-brass-300/12" />
+            <Motif id={motif} strokeWidth={0.5} className="motif-float absolute -right-16 -top-10 h-[26rem] w-[26rem] text-brass-200/20 sm:-right-8 sm:text-brass-200/35" />
+            <Motif id={motif} strokeWidth={0.5} className="motif-float-slow absolute -bottom-24 -left-20 h-[20rem] w-[20rem] text-brass-200/14 sm:text-brass-200/22" />
           </div>
         )}
         <div className={`${ui.narrow} py-20 text-center sm:py-28`}>
@@ -136,7 +136,7 @@ export function HomeView({ site, yt, theme }: ViewProps) {
         </section>
       )}
 
-      <section className="bg-navy-900">
+      <section className="site-glow">
         <div className={`${ui.narrow} py-16 text-center`}>
           <h2 className="font-[family-name:var(--font-serif-display)] text-3xl font-semibold text-ivory sm:text-4xl">{L.visitUs}</h2>
           {c.serviceTimes && <p className="mt-3 text-lg text-navy-200">{c.serviceTimes}</p>}
@@ -435,7 +435,7 @@ export function SermonView({ site, id }: { site: SiteData; id: string }) {
   const refs = s.verses.filter(Boolean);
   return (
     <article>
-      <section className="bg-navy-950">
+      <section className="site-glow">
         <div className={`${ui.narrow} py-14 sm:py-16`}>
           <Link href="/sermons" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brass-300 hover:text-brass-200"><ArrowRight className="h-4 w-4 rotate-180" />{L.backToSermons}</Link>
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-brass-300">{[date, s.serviceName].filter(Boolean).join(" · ")}</p>
